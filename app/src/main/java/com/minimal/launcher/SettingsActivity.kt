@@ -180,12 +180,26 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         row("icon shape", { "[${IconStyle.shapeLabel(Prefs.iconShape(this))}]" }) {
-            val shapes = arrayOf(IconStyle.SHAPE_ORIGINAL, IconStyle.SHAPE_CIRCLE, IconStyle.SHAPE_SQUIRCLE, IconStyle.SHAPE_ROUNDED)
-            val labels = arrayOf("original", "circle", "squircle", "rounded square")
+            val shapes = arrayOf(
+                IconStyle.SHAPE_ORIGINAL, IconStyle.SHAPE_CIRCLE, IconStyle.SHAPE_SQUIRCLE,
+                IconStyle.SHAPE_ROUNDED, IconStyle.SHAPE_SQUARE,
+            )
+            val labels = arrayOf("original", "circle", "squircle", "rounded square", "square")
             val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
             MinimalDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
                 Prefs.setIconShape(this, shapes[which]); refresh()
             }
+        }
+        row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.iconStyleIsDefault(this)) return@row
+            MinimalDialog.confirm(
+                this,
+                title = "reset icon style",
+                message = "restore tint #ff646d and square icons?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = { Prefs.resetIconStyle(this); refresh() },
+            )
         }
         toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
         row("font", {

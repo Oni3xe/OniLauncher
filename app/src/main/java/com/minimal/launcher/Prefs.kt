@@ -209,12 +209,28 @@ object Prefs {
     fun setSearchFromStart(c: Context, v: Boolean) { p(c).edit().putBoolean("search_from_start", v).apply() }
 
     // --- Icon colour and shape ---
-    fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_GRAYSCALE) ?: IconStyle.COLOR_GRAYSCALE
+    fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_TINT) ?: IconStyle.COLOR_TINT
     fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
 
     fun iconTintHex(c: Context): String = p(c).getString("icon_tint_hex", IconStyle.DEFAULT_TINT) ?: IconStyle.DEFAULT_TINT
     fun setIconTintHex(c: Context, v: String) { p(c).edit().putString("icon_tint_hex", v).apply() }
 
-    fun iconShape(c: Context): String = p(c).getString("icon_shape", IconStyle.SHAPE_ORIGINAL) ?: IconStyle.SHAPE_ORIGINAL
+    fun iconShape(c: Context): String = p(c).getString("icon_shape", IconStyle.SHAPE_SQUARE) ?: IconStyle.SHAPE_SQUARE
     fun setIconShape(c: Context, v: String) { p(c).edit().putString("icon_shape", v).apply() }
+
+    fun iconStyleIsDefault(c: Context): Boolean {
+        val tint = IconStyle.parseHex(iconTintHex(c))
+        val expected = IconStyle.parseHex(IconStyle.DEFAULT_TINT)
+        return iconColorMode(c) == IconStyle.COLOR_TINT &&
+            tint != null && tint == expected &&
+            iconShape(c) == IconStyle.SHAPE_SQUARE
+    }
+
+    fun resetIconStyle(c: Context) {
+        p(c).edit()
+            .putString("icon_color_mode", IconStyle.COLOR_TINT)
+            .putString("icon_tint_hex", IconStyle.DEFAULT_TINT)
+            .putString("icon_shape", IconStyle.SHAPE_SQUARE)
+            .apply()
+    }
 }

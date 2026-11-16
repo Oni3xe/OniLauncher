@@ -40,8 +40,9 @@ object IconStyle {
     const val SHAPE_CIRCLE = "circle"
     const val SHAPE_SQUIRCLE = "squircle"
     const val SHAPE_ROUNDED = "rounded"
+    const val SHAPE_SQUARE = "square"
 
-    const val DEFAULT_TINT = "#FFFFFF"
+    const val DEFAULT_TINT = "#FF646D"
 
     fun colorLabel(mode: String) = when (mode) {
         COLOR_ORIGINAL -> "original"
@@ -53,6 +54,7 @@ object IconStyle {
         SHAPE_CIRCLE -> "circle"
         SHAPE_SQUIRCLE -> "squircle"
         SHAPE_ROUNDED -> "rounded square"
+        SHAPE_SQUARE -> "square"
         else -> "original"
     }
 
@@ -70,7 +72,7 @@ object IconStyle {
         if (Extended.flags(ctx).colourIcons) return null
         return when (Prefs.iconColorMode(ctx)) {
             COLOR_ORIGINAL -> null
-            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: Color.WHITE)
+            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: Color.WHITE)
             else -> GRAYSCALE
         }
     }
@@ -167,6 +169,7 @@ private class ShapedIconDrawable(val source: Drawable, private val shape: String
                 val rad = min(r.width(), r.height()) * 0.22f
                 path.addRoundRect(r, rad, rad, Path.Direction.CW)
             }
+            IconStyle.SHAPE_SQUARE -> path.addRect(r, Path.Direction.CW)
             else -> squircle(r, path)
         }
     }
