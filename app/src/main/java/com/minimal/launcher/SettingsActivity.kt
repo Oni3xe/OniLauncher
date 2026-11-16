@@ -215,15 +215,28 @@ class SettingsActivity : AppCompatActivity() {
         }
         toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
         row("font", {
-            val name = when (Prefs.fontStyle(this)) {
-                "clean" -> "clean"
-                "system" -> "phone default"
+            val name = when (val style = Prefs.fontStyle(this)) {
                 "custom" -> Prefs.customFontName(this).lowercase().ifEmpty { "custom" }
-                else -> "mono"
+                else -> FontManager.styleLabel(style)
             }
             val size = Prefs.fontSize(this).takeIf { it != "default" }
             "[" + listOfNotNull(name, "bold".takeIf { Prefs.fontBold(this) }, size).joinToString(" · ") + "]"
         }) { showFontMenu() }
+        row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.fontIsDefault(this)) return@row
+            MinimalDialog.confirm(
+                this,
+                title = "reset font",
+                message = "restore rajdhani semibold, large size, and bold off?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = {
+                    Prefs.resetFont(this)
+                    FontManager.clearCache()
+                    refresh()
+                },
+            )
+        }
         pageRow(PAGE_APPEARANCE)
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
         // The optional plugin: its menu when it's installed, otherwise what it adds and where to get it
@@ -362,11 +375,23 @@ class SettingsActivity : AppCompatActivity() {
 
         val items = mutableListOf("monospace", "clean (sans-serif)", "phone default")
         val actions = mutableListOf({ setBuiltInFont("mono") }, { setBuiltInFont("clean") }, { setBuiltInFont("system") })
-        var checked = when (style) { "clean" -> 1; "system" -> 2; else -> 0 }
+        FontManager.BUNDLED.forEach { font ->
+            items += font.label
+            actions += { setBuiltInFont(font.id) }
+        }
+        var checked = when (style) {
+            "clean" -> 1
+            "system" -> 2
+            "custom" -> -1
+            "mono" -> 0
+            else -> FontManager.BUNDLED.indexOfFirst { it.id == style }.let { if (it >= 0) 3 + it else 0 }
+        }
         if (hasCustom) {
             if (style == "custom") checked = items.size
             items += customLabel
             actions += { Prefs.setFontStyle(this, "custom"); FontManager.clearCache(); refresh() }
+        } else if (checked < 0) {
+            checked = 0
         }
         items += "download font…"; actions += { showFontDownloads() }
         items += "import from file…"; actions += { fontPickerLauncher.launch("*/*") }

@@ -176,9 +176,21 @@ object Prefs {
     }
 
     // --- Font ---
-    // "mono" (default), "clean", "system" (phone's font), "custom"
-    fun fontStyle(c: Context): String = p(c).getString("font_style", "mono") ?: "mono"
+    // Bundled Rajdhani weights, "mono", "clean", "system" (phone's font), "custom"
+    fun fontStyle(c: Context): String =
+        p(c).getString("font_style", FontManager.DEFAULT_STYLE) ?: FontManager.DEFAULT_STYLE
     fun setFontStyle(c: Context, v: String) { p(c).edit().putString("font_style", v).apply() }
+
+    fun fontIsDefault(c: Context) =
+        fontStyle(c) == FontManager.DEFAULT_STYLE && !fontBold(c) && fontSize(c) == FontManager.DEFAULT_SIZE
+
+    fun resetFont(c: Context) {
+        p(c).edit()
+            .putString("font_style", FontManager.DEFAULT_STYLE)
+            .putBoolean("font_bold", false)
+            .putString("font_size", FontManager.DEFAULT_SIZE)
+            .apply()
+    }
 
     fun fontBold(c: Context) = p(c).getBoolean("font_bold", false)
     fun setFontBold(c: Context, v: Boolean) { p(c).edit().putBoolean("font_bold", v).apply() }
@@ -193,8 +205,9 @@ object Prefs {
     fun showScreenTime(c: Context) = p(c).getBoolean("show_screen_time", false)
     fun setShowScreenTime(c: Context, v: Boolean) { p(c).edit().putBoolean("show_screen_time", v).apply() }
 
-    // "small", "default", "large"
-    fun fontSize(c: Context): String = p(c).getString("font_size", "default") ?: "default"
+    // "small", "default", or "large" (the default is large)
+    fun fontSize(c: Context): String =
+        p(c).getString("font_size", FontManager.DEFAULT_SIZE) ?: FontManager.DEFAULT_SIZE
     fun setFontSize(c: Context, v: String) { p(c).edit().putString("font_size", v).apply() }
 
     // "small", "default", "large"
