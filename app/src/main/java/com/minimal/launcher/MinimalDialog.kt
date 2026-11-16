@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -361,7 +363,83 @@ object MinimalDialog {
         input.requestFocus()
     }
 
+
+    /**
+     * Hex colour entry with a live swatch. Accepts #RRGGBB or #AARRGGBB (and #RGB).
+     * [onSave] is only called with a normalised hex string.
+     */
+    fun colorInput(ctx: Context, title: String, currentHex: String, defaultHex: String, onSave: (String) -> Unit) {
+        val dialog = newDialog(ctx)
+        val root = frame(ctx)
+        root.addView(title(ctx, title)); root.addView(divider(ctx))
+
+        val stroke = dp(ctx, 1)
+        val swatch = View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setMargins(0, dp(ctx, 16), 0, dp(ctx, 8))
+            }
+        }
+        val status = TextView(ctx).apply {
+            font(ctx, 11f); gravity = Gravity.CENTER
+            setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 8))
+        }
+        val input = EditText(ctx).apply {
+            hint = "#rrggbb"; setHintTextColor(MUTED)
+            setText(currentHex); setSelection(text.length)
+            setTextColor(Color.WHITE); font(ctx, 14f)
+            background = GradientDrawable().apply { setColor(INPUT_BG); setStroke(stroke, DIVIDER) }
+            setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(9))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 8))
+            }
+        }
+        var parsed: Int? = IconStyle.parseHex(currentHex)
+        fun paint() {
+            parsed = IconStyle.parseHex(input.text.toString())
+            val ok = parsed != null
+            swatch.background = GradientDrawable().apply {
+                setColor(parsed ?: INPUT_BG)
+                setStroke(stroke, if (ok) BORDER else Color.parseColor("#FF4444"))
+            }
+            status.text = if (ok) IconStyle.formatHex(parsed!!) else "enter #rrggbb or #aarrggbb"
+            status.setTextColor(if (ok) MUTED else Color.parseColor("#FF4444"))
+        }
+        paint()
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = paint()
+        })
+        val save = {
+            val color = IconStyle.parseHex(input.text.toString())
+            if (color != null) { dialog.dismiss(); onSave(IconStyle.formatHex(color)) }
+        }
+        input.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_DONE) { save(); true } else false }
+        root.addView(swatch)
+        root.addView(status)
+        root.addView(input)
+        root.addView(divider(ctx))
+        root.addView(buttonRow(ctx, listOf(
+            "cancel" to { dialog.dismiss() },
+            "reset" to {
+                input.setText(defaultHex)
+                input.setSelection(input.text.length)
+            },
+            "save" to save
+        )))
+
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        show(dialog, root, 300)
+        input.requestFocus()
+    }
+
     // --- Internals ---
+
 
     private fun newDialog(ctx: Context) = Dialog(ctx).apply {
         requestWindowFeature(Window.FEATURE_NO_TITLE)

@@ -217,7 +217,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         setupInsets()
         todoInput.setOnFocusChangeListener { _, _ -> updateCompact() }
 
-        autoLaunchIcon.colorFilter = AppAdapter.GRAYSCALE
+        IconStyle.apply(autoLaunchIcon)
         findViewById<View>(R.id.musicTipClose).setOnClickListener { dismissMusicTip() }
 
         clockText.setOnClickListener { openClock() }
@@ -580,7 +580,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             AppAdapter.colourIcons = ext.colourIcons
             @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
         }
-        autoLaunchIcon.colorFilter = if (ext.colourIcons) null else AppAdapter.GRAYSCALE
+        IconStyle.apply(autoLaunchIcon)
         if (old.hideSearch != ext.hideSearch) updateSearchVisibility()
     }
 
@@ -594,6 +594,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     private fun applyUi() {
         uiDirty = false
+        IconStyle.apply(autoLaunchIcon)
+        @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
         applySearchPosition()
         applyHomeVisibility()
         applyFont()
@@ -1334,6 +1336,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun showAutoLaunch(app: AppInfo, allowAutoLaunch: Boolean) {
         bestMatch = app
         autoLaunchIcon.setImageDrawable(app.icon)
+        IconStyle.apply(autoLaunchIcon)
         autoLaunchName.text = app.label
         showResults(Results.AUTO)
         if (allowAutoLaunch && !launchCooldown) scheduleAutoLaunch(app)

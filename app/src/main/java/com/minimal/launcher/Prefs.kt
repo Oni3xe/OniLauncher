@@ -207,4 +207,14 @@ object Prefs {
     fun keywordReplacesName(c: Context) = p(c).getBoolean("keyword_replaces_name", false)
     fun setKeywordReplacesName(c: Context, on: Boolean) { p(c).edit().putBoolean("keyword_replaces_name", on).apply() }
     fun setSearchFromStart(c: Context, v: Boolean) { p(c).edit().putBoolean("search_from_start", v).apply() }
+
+    // --- Icon colour and shape ---
+    fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_GRAYSCALE) ?: IconStyle.COLOR_GRAYSCALE
+    fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
+
+    fun iconTintHex(c: Context): String = p(c).getString("icon_tint_hex", IconStyle.DEFAULT_TINT) ?: IconStyle.DEFAULT_TINT
+    fun setIconTintHex(c: Context, v: String) { p(c).edit().putString("icon_tint_hex", v).apply() }
+
+    fun iconShape(c: Context): String = p(c).getString("icon_shape", IconStyle.SHAPE_ORIGINAL) ?: IconStyle.SHAPE_ORIGINAL
+    fun setIconShape(c: Context, v: String) { p(c).edit().putString("icon_shape", v).apply() }
 }

@@ -156,6 +156,37 @@ class SettingsActivity : AppCompatActivity() {
                 Prefs.setAllAppsColumns(this, columns); refresh()
             }
         }
+        row("icon color", {
+            when (val mode = Prefs.iconColorMode(this)) {
+                IconStyle.COLOR_TINT -> "[tint · ${Prefs.iconTintHex(this).lowercase()}]"
+                else -> "[${IconStyle.colorLabel(mode)}]"
+            }
+        }) {
+            val modes = arrayOf(IconStyle.COLOR_GRAYSCALE, IconStyle.COLOR_ORIGINAL, IconStyle.COLOR_TINT)
+            val labels = arrayOf("grayscale", "original colours", "tint to a colour")
+            val checked = modes.indexOf(Prefs.iconColorMode(this)).coerceAtLeast(0)
+            MinimalDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
+                val mode = modes[which]
+                if (mode == IconStyle.COLOR_TINT) {
+                    MinimalDialog.colorInput(this, "icon tint", Prefs.iconTintHex(this), IconStyle.DEFAULT_TINT) { hex ->
+                        Prefs.setIconTintHex(this, hex)
+                        Prefs.setIconColorMode(this, IconStyle.COLOR_TINT)
+                        refresh()
+                    }
+                } else {
+                    Prefs.setIconColorMode(this, mode)
+                    refresh()
+                }
+            }
+        }
+        row("icon shape", { "[${IconStyle.shapeLabel(Prefs.iconShape(this))}]" }) {
+            val shapes = arrayOf(IconStyle.SHAPE_ORIGINAL, IconStyle.SHAPE_CIRCLE, IconStyle.SHAPE_SQUIRCLE, IconStyle.SHAPE_ROUNDED)
+            val labels = arrayOf("original", "circle", "squircle", "rounded square")
+            val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
+            MinimalDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
+                Prefs.setIconShape(this, shapes[which]); refresh()
+            }
+        }
         toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
         row("font", {
             val name = when (Prefs.fontStyle(this)) {

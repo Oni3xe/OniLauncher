@@ -83,7 +83,7 @@ class AppAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val app = apps[position]
         holder.icon.setImageDrawable(app.icon)
-        holder.icon.colorFilter = if (colourIcons) null else GRAYSCALE
+        IconStyle.apply(holder.icon)
         holder.icon.visibility = if (grid || showIcons) View.VISIBLE else View.GONE
 
         holder.name.typeface = typeface
