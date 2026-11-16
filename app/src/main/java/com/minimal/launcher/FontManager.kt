@@ -14,6 +14,27 @@ object FontManager {
 
     private const val FONT_FILE = "custom_font"
 
+    const val DEFAULT_STYLE = "rajdhani_semibold"
+
+    class BundledFont(val id: String, val label: String, val res: Int)
+
+    /** Bundled Rajdhani weights, each selectable on its own. */
+    val BUNDLED = listOf(
+        BundledFont("rajdhani_light", "rajdhani light", R.font.rajdhani_light),
+        BundledFont("rajdhani_regular", "rajdhani regular", R.font.rajdhani_regular),
+        BundledFont("rajdhani_medium", "rajdhani medium", R.font.rajdhani_medium),
+        BundledFont("rajdhani_semibold", "rajdhani semibold", R.font.rajdhani_semibold),
+        BundledFont("rajdhani_bold", "rajdhani bold", R.font.rajdhani_bold),
+    )
+
+    fun styleLabel(style: String): String = when (style) {
+        "clean" -> "clean"
+        "system" -> "phone default"
+        "custom" -> "custom"
+        "mono" -> "mono"
+        else -> BUNDLED.find { it.id == style }?.label ?: "mono"
+    }
+
     private var cachedTypeface: Typeface? = null
     private var cachedStyle: String = ""
 
@@ -24,21 +45,29 @@ object FontManager {
 
         // Mono and clean load the actual font files: Samsung's font styles redirect the MONOSPACE and
         // SANS_SERIF typefaces to the chosen style, which made all three options look the same.
-        val tf = when (Prefs.fontStyle(ctx)) {
+        val tf = when (val chosen = Prefs.fontStyle(ctx)) {
             "system" -> phoneDefault(bold)
             else -> {
-                val base = when (Prefs.fontStyle(ctx)) {
-                    "clean" -> systemFont("RobotoStatic-Regular.ttf", "Roboto-Regular.ttf") ?: Typeface.SANS_SERIF
-                    "custom" -> loadCustomFont(ctx) ?: mono()
+                val base = when {
+                    chosen == "clean" -> systemFont("RobotoStatic-Regular.ttf", "Roboto-Regular.ttf") ?: Typeface.SANS_SERIF
+                    chosen == "custom" -> loadCustomFont(ctx) ?: mono()
+                    isBundled(chosen) -> loadBundled(ctx, chosen) ?: mono()
                     else -> mono()
                 }
-                // Single-weight fonts (imported/downloaded) get a synthetic bold
+                // Single-weight fonts (imported/downloaded/bundled) get a synthetic bold
                 if (bold) Typeface.create(base, Typeface.BOLD) else base
             }
         }
         cachedStyle = style
         cachedTypeface = tf
         return tf
+    }
+
+    private fun isBundled(style: String) = BUNDLED.any { it.id == style }
+
+    private fun loadBundled(ctx: Context, style: String): Typeface? {
+        val res = BUNDLED.find { it.id == style }?.res ?: return null
+        return try { ctx.resources.getFont(res) } catch (_: Exception) { null }
     }
 
     private fun loadCustomFont(ctx: Context): Typeface? = buildTypeface(File(ctx.filesDir, FONT_FILE))
