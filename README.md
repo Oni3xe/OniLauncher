@@ -4,6 +4,15 @@ A ready-made, cyberpunk-inspired Android launcher. Built on top of [MinimalSF](h
 
 This is a fork: the original's type-to-launch search, gestures, todo list, and the rest of the MinimalSF feature set are unchanged, and documented upstream.
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/home.webp" alt="Home screen" width="200"><br>Home</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/all_apps.webp" alt="All apps grid" width="200"><br>All apps</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/long_press_menu.webp" alt="Long-press menu" width="200"><br>Long-press menu</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/settings.webp" alt="Settings" width="200"><br>Settings</td>
+  </tr>
+</table>
+
 ## Credits
 
 - [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj J S — the app this is built on
