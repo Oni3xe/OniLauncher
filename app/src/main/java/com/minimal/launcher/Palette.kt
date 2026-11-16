@@ -21,8 +21,7 @@ import kotlin.math.roundToInt
 
 /**
  * One runtime palette for the whole UI. Five user-facing colours (background, text, muted, accent,
- * border) are stored in [Prefs]; everything else is derived from them. When the five are left at
- * their defaults, the derived colours are the exact values the app used before this setting existed.
+ * border) are stored in [Prefs]; everything else is derived from them.
  */
 object Palette {
 
@@ -37,10 +36,10 @@ object Palette {
     fun slotLabel(slot: String) = if (slot == FOREGROUND) "text" else slot
 
     const val HEX_BACKGROUND = "#000000"
-    const val HEX_FOREGROUND = "#FFFFFF"
-    const val HEX_MUTED = "#808080"
-    const val HEX_ACCENT = "#4488FF"
-    const val HEX_BORDER = "#222222"
+    const val HEX_FOREGROUND = "#FF646D"
+    const val HEX_MUTED = "#FF646D"
+    const val HEX_ACCENT = "#FF646D"
+    const val HEX_BORDER = "#FF646D"
 
     fun defaultHex(slot: String) = when (slot) {
         BACKGROUND -> HEX_BACKGROUND
@@ -81,26 +80,21 @@ object Palette {
         }
     }
 
-    // Exact pre-palette values, used whenever the five slots are at their defaults
-    private val DEFAULT = Colors(
-        background = 0xFF000000.toInt(),
-        foreground = 0xFFFFFFFF.toInt(),
-        muted = 0xFF808080.toInt(),
-        accent = 0xFF4488FF.toInt(),
-        border = 0xFF222222.toInt(),
-        text = 0xFFCCCCCC.toInt(),
-        textSoft = 0xFFBBBBBB.toInt(),
-        mid = 0xFF666666.toInt(),
-        dim = 0xFF888888.toInt(),
-        dialogBorder = 0xFF444444.toInt(),
-        searchBg = 0xFF0D0D0D.toInt(),
-        press = 0x33FFFFFF,
-        highlight = 0x55FFFFFF,
-        ripple = 0x22FFFFFF,
-        edge = 0xFF333333.toInt(),
-        important = 0xFFFF4444.toInt(),
-        option = 0xFFDDDDDD.toInt(),
-    )
+    // Colours baked into the XML layouts, used only to recognise which role a view had.
+    // These stay fixed even when the user-facing defaults change.
+    private val XML_BG = 0xFF000000.toInt()
+    private val XML_FG = 0xFFFFFFFF.toInt()
+    private val XML_MUTED = 0xFF808080.toInt()
+    private val XML_ACCENT = 0xFF4488FF.toInt()
+    private val XML_BORDER = 0xFF222222.toInt()
+    private val XML_TEXT = 0xFFCCCCCC.toInt()
+    private val XML_SOFT = 0xFFBBBBBB.toInt()
+    private val XML_MID = 0xFF666666.toInt()
+    private val XML_DIM = 0xFF888888.toInt()
+    private val XML_DIALOG_BORDER = 0xFF444444.toInt()
+    private val XML_SEARCH = 0xFF0D0D0D.toInt()
+    private val XML_OPTION = 0xFFDDDDDD.toInt()
+    private const val IMPORTANT = 0xFFFF4444.toInt()
 
     private var cached: Colors? = null
     private var cachedKey: String = ""
@@ -113,9 +107,7 @@ object Palette {
         val muted = Prefs.color(ctx, MUTED)
         val accent = Prefs.color(ctx, ACCENT)
         val border = Prefs.color(ctx, BORDER)
-        val colors = if (bg == DEFAULT.background && fg == DEFAULT.foreground &&
-            muted == DEFAULT.muted && accent == DEFAULT.accent && border == DEFAULT.border
-        ) DEFAULT else derive(bg, fg, muted, accent, border)
+        val colors = derive(bg, fg, muted, accent, border)
         cached = colors
         cachedKey = key
         return colors
@@ -125,7 +117,7 @@ object Palette {
 
     /**
      * Derive the secondary colours from the five slots so a custom palette stays internally consistent.
-     * The blend amounts are chosen so that, at the default five, the results match [DEFAULT] exactly.
+     * The blend amounts keep related greys consistent with the five slots.
      */
     private fun derive(bg: Int, fg: Int, muted: Int, accent: Int, border: Int): Colors {
         fun ch(from: Int, to: Int, delta: Int, span: Int) = lerp(from, to, delta.toFloat() / span)
@@ -146,7 +138,7 @@ object Palette {
             highlight = Color.argb(0x55, fr, fgC, fb),
             ripple = Color.argb(0x22, fr, fgC, fb),
             edge = ch(border, fg, 0x11, 0xDD),
-            important = DEFAULT.important,
+            important = IMPORTANT,
             option = ch(fg, muted, 0x22, 0x7F),
         )
     }
@@ -241,19 +233,19 @@ object Palette {
         val n = if (color ushr 24 == 0 && color != 0) color or 0xFF000000.toInt() else color
         return when (n) {
             Color.TRANSPARENT, 0 -> ROLE_TRANSPARENT
-            DEFAULT.background, Color.BLACK -> ROLE_BG
-            DEFAULT.foreground, Color.WHITE -> ROLE_FG
-            DEFAULT.muted -> ROLE_MUTED
-            DEFAULT.accent -> ROLE_ACCENT
-            DEFAULT.border -> ROLE_BORDER
-            DEFAULT.text -> ROLE_TEXT
-            DEFAULT.textSoft -> ROLE_SOFT
-            DEFAULT.mid -> ROLE_MID
-            DEFAULT.dim -> ROLE_DIM
-            DEFAULT.dialogBorder -> ROLE_DIALOG_BORDER
-            DEFAULT.searchBg -> ROLE_SEARCH
-            DEFAULT.option -> ROLE_OPTION
-            DEFAULT.important -> ROLE_IMPORTANT
+            XML_BG, Color.BLACK -> ROLE_BG
+            XML_FG, Color.WHITE -> ROLE_FG
+            XML_MUTED -> ROLE_MUTED
+            XML_ACCENT -> ROLE_ACCENT
+            XML_BORDER -> ROLE_BORDER
+            XML_TEXT -> ROLE_TEXT
+            XML_SOFT -> ROLE_SOFT
+            XML_MID -> ROLE_MID
+            XML_DIM -> ROLE_DIM
+            XML_DIALOG_BORDER -> ROLE_DIALOG_BORDER
+            XML_SEARCH -> ROLE_SEARCH
+            XML_OPTION -> ROLE_OPTION
+            IMPORTANT -> ROLE_IMPORTANT
             else -> null
         }
     }
