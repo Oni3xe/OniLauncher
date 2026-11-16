@@ -1,178 +1,46 @@
+# Cybrauncher
 
-<h1><img src="assets/MSF_icon.png" width="50" align="absmiddle" alt="icon">&nbsp;MinimalSF</h1>
+A ready-made, cyberpunk-inspired Android launcher. Built on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj, and heavily inspired by the folks at [cybrcore](https://github.com/cybrcore), who make insane Hyprland stuff.
 
-**Super Fast. Minimal. Monochrome. Under 1 MB.**
+This is a fork: the original's type-to-launch search, gestures, todo list, and the rest of the MinimalSF feature set are unchanged, and documented upstream.
 
-A lightweight, black & white Android home launcher built purely for speed. Type to search, auto-launch apps instantly. No bloat, no ads, no tracking, no network calls.
+## Credits
 
-🌐 **Website:** [dhiraj-j-s.github.io/MinimalSF_Launcher](https://dhiraj-j-s.github.io/MinimalSF_Launcher/), try the type-to-launch demo right in your browser.
+- [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj J S — the app this is built on
+- [cybrcore](https://github.com/cybrcore) — Hyprland rice and aesthetic inspiration
+- LooseSocket — customization and the features below
 
-https://github.com/user-attachments/assets/63c2fac5-67a9-4997-858d-60da1021822d
+## Philosophy
 
-<a href="https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="54"></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
-<a href="https://f-droid.org/packages/io.github.dhiraj_j_s.minimalsf/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="54"></a>
+Make a ready-made cyberpunk-inspired launcher, inspired by cybrcore. Add customization options, and build extra features on top of MinimalSF, without giving up the original's speed or restraint.
 
-[![Latest release](https://img.shields.io/github/v/release/DHIRAJ-J-S/MinimalSF_Launcher?label=release)](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/releases/latest)
-[![F-Droid](https://img.shields.io/f-droid/v/io.github.dhiraj_j_s.minimalsf?label=F-Droid)](https://f-droid.org/packages/io.github.dhiraj_j_s.minimalsf/)
-[![Downloads](https://img.shields.io/github/downloads/DHIRAJ-J-S/MinimalSF_Launcher/total?label=downloads)](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
-[![VirusTotal: v1.3.2, 0 detections](https://img.shields.io/badge/VirusTotal-v1.3.2%20%C2%B7%200%20detections-brightgreen?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/a42a812424d6364b5d94c446e842c3bc7178105487f660c618bee83db72605c9/detection)
+## Added features
 
-⭐ **Like MinimalSF? Star the repo** - it helps more people find it.
+- Hex colour pickers for the palette, including an options colour
+- Icon shape, tint, and a coloured frame
+- Background image, with opacity, blur, and noise, plus a bundled default wallpaper
+- Bundled Rajdhani fonts and new colour / type defaults
+- Pinned favourites: long-press to pin or unpin, up to five, with a label toggle
+- Sound bar visualizer: show/hide, colour, and height. Audio is analysed on the device only and is never recorded or stored
+- Hyprland-style media pop-up: a chamfered panel with transport controls, opened from a music button in the bottom nav
 
-🧩 **Need more features?** Get the optional [MinimalSF Extended](https://github.com/DHIRAJ-J-S/MinimalSF_Extended) plugin.
+## Install / build
 
----
+Java 17, compile and target SDK 36, minSdk 26 (Android 8.0+).
 
-## Features
-
-### ⌨️ Type-to-Launch
-- Keyboard ready as soon as you're home - start typing immediately
-- Real-time filtering as you type
-- Single match auto-launches after configurable delay
-- Press enter / go on the keyboard to open the top result
-- Results are numbered: type the number after your search to open that app, e.g. `w2` opens the 2nd result for `w`
-- Results ranked: name prefix → keyword → word start → anywhere
-- Matched letters highlighted in white
-- Custom keywords per app (long press → set keyword), e.g. `wa` → WhatsApp
-- Optional: an app's keyword replaces its name in search (settings → search & keyboard, off by default)
-- Search bar position configurable: top or bottom of screen
-
-### 🚀 Auto-Launch
-- When only one app matches your search, it opens automatically
-- Adjustable delay (Default: 100ms)
-
-### 📱 All Apps
-- Tap "all apps" to browse every installed app, as a list, a list of names only (no icons), or a grid of 2-7 columns
-- Optional A-Z strip on the right: touch or drag a letter to jump there (settings, off by default)
-- Work profile and dual apps are included, labelled `· work` and `· dual`
-- Long press any app for its shortcuts, package name, version, app info, uninstall, keyword, or hide from search (plus **extended…** with the plugin below)
-- Hidden apps stay in all apps, dimmed
-
-### 🎵 Now Playing Music Bar
-- Bar showing currently playing song and artist
-- Works with any music app (YT Music, Spotify, Apple Music, etc.)
-- Tap to play/pause
-- Swipe left for next track, right for previous
-- Long press to open the music player
-
-### ☐ Inline Todo Checklist
-- At the bottom of the home screen
-- Add tasks, mark as done, mark as important (red), or remove
-- Tap the `!` button to toggle important
-- Removed a task by mistake? Tap "undo" within a few seconds
-- Long press a task to read all of it and edit it
-
-### 🕐 Clock
-- Large bold clock on home screen
-- Tap to open the system clock/alarms app
-- 12-hour AM/PM by default, switchable to 24-hour
-
-### 👆 Gestures
-- Settings → Gestures: double tap, long press, swipe left / right / up / down on empty home space
-- Defaults: double tap → lock screen, swipe down → notifications
-- Actions: open an app, call a contact, app shortcut (e.g. WhatsApp "new chat"), specific app screen (Activity Launcher style), flashlight, camera & more
-- Pick an app for a gesture by typing part of its name
-- "Add to home screen" shortcuts from other apps (Chrome, Activity Launcher, etc.) are saved and can be assigned to gestures
-- Long-press an app to see its shortcuts at the top of the menu
-
-### ⏱️ Screen Time
-- Today's screen time under the date, e.g. `screen time 2h 14m`
-- Tap for today's top apps; opens Digital Wellbeing if the phone has it
-- Long press an app to see its time today
-- Needs "usage access" (Settings → Usage access). Read on-device only; totals can differ from Digital Wellbeing by a few minutes
-
-### ✨ Make Your Home Screen Yours
-- Hide the clock, date, screen time, now playing bar or todo list
-- Optional RAM use in the top corner, e.g. `ram 3988/5388mb` (off by default)
-- Bottom buttons as icon + text, icon only or text only, or hide them
-- With the settings button hidden, "MinimalSF settings" appears in all apps and search
-
-### 🎨 Custom UI
-- Every dialog, prompt, menu, and picker uses a custom-built monochrome UI system
-- Black background, thin grey borders, monospace font throughout
-
----
-
-## ⚙️ Settings
-
-| Menu | Options |
-|---|---|
-| 🏠 Default launcher | Shows ✓ when set; opens Android's home app settings |
-| ⌨️ Search & keyboard | Auto-launch delay (0–600ms), matching (starts with / contains), keyword replaces app name, open keyboard on home, floating keyboard side (landscape) |
-| 🖥️ Home screen | Show clock / date / RAM / screen time / now playing bar / todo, clock format and size, search bar position, bottom buttons and their style |
-| 📱 All apps view | List, list without icons, or grid with 2–7 columns |
-| 🔠 A-Z scrubber | Letter strip on the right of all apps (off by default) |
-| 🔤 Font | Monospace / clean / phone default / Google Fonts / import .ttf/.otf, bold, and size |
-| 👆 Gestures | Double tap, long press and four swipes, each with its own action |
-| 🧩 Extended menu | With the MinimalSF Extended plugin: long press menu entries, coloured icons, hidden search bar, auto-launch on/off (otherwise "want more features?") |
-
----
-
-## 🆕 What's new in 1.3.2
-
-- **[MinimalSF Extended](https://github.com/DHIRAJ-J-S/MinimalSF_Extended) support:** an optional plugin for open in freeform, force stop, clear cache / data and freeze, through Shizuku or root
-- **Extended menu** (with the plugin): pick what the long press menu shows, coloured icons, hide the empty search bar, turn off auto-launch for a single match
-- **Keyword replaces app name:** an app with a keyword can be found by the keyword alone (off by default)
-- **Smaller:** about 0.81 MB, down from 0.87 MB
-
-See [CHANGELOG.md](CHANGELOG.md) for the full list.
-
-
-
----
-
-## 🔐 Permissions
-
-| Permission | Why |
-|---|---|
-| `<queries>` for launcher apps | List apps that have a launcher icon (no `QUERY_ALL_PACKAGES` needed) |
-| `EXPAND_STATUS_BAR` | Pull down notification panel from home screen |
-| `REQUEST_DELETE_PACKAGES` | Uninstall apps from long-press menu |
-| `SET_ALARM` | Tap the clock to open alarms |
-| `PACKAGE_USAGE_STATS` | Screen time (optional, user-granted "usage access") |
-| `CALL_PHONE` | "Call contact" gesture calls directly (optional; without it the dialer opens) |
-| `BIND_NOTIFICATION_LISTENER_SERVICE` | Read currently playing music info (optional, user-enabled) |
-| `BIND_ACCESSIBILITY_SERVICE` | Lock the screen with a gesture (optional, user-enabled) |
-
----
-
-## 🛡️ Privacy
-
-- 🚫 **Zero network** - the app has no internet permission. Optional font downloads are fetched by Google Play services, not by the app
-- 🚫 **Zero tracking** - no analytics, no telemetry, no data collection
-- 🚫 **Zero ads** - completely ad-free, forever
-- 🚫 **Zero location** - no GPS or location access
-- 💾 All data stored locally on device in SharedPreferences
-- 🔓 Full source code available for audit
-- 🧪 Release APKs scanned on [VirusTotal](https://www.virustotal.com/gui/file/a42a812424d6364b5d94c446e842c3bc7178105487f660c618bee83db72605c9/detection): 0 detections (v1.3.2)
-
----
-
-## 🔨 Build
-
-1. Clone the repository
-2. Open in Android Studio
-3. Sync Gradle
-4. Build → Run on device (Android 8.0+ / API 26+)
-
-From the command line: `./gradlew assembleRelease`
-
----
-
-## 📦 Install
-
-- **Obtainium** (recommended): tap the Obtainium badge at the top on your phone, or add `https://github.com/DHIRAJ-J-S/MinimalSF_Launcher` in [Obtainium](https://github.com/ImranR98/Obtainium). You get updates automatically from each new release.
-- **Direct download:** get the latest APK from [Releases](../../releases).
-- **F-Droid:** [get it on F-Droid](https://f-droid.org/en/packages/io.github.dhiraj_j_s.minimalsf/). New versions appear there a few days after each release.
-
----
-
-## 📄 License
-
-MIT License
+```bash
+./gradlew assembleDebug
 ```
-You’re free to use, tweak, and build on this project.  
-Have fun with it, break things, improve things 😁  
+
+The APK lands in `app/build/outputs/apk/debug/`. You can also open the project in Android Studio and run it on a device or emulator.
+
+Two optional permissions are requested only when you turn the related features on:
+
+- **Notification access** — so the media pop-up can read what's playing and control it
+- **Microphone (`RECORD_AUDIO`)** — so the sound bar can read system audio levels. Nothing is recorded or stored
+
+Other optional permissions (usage access, accessibility lock, and so on) are the same as in [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher).
+
+## License
+
+[MIT](LICENSE). The original copyright (c) 2026 Dhiraj J S is retained. Modifications are (c) 2026 LooseSocket.

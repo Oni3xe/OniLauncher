@@ -76,7 +76,18 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingTop="24dp"
-            android:text="By THE.404GUY ;)"
+            android:text="Original app:"
+            android:textColor="@color/grey_mid"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.04" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="6dp"
+            android:text="MinimalSF"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
             android:fontFamily="monospace"
@@ -86,14 +97,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:paddingTop="6dp"
-            android:text="100% Open Source"
-            android:textColor="@color/grey_mid"
-            android:textSize="11sp"
+            android:paddingTop="4dp"
+            android:text="By THE.404GUY ;)"
+            android:textColor="@color/grey_dim"
+            android:textSize="12sp"
             android:fontFamily="monospace"
-            android:letterSpacing="0.04" />
+            android:letterSpacing="0.06" />
 
-        <!-- Opens the repo in the browser (the app itself has no internet permission) -->
+        <!-- Opens the original repo in the browser (the app itself has no internet permission) -->
         <ImageView
             android:id="@+id/githubBtn"
             android:layout_width="44dp"
@@ -107,6 +118,64 @@
             android:contentDescription="source code on github"
             android:clickable="true"
             android:focusable="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="16dp"
+            android:text="Built on top:"
+            android:textColor="@color/grey_mid"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.04" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="6dp"
+            android:text="Cybrauncher"
+            android:textColor="@color/grey_dim"
+            android:textSize="12sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.06" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="4dp"
+            android:text="LooseSocket"
+            android:textColor="@color/grey_dim"
+            android:textSize="12sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.06" />
+
+        <ImageView
+            android:id="@+id/cybrauncherGithubBtn"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:padding="11dp"
+            android:src="@drawable/ic_github"
+            app:tint="@color/grey_dim"
+            android:background="@drawable/ripple_borderless"
+            android:contentDescription="Cybrauncher source on github"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="8dp"
+            android:text="100% Open Source"
+            android:textColor="@color/grey_mid"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.04" />
 
         <TextView
             android:id="@+id/versionText"

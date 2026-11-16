@@ -289,6 +289,10 @@ class SettingsActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
             catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
         }
+        findViewById<View>(R.id.cybrauncherGithubBtn).setOnClickListener {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FORK_URL))) }
+            catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
+        }
     }
 
     private fun addSearchRows() {
@@ -664,6 +668,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
+        private const val FORK_URL = "https://github.com/LooseSocket/minimalSF"
         private const val EXTENDED_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Extended/releases/latest"
         // Icons for MinimalSF's own long press entries in the extended menu, the same as in that menu
         private val EXTENDED_ICONS = mapOf("menu_shortcuts" to R.drawable.ic_shortcut, "menu_app_info" to R.drawable.ic_info,
