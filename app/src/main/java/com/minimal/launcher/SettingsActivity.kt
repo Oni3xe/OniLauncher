@@ -425,7 +425,7 @@ class SettingsActivity : AppCompatActivity() {
         row("reset to default", { if (Prefs.colorsAreDefault(this)) "[default]" else "→" }) {
             if (Prefs.colorsAreDefault(this)) return@row
             MinimalDialog.confirm(this, title = "reset colours",
-                message = "restore the default colours (black background, #ff646d text, clock and tasks)?",
+                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks)?",
                 positiveText = "reset", negativeText = "cancel",
                 onPositive = { Prefs.resetColors(this); refresh() })
         }
