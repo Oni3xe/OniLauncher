@@ -14,6 +14,7 @@ class PinShortcutActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.applyWindow(this)
         val la = getSystemService(LauncherApps::class.java)
         val request = try { la?.getPinItemRequest(intent) } catch (_: Exception) { null }
         val info = request?.shortcutInfo

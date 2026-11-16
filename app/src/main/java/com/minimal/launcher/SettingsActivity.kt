@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.style.ReplacementSpan
@@ -45,6 +46,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.applyWindow(this)
         setContentView(R.layout.activity_settings)
 
         settingsRoot = findViewById(R.id.settingsRoot)
@@ -60,6 +62,7 @@ class SettingsActivity : AppCompatActivity() {
         when (page) {
             PAGE_SEARCH -> addSearchRows()
             PAGE_HOME -> { addHomeRows(); addButtonRows() }
+            PAGE_APPEARANCE -> addAppearanceRows()
             else -> addMainRows()
         }
     }
@@ -72,6 +75,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun refresh() {
         updaters.forEach { it() }
+        Palette.applyToActivity(this)
         // Preview the chosen font right here
         FontManager.applyTo(settingsRoot, FontManager.getTypeface(this), FontManager.sizeMultiplier(this))
     }
@@ -108,7 +112,7 @@ class SettingsActivity : AppCompatActivity() {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (resources.displayMetrics.density).toInt().coerceAtLeast(1)).apply {
             val m = (20 * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
         }
-        setBackgroundColor(getColor(R.color.grey_border))
+        setBackgroundColor(Palette.of(this@SettingsActivity).border)
     }
 
     private fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit) =
@@ -180,6 +184,7 @@ class SettingsActivity : AppCompatActivity() {
                 },
             )
         }
+        pageRow(PAGE_APPEARANCE)
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
         // The optional plugin: its menu when it's installed, otherwise what it adds and where to get it
         val extendedRow = row("want more features?", { "→" }) {
@@ -437,6 +442,53 @@ class SettingsActivity : AppCompatActivity() {
         packageManager.getLaunchIntentForPackage(Extended.PACKAGE)?.let { startActivity(it) }
     }
 
+
+    // --- Appearance: the five palette colours, typed as hex ---
+
+    private fun addAppearanceRows() {
+        Palette.SLOTS.forEach { colorRow(it) }
+        row("reset to default", { if (Prefs.colorsAreDefault(this)) "[default]" else "→" }) {
+            if (Prefs.colorsAreDefault(this)) return@row
+            MinimalDialog.confirm(this, title = "reset colours",
+                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks)?",
+                positiveText = "reset", negativeText = "cancel",
+                onPositive = { Prefs.resetColors(this); refresh() })
+        }
+    }
+
+    private fun colorRow(slot: String) {
+        val v = LayoutInflater.from(this).inflate(R.layout.item_setting_row, rows, false) as LinearLayout
+        val stateView = v.findViewById<TextView>(R.id.rowState)
+        v.findViewById<TextView>(R.id.rowLabel).text = Palette.slotLabel(slot)
+        val swatch = View(this).apply {
+            val s = (16 * resources.displayMetrics.density).toInt()
+            layoutParams = LinearLayout.LayoutParams(s, s).apply {
+                marginEnd = (12 * resources.displayMetrics.density).toInt()
+            }
+            setTag(R.id.tag_color_skip, true)
+        }
+        // Label, swatch, then the hex value on the right
+        v.addView(swatch, 1)
+        updaters += {
+            val color = Prefs.color(this, slot)
+            stateView.text = Prefs.colorHex(this, slot).lowercase()
+            swatch.background = GradientDrawable().apply {
+                setColor(color)
+                setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Palette.of(this@SettingsActivity).dialogBorder)
+            }
+        }
+        v.setOnClickListener {
+            MinimalDialog.colorInput(
+                this,
+                Palette.slotLabel(slot),
+                Prefs.colorHex(this, slot),
+                Palette.defaultHex(slot)
+            ) { hex -> Prefs.setColor(this, slot, hex); refresh() }
+        }
+        rows.addView(v)
+        rows.addView(divider())
+    }
+
     companion object {
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
         private const val EXTENDED_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Extended/releases/latest"
@@ -447,5 +499,6 @@ class SettingsActivity : AppCompatActivity() {
         // Each page's title, and its row on the main menu
         private const val PAGE_SEARCH = "search & keyboard"
         private const val PAGE_HOME = "home screen"
+        private const val PAGE_APPEARANCE = "appearance"
     }
 }

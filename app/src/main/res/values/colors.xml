@@ -7,4 +7,6 @@
     <color name="grey_faint">#FF808080</color>
     <color name="grey_border">#FF222222</color>
     <color name="search_bg">#FF0D0D0D</color>
+    <!-- Sentinel only: Palette remaps this to the user options colour. -->
+    <color name="palette_option">#FFDDDDDD</color>
 </resources>
