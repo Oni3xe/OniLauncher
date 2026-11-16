@@ -240,4 +240,52 @@ object Prefs {
     }
 
     fun colorsAreDefault(c: Context) = Palette.SLOTS.all { isColorDefault(c, it) }
+
+    private const val WALLPAPER_MODE = "wallpaper_mode"
+    private const val WALLPAPER_OPACITY = "wallpaper_opacity"
+    private const val WALLPAPER_BLUR = "wallpaper_blur"
+    private const val WALLPAPER_NOISE = "wallpaper_noise"
+
+    fun wallpaperMode(c: Context) =
+        p(c).getString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT) ?: Wallpaper.MODE_DEFAULT
+
+    fun setWallpaperMode(c: Context, mode: String) {
+        p(c).edit().putString(WALLPAPER_MODE, mode).apply()
+    }
+
+    fun wallpaperOpacity(c: Context) =
+        p(c).getInt(WALLPAPER_OPACITY, Wallpaper.DEFAULT_OPACITY).coerceIn(0, 100)
+
+    fun setWallpaperOpacity(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_OPACITY, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperBlur(c: Context) =
+        p(c).getInt(WALLPAPER_BLUR, Wallpaper.DEFAULT_BLUR).coerceIn(0, 100)
+
+    fun setWallpaperBlur(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_BLUR, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperNoise(c: Context) =
+        p(c).getInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE).coerceIn(0, 100)
+
+    fun setWallpaperNoise(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_NOISE, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperIsDefault(c: Context) =
+        wallpaperMode(c) == Wallpaper.MODE_DEFAULT &&
+            wallpaperOpacity(c) == Wallpaper.DEFAULT_OPACITY &&
+            wallpaperBlur(c) == Wallpaper.DEFAULT_BLUR &&
+            wallpaperNoise(c) == Wallpaper.DEFAULT_NOISE
+
+    fun resetWallpaper(c: Context) {
+        p(c).edit()
+            .putString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT)
+            .putInt(WALLPAPER_OPACITY, Wallpaper.DEFAULT_OPACITY)
+            .putInt(WALLPAPER_BLUR, Wallpaper.DEFAULT_BLUR)
+            .putInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE)
+            .apply()
+    }
 }
