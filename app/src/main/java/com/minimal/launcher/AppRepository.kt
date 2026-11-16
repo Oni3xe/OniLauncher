@@ -77,7 +77,10 @@ object AppRepository {
             main.post {
                 apps = list
                 isLoaded = true
-                if (list.isNotEmpty()) Prefs.pruneKeywords(app) { key -> isGone(app, key, list) }
+                if (list.isNotEmpty()) {
+                    Prefs.pruneKeywords(app) { key -> isGone(app, key, list) }
+                    Prefs.pruneFavorites(app) { key -> isGone(app, key, list) }
+                }
                 loading = false
                 listeners.toList().forEach { it() }
                 if (pendingReload) { pendingReload = false; reload(app) }

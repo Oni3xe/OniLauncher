@@ -2,6 +2,7 @@ package com.minimal.launcher
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 
 object Prefs {
@@ -43,6 +44,10 @@ object Prefs {
 
     fun showTodo(c: Context) = p(c).getBoolean("show_todo", true)
     fun setShowTodo(c: Context, v: Boolean) { p(c).edit().putBoolean("show_todo", v).apply() }
+
+    // Labels under pinned favorites on the home screen. On by default.
+    fun showFavoriteLabels(c: Context) = p(c).getBoolean("favorite_labels", true)
+    fun setShowFavoriteLabels(c: Context, v: Boolean) { p(c).edit().putBoolean("favorite_labels", v).apply() }
 
     fun showAllAppsButton(c: Context) = p(c).getBoolean("show_all_apps_button", true)
     fun setShowAllAppsButton(c: Context, v: Boolean) { p(c).edit().putBoolean("show_all_apps_button", v).apply() }
@@ -254,7 +259,55 @@ object Prefs {
 
     fun colorsAreDefault(c: Context) = Palette.SLOTS.all { isColorDefault(c, it) }
 
-// --- Icon colour and shape ---
+    private const val WALLPAPER_MODE = "wallpaper_mode"
+    private const val WALLPAPER_OPACITY = "wallpaper_opacity"
+    private const val WALLPAPER_BLUR = "wallpaper_blur"
+    private const val WALLPAPER_NOISE = "wallpaper_noise"
+
+    fun wallpaperMode(c: Context) =
+        p(c).getString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT) ?: Wallpaper.MODE_DEFAULT
+
+    fun setWallpaperMode(c: Context, mode: String) {
+        p(c).edit().putString(WALLPAPER_MODE, mode).apply()
+    }
+
+    fun wallpaperOpacity(c: Context) =
+        p(c).getInt(WALLPAPER_OPACITY, Wallpaper.DEFAULT_OPACITY).coerceIn(0, 100)
+
+    fun setWallpaperOpacity(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_OPACITY, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperBlur(c: Context) =
+        p(c).getInt(WALLPAPER_BLUR, Wallpaper.DEFAULT_BLUR).coerceIn(0, 100)
+
+    fun setWallpaperBlur(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_BLUR, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperNoise(c: Context) =
+        p(c).getInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE).coerceIn(0, 100)
+
+    fun setWallpaperNoise(c: Context, value: Int) {
+        p(c).edit().putInt(WALLPAPER_NOISE, value.coerceIn(0, 100)).apply()
+    }
+
+    fun wallpaperIsDefault(c: Context) =
+        wallpaperMode(c) == Wallpaper.MODE_DEFAULT &&
+            wallpaperOpacity(c) == Wallpaper.DEFAULT_OPACITY &&
+            wallpaperBlur(c) == Wallpaper.DEFAULT_BLUR &&
+            wallpaperNoise(c) == Wallpaper.DEFAULT_NOISE
+
+    fun resetWallpaper(c: Context) {
+        p(c).edit()
+            .putString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT)
+            .putInt(WALLPAPER_OPACITY, Wallpaper.DEFAULT_OPACITY)
+            .putInt(WALLPAPER_BLUR, Wallpaper.DEFAULT_BLUR)
+            .putInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE)
+            .apply()
+    }
+
+    // --- Icon colour and shape ---
     fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_TINT) ?: IconStyle.COLOR_TINT
     fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
 
@@ -290,5 +343,62 @@ object Prefs {
             .putBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
             .putString("icon_frame_hex", IconStyle.DEFAULT_FRAME)
             .apply()
+    }
+
+    // --- Pinned favorites: ordered app keys, at most five ---
+    private const val FAVORITES_KEY = "favorite_pins"
+    const val MAX_FAVORITES = 5
+    private var favoritesCache: List<String>? = null
+
+    fun getFavorites(c: Context): List<String> {
+        favoritesCache?.let { return it }
+        val list = parseFavorites(p(c).getString(FAVORITES_KEY, null))
+        favoritesCache = list
+        return list
+    }
+
+    fun isFavorite(c: Context, key: String) = key in getFavorites(c)
+
+    /** Pins [key] at the end. Returns false when five are already pinned (and this one isn't among them). */
+    fun pinFavorite(c: Context, key: String): Boolean {
+        val list = getFavorites(c)
+        if (key in list) return true
+        if (list.size >= MAX_FAVORITES) return false
+        saveFavorites(c, list + key)
+        return true
+    }
+
+    fun unpinFavorite(c: Context, key: String) {
+        val list = getFavorites(c)
+        val keep = list.filter { it != key }
+        if (keep.size == list.size) return
+        saveFavorites(c, keep)
+    }
+
+    fun pruneFavorites(c: Context, isGone: (String) -> Boolean) {
+        val list = getFavorites(c)
+        val keep = list.filter { !isGone(it) }
+        if (keep.size == list.size) return
+        saveFavorites(c, keep)
+    }
+
+    private fun parseFavorites(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }
+                .distinct()
+                .take(MAX_FAVORITES)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun saveFavorites(c: Context, keys: List<String>) {
+        val list = keys.distinct().take(MAX_FAVORITES)
+        favoritesCache = list
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        p(c).edit().putString(FAVORITES_KEY, arr.toString()).apply()
     }
 }

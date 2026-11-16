@@ -207,7 +207,8 @@ object Palette {
         val c = of(activity)
         val w = activity.window
         w.navigationBarColor = c.background
-        w.setBackgroundDrawable(ColorDrawable(c.background))
+        w.setBackgroundDrawable(WallpaperDrawable(activity))
+        Wallpaper.prepare(activity)
         val light = ColorUtils.calculateLuminance(c.background) > 0.5
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = light
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = light
@@ -246,7 +247,9 @@ object Palette {
     private const val ROLE_TRANSPARENT = 13
     private const val ROLE_CLOCK = 14
 
-    private fun colorOf(c: Colors, role: Int) = when (role) {
+    private fun colorOf(c: Colors, role: Int, ctx: Context? = null): Int {
+        if (role == ROLE_BG && ctx != null && Wallpaper.isVisible(ctx)) return Color.TRANSPARENT
+        return when (role) {
         ROLE_BG -> c.background
         ROLE_FG -> c.foreground
         ROLE_MUTED -> c.muted
@@ -262,6 +265,7 @@ object Palette {
         ROLE_IMPORTANT -> c.important
         ROLE_CLOCK -> c.clock
         else -> Color.TRANSPARENT
+        }
     }
 
     private fun roleOf(color: Int): Int? {
@@ -291,10 +295,10 @@ object Palette {
         paintBackground(v, c)
         if (v is TextView) {
             if (v.getTag(R.id.tag_color_text) == null) roleOf(v.currentTextColor)?.let { v.setTag(R.id.tag_color_text, it) }
-            (v.getTag(R.id.tag_color_text) as? Int)?.let { v.setTextColor(colorOf(c, it)) }
+            (v.getTag(R.id.tag_color_text) as? Int)?.let { v.setTextColor(colorOf(c, it, v.context)) }
             if (v is EditText) {
                 if (v.getTag(R.id.tag_color_hint) == null) roleOf(v.currentHintTextColor)?.let { v.setTag(R.id.tag_color_hint, it) }
-                (v.getTag(R.id.tag_color_hint) as? Int)?.let { v.setHintTextColor(colorOf(c, it)) }
+                (v.getTag(R.id.tag_color_hint) as? Int)?.let { v.setHintTextColor(colorOf(c, it, v.context)) }
                 if (Build.VERSION.SDK_INT >= 29) v.textCursorDrawable = ColorDrawable(c.foreground)
             }
         }
@@ -302,7 +306,7 @@ object Palette {
             val tint = v.imageTintList?.defaultColor
             if (tint != null) {
                 val role = (v.getTag(R.id.tag_color_tint) as? Int) ?: roleOf(tint)?.also { v.setTag(R.id.tag_color_tint, it) }
-                if (role != null) v.imageTintList = ColorStateList.valueOf(colorOf(c, role))
+                if (role != null) v.imageTintList = ColorStateList.valueOf(colorOf(c, role, v.context))
             }
         }
     }
@@ -312,14 +316,14 @@ object Palette {
         when (val d = bg.mutate()) {
             is ColorDrawable -> {
                 val role = (v.getTag(R.id.tag_color_bg) as? Int) ?: roleOf(d.color)?.also { v.setTag(R.id.tag_color_bg, it) }
-                if (role != null && role != ROLE_TRANSPARENT) d.color = colorOf(c, role)
+                if (role != null && role != ROLE_TRANSPARENT) d.color = colorOf(c, role, v.context)
             }
             is GradientDrawable -> {
                 // Shape drawables used as fills (search bar, todo input, badges)
                 val stored = v.getTag(R.id.tag_color_bg) as? Int
                 val fillRole = stored ?: guessGradientFill(d)?.also { v.setTag(R.id.tag_color_bg, it) }
                 if (fillRole != null) {
-                    d.setColor(colorOf(c, fillRole))
+                    d.setColor(colorOf(c, fillRole, v.context))
                     if (fillRole == ROLE_SEARCH) {
                         val stroke = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, v.resources.displayMetrics).toInt()
                         d.setStroke(stroke, c.border)

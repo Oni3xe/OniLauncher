@@ -44,6 +44,18 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        Wallpaper.import(this, uri) { ok ->
+            if (ok) {
+                refresh()
+                Toast.makeText(this, "background image set", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "couldn't load that image", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
@@ -337,6 +349,7 @@ class SettingsActivity : AppCompatActivity() {
         row("search bar position", { if (Prefs.searchAtBottom(this)) "[bottom]" else "[top]" }) {
             Prefs.setSearchAtBottom(this, !Prefs.searchAtBottom(this)); refresh()
         }
+        toggle("show favorite labels", { Prefs.showFavoriteLabels(this) }) { Prefs.setShowFavoriteLabels(this, it) }
     }
 
     private fun addButtonRows() {
@@ -496,16 +509,76 @@ class SettingsActivity : AppCompatActivity() {
     }
 
 
-    // --- Appearance: the five palette colours, typed as hex ---
+    // --- Appearance: palette colours, typed as hex ---
 
     private fun addAppearanceRows() {
         Palette.SLOTS.forEach { colorRow(it) }
-        row("reset to default", { if (Prefs.colorsAreDefault(this)) "[default]" else "→" }) {
-            if (Prefs.colorsAreDefault(this)) return@row
-            MinimalDialog.confirm(this, title = "reset colours",
-                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks)?",
-                positiveText = "reset", negativeText = "cancel",
-                onPositive = { Prefs.resetColors(this); refresh() })
+        row("background image", { "[${Wallpaper.modeLabel(this)}]" }) {
+            MinimalDialog.options(
+                this,
+                title = "background image",
+                items = arrayOf("default wallpaper", "choose photo…", "none"),
+            ) { which ->
+                when (which) {
+                    0 -> {
+                        Prefs.setWallpaperMode(this, Wallpaper.MODE_DEFAULT)
+                        Wallpaper.prepare(this)
+                        refresh()
+                    }
+                    1 -> wallpaperPicker.launch("image/*")
+                    2 -> {
+                        Wallpaper.remove(this)
+                        refresh()
+                    }
+                }
+            }
+        }
+        row("image opacity", { "[${Prefs.wallpaperOpacity(this)}%]" }) {
+            MinimalDialog.percentSlider(
+                this, "image opacity", Prefs.wallpaperOpacity(this),
+                onChange = { v ->
+                    Prefs.setWallpaperOpacity(this, v)
+                    Wallpaper.invalidate()
+                },
+                onDone = { refresh() },
+            )
+        }
+        row("image blur", { "[${Prefs.wallpaperBlur(this)}%]" }) {
+            MinimalDialog.percentSlider(
+                this, "image blur", Prefs.wallpaperBlur(this),
+                onChange = { v ->
+                    Prefs.setWallpaperBlur(this, v)
+                    Wallpaper.rebuild(this)
+                },
+                onDone = { refresh() },
+            )
+        }
+        row("image noise", { "[${Prefs.wallpaperNoise(this)}%]" }) {
+            MinimalDialog.percentSlider(
+                this, "image noise", Prefs.wallpaperNoise(this),
+                onChange = { v ->
+                    Prefs.setWallpaperNoise(this, v)
+                    Wallpaper.rebuild(this)
+                },
+                onDone = { refresh() },
+            )
+        }
+        row("reset to default", {
+            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this)) "[default]" else "→"
+        }) {
+            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this)) return@row
+            MinimalDialog.confirm(
+                this,
+                title = "reset appearance",
+                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks) and the default background image (100% opacity, 10% blur, 8% noise)?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = {
+                    Prefs.resetColors(this)
+                    Wallpaper.reset(this)
+                    refresh()
+                },
+            )
         }
     }
 

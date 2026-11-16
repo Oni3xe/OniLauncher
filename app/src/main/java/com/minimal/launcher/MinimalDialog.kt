@@ -265,6 +265,62 @@ object MinimalDialog {
         show(dialog, root, 300)
     }
 
+    /** 0–100 slider with a live preview callback, used for wallpaper opacity, blur and noise. */
+    fun percentSlider(
+        ctx: Context,
+        title: String,
+        current: Int,
+        onChange: (Int) -> Unit = {},
+        onDone: (Int) -> Unit,
+    ) {
+        val dialog = newDialog(ctx)
+        val root = frame(ctx)
+        root.addView(title(ctx, title)); root.addView(divider(ctx))
+
+        val start = current.coerceIn(0, 100)
+        val valueText = TextView(ctx).apply {
+            font(ctx, 24f); gravity = Gravity.CENTER
+            setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 8))
+        }
+        fun showValue(v: Int) {
+            valueText.text = "$v%"
+            valueText.setTextColor(pal(ctx).foreground)
+        }
+        showValue(start)
+        root.addView(valueText)
+
+        val seekBar = SeekBar(ctx).apply {
+            max = 100; progress = start
+            setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
+            progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
+            thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    showValue(progress)
+                    if (fromUser) onChange(progress)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        root.addView(seekBar)
+        root.addView(divider(ctx))
+        root.addView(buttonRow(ctx, listOf(
+            "cancel" to {
+                dialog.dismiss()
+                onChange(start)
+                onDone(start)
+            },
+            "set" to {
+                dialog.dismiss()
+                onChange(seekBar.progress)
+                onDone(seekBar.progress)
+            },
+        )))
+        show(dialog, root, 300)
+    }
+
     // --- Scrollable app list dialog (recycled rows, same look as the home list) ---
     fun appList(ctx: Context, title: String, apps: List<AppInfo>, onTap: (AppInfo) -> Unit) {
         val dialog = newDialog(ctx)
