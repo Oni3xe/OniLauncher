@@ -43,6 +43,8 @@ object IconStyle {
     const val SHAPE_SQUARE = "square"
 
     const val DEFAULT_TINT = "#FF646D"
+    const val DEFAULT_FRAME = DEFAULT_TINT
+    const val DEFAULT_FRAME_ON = true
 
     fun colorLabel(mode: String) = when (mode) {
         COLOR_ORIGINAL -> "original"
@@ -61,7 +63,15 @@ object IconStyle {
     fun apply(icon: ImageView, ctx: Context = icon.context) {
         val src = unwrap(icon.drawable) ?: return
         val shape = Prefs.iconShape(ctx)
-        icon.setImageDrawable(if (shape == SHAPE_ORIGINAL) src else ShapedIconDrawable(src, shape))
+        val framed = Prefs.iconFrameEnabled(ctx)
+        val drawable = if (shape == SHAPE_ORIGINAL && !framed) {
+            src
+        } else {
+            val color = parseHex(Prefs.iconFrameHex(ctx)) ?: parseHex(DEFAULT_FRAME) ?: Color.parseColor(DEFAULT_FRAME)
+            val stroke = 2f * ctx.resources.displayMetrics.density
+            ShapedIconDrawable(src, shape, framed, color, stroke)
+        }
+        icon.setImageDrawable(drawable)
         icon.scaleType = ImageView.ScaleType.FIT_CENTER
         icon.clipToOutline = false
         icon.colorFilter = colorFilter(ctx)
@@ -124,26 +134,55 @@ object IconStyle {
  * Draws [source] clipped to [shape]. Copies of the artwork are used so the cached app icon
  * in [AppRepository] is never mutated (its bounds and colour filter stay as they were).
  */
-private class ShapedIconDrawable(val source: Drawable, private val shape: String) : Drawable() {
+private class ShapedIconDrawable(
+    val source: Drawable,
+    private val shape: String,
+    private val framed: Boolean = false,
+    private val frameColor: Int = Color.WHITE,
+    private val strokeWidth: Float = 0f,
+) : Drawable() {
 
     private val adaptive = peekAdaptive(source)
     // Copies: setBounds / setColorFilter must not touch the shared AppInfo.icon
     private val bg = copy(adaptive?.background)
     private val fg = copy(adaptive?.foreground)
     private val plain = if (adaptive != null) null else copy(source)
+    // Full copy used when the shape is "original", so the system mask is left alone
+    private val selfMasked = if (shape == IconStyle.SHAPE_ORIGINAL) copy(source) else null
 
     private val path = Path()
+    private val strokePath = Path()
     private val pathRect = RectF()
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    }
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
     }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
         updatePath(b)
-        val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
+        if (shape != IconStyle.SHAPE_ORIGINAL) {
+            val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
+            drawArtwork(canvas, b)
+            canvas.drawPath(path, maskPaint)
+            canvas.restoreToCount(layer)
+        } else {
+            selfMasked?.let { it.setBounds(b); it.draw(canvas) }
+        }
+        if (framed) {
+            framePaint.color = frameColor
+            framePaint.strokeWidth = strokeWidth
+            canvas.drawPath(strokePath, framePaint)
+        }
+    }
+
+    private fun drawArtwork(canvas: Canvas, b: Rect) {
         if (bg != null || fg != null) {
             // Adaptive layers are 25% larger than the viewport on each side (the safe zone)
             val inset = (min(b.width(), b.height()) * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
@@ -154,8 +193,6 @@ private class ShapedIconDrawable(val source: Drawable, private val shape: String
         } else {
             plain?.let { it.setBounds(b); it.draw(canvas) }
         }
-        canvas.drawPath(path, maskPaint)
-        canvas.restoreToCount(layer)
     }
 
     private fun updatePath(b: Rect) {
@@ -163,14 +200,36 @@ private class ShapedIconDrawable(val source: Drawable, private val shape: String
         if (pathRect == lastPathRect && !path.isEmpty) return
         lastPathRect.set(r)
         path.reset()
+        strokePath.reset()
+        val maxInset = (min(r.width(), r.height()) / 2f - 1f).coerceAtLeast(0f)
+        val maskInset = if (framed) strokeWidth.coerceAtMost(maxInset) else 0f
+        val strokeInset = if (framed) (strokeWidth / 2f).coerceAtMost(maxInset) else 0f
+        addShape(r, path, maskInset)
+        if (framed) addShape(r, strokePath, strokeInset)
+    }
+
+    private fun addShape(bounds: RectF, out: Path, inset: Float) {
+        val r = RectF(bounds)
+        if (inset > 0f) r.inset(inset, inset)
         when (shape) {
-            IconStyle.SHAPE_CIRCLE -> path.addOval(r, Path.Direction.CW)
+            IconStyle.SHAPE_CIRCLE -> out.addOval(r, Path.Direction.CW)
             IconStyle.SHAPE_ROUNDED -> {
                 val rad = min(r.width(), r.height()) * 0.22f
-                path.addRoundRect(r, rad, rad, Path.Direction.CW)
+                out.addRoundRect(r, rad, rad, Path.Direction.CW)
             }
-            IconStyle.SHAPE_SQUARE -> path.addRect(r, Path.Direction.CW)
-            else -> squircle(r, path)
+            IconStyle.SHAPE_SQUARE -> out.addRect(r, Path.Direction.CW)
+            IconStyle.SHAPE_ORIGINAL -> addOriginalPath(r, out)
+            else -> squircle(r, out)
+        }
+    }
+
+    private fun addOriginalPath(r: RectF, out: Path) {
+        val src = selfMasked
+        if (src is AdaptiveIconDrawable) {
+            src.setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
+            out.set(src.iconMask)
+        } else {
+            out.addRect(r, Path.Direction.CW)
         }
     }
 

@@ -218,12 +218,22 @@ object Prefs {
     fun iconShape(c: Context): String = p(c).getString("icon_shape", IconStyle.SHAPE_SQUARE) ?: IconStyle.SHAPE_SQUARE
     fun setIconShape(c: Context, v: String) { p(c).edit().putString("icon_shape", v).apply() }
 
+    fun iconFrameEnabled(c: Context) = p(c).getBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
+    fun setIconFrameEnabled(c: Context, on: Boolean) { p(c).edit().putBoolean("icon_frame", on).apply() }
+
+    fun iconFrameHex(c: Context): String = p(c).getString("icon_frame_hex", IconStyle.DEFAULT_FRAME) ?: IconStyle.DEFAULT_FRAME
+    fun setIconFrameHex(c: Context, v: String) { p(c).edit().putString("icon_frame_hex", v).apply() }
+
     fun iconStyleIsDefault(c: Context): Boolean {
         val tint = IconStyle.parseHex(iconTintHex(c))
         val expected = IconStyle.parseHex(IconStyle.DEFAULT_TINT)
+        val frame = IconStyle.parseHex(iconFrameHex(c))
+        val expectedFrame = IconStyle.parseHex(IconStyle.DEFAULT_FRAME)
         return iconColorMode(c) == IconStyle.COLOR_TINT &&
             tint != null && tint == expected &&
-            iconShape(c) == IconStyle.SHAPE_SQUARE
+            iconShape(c) == IconStyle.SHAPE_SQUARE &&
+            iconFrameEnabled(c) == IconStyle.DEFAULT_FRAME_ON &&
+            frame != null && frame == expectedFrame
     }
 
     fun resetIconStyle(c: Context) {
@@ -231,6 +241,8 @@ object Prefs {
             .putString("icon_color_mode", IconStyle.COLOR_TINT)
             .putString("icon_tint_hex", IconStyle.DEFAULT_TINT)
             .putString("icon_shape", IconStyle.SHAPE_SQUARE)
+            .putBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
+            .putString("icon_frame_hex", IconStyle.DEFAULT_FRAME)
             .apply()
     }
 }

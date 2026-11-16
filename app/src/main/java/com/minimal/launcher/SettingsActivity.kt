@@ -190,12 +190,20 @@ class SettingsActivity : AppCompatActivity() {
                 Prefs.setIconShape(this, shapes[which]); refresh()
             }
         }
+        toggle("icon frame", { Prefs.iconFrameEnabled(this) }) { Prefs.setIconFrameEnabled(this, it); refresh() }
+        row("icon frame color", { "[${Prefs.iconFrameHex(this).lowercase()}]" }) {
+            MinimalDialog.colorInput(this, "icon frame", Prefs.iconFrameHex(this), IconStyle.DEFAULT_FRAME) { hex ->
+                Prefs.setIconFrameHex(this, hex)
+                Prefs.setIconFrameEnabled(this, true)
+                refresh()
+            }
+        }
         row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
             if (Prefs.iconStyleIsDefault(this)) return@row
             MinimalDialog.confirm(
                 this,
                 title = "reset icon style",
-                message = "restore tint #ff646d and square icons?",
+                message = "restore tint #ff646d, square icons, and the #ff646d icon frame?",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = { Prefs.resetIconStyle(this); refresh() },
