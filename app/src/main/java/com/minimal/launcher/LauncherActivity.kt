@@ -1000,8 +1000,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             holder.todoText.paintFlags = strike
             holder.todoText.alpha = if (item.done) 0.3f else 1f
             val pal = Palette.of(this@LauncherActivity)
-            holder.todoText.setTextColor(if (item.important && !item.done) pal.important else pal.dim)
-            holder.checkBox.imageTintList = ColorStateList.valueOf(if (item.important && !item.done) pal.important else pal.dim)
+            val color = when {
+                item.important && !item.done -> pal.important
+                item.done -> pal.taskDone
+                else -> pal.task
+            }
+            holder.todoText.setTextColor(color)
+            holder.checkBox.imageTintList = ColorStateList.valueOf(color)
             holder.importantBtn.imageTintList = ColorStateList.valueOf(if (item.important) pal.important else pal.muted)
             holder.removeBtn.imageTintList = ColorStateList.valueOf(pal.muted)
         }
