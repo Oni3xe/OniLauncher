@@ -35,8 +35,8 @@ object Wallpaper {
     const val MODE_NONE = "none"
 
     const val DEFAULT_OPACITY = 100
-    const val DEFAULT_BLUR = 0
-    const val DEFAULT_NOISE = 0
+    const val DEFAULT_BLUR = 20
+    const val DEFAULT_NOISE = 8
 
     private const val CUSTOM_FILE = "wallpaper_custom.webp"
     private const val DEBOUNCE_MS = 180L
