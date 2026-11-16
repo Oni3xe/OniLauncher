@@ -74,7 +74,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var favoritesBox: LinearLayout
     private lateinit var favoritesRow: LinearLayout
     private lateinit var homeDock: LinearLayout
-    private lateinit var mediaToggle: ImageView
+    private lateinit var mediaToggle: TextView
     private lateinit var mediaPanel: LinearLayout
     private lateinit var mediaDivider: View
     private lateinit var mediaControls: View
@@ -983,7 +983,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     }
 
     private fun setMediaPanelVisible(show: Boolean, animate: Boolean) {
-        mediaToggle.contentDescription = if (show) "hide now playing" else "now playing"
         applyNavButtons()
         mediaPanelAnimator?.cancel()
         if (show) {
@@ -1423,7 +1422,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
     }
 
-    /** Line icon left of a text button, sized to the text so both nav buttons match. */
+    /** Line icon left of a text button, sized to the text so the nav buttons match. */
     private fun setNavIcon(tv: TextView, res: Int?) {
         val d = res?.let { androidx.core.content.ContextCompat.getDrawable(this, it)?.mutate() }
         val size = (tv.textSize * 1.25f).toInt()
@@ -1432,7 +1431,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         tv.setCompoundDrawablesRelative(d, null, null, null)
     }
 
-    /** The two bottom buttons, shown as icon + text, icon only or text only. */
+    /** The bottom nav buttons, shown as icon + text, icon only or text only. */
     private fun applyNavButtons() {
         val style = Prefs.navStyle(this)
         fun apply(tv: TextView, label: String, icon: Int) {
@@ -1441,23 +1440,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             setNavIcon(tv, if (style == "text") null else icon)
         }
         apply(allAppsBtn, if (showingAllApps) "close" else "all apps", if (showingAllApps) R.drawable.ic_close else R.drawable.ic_grid)
+        if (::mediaToggle.isInitialized) apply(mediaToggle, "music", R.drawable.ic_music)
         apply(settingsBtn, "settings", R.drawable.ic_settings)
-        if (!::mediaToggle.isInitialized) return
-        // Same size as the all-apps / settings icons (text size × 1.25), options color when closed
-        val size = (allAppsBtn.textSize * 1.25f).toInt()
-        val w = size + mediaToggle.paddingLeft + mediaToggle.paddingRight
-        val h = size + mediaToggle.paddingTop + mediaToggle.paddingBottom
-        val lp = mediaToggle.layoutParams
-        if (lp.width != w || lp.height != h) {
-            lp.width = w
-            lp.height = h
-            mediaToggle.layoutParams = lp
-        }
-        mediaToggle.scaleType = ImageView.ScaleType.FIT_CENTER
-        mediaToggle.setImageResource(R.drawable.ic_music)
-        val pal = Palette.of(this)
-        val open = Prefs.mediaPanelExpanded(this) && mediaPanel.visibility == View.VISIBLE
-        mediaToggle.imageTintList = ColorStateList.valueOf(if (open) pal.accent else pal.option)
     }
 
     /** All apps can be a grid; search results are always a list, so their numbers stay readable. */

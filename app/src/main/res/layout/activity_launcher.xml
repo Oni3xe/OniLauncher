@@ -215,10 +215,12 @@
                 android:background="@drawable/ripple_item"
                 android:clickable="true" android:focusable="true" />
         </FrameLayout>
-        <ImageView android:id="@+id/mediaToggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:padding="12dp" android:src="@drawable/ic_music" android:scaleType="center"
-            app:tint="@color/palette_option" android:background="@drawable/ripple_borderless"
-            android:contentDescription="now playing"
+        <TextView android:id="@+id/mediaToggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="music" android:textColor="@color/palette_option"
+            android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
+            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+            android:gravity="center_vertical" android:drawablePadding="10dp"
+            android:background="@drawable/ripple_item"
             android:clickable="true" android:focusable="true" />
         <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
             <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
