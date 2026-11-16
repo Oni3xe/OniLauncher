@@ -18,6 +18,10 @@ object Prefs {
     fun showMusic(c: Context) = p(c).getBoolean("show_music", false)
     fun setShowMusic(c: Context, v: Boolean) { p(c).edit().putBoolean("show_music", v).apply() }
 
+    // Now-playing pop-up on the home screen (collapsed by default)
+    fun mediaPanelExpanded(c: Context) = p(c).getBoolean("media_panel_expanded", false)
+    fun setMediaPanelExpanded(c: Context, v: Boolean) { p(c).edit().putBoolean("media_panel_expanded", v).apply() }
+
     fun autoDelay(c: Context) = p(c).getLong("auto_delay", 100L)
     fun setAutoDelay(c: Context, v: Long) { p(c).edit().putLong("auto_delay", v).apply() }
 

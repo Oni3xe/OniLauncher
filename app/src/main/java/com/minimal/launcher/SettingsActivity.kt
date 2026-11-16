@@ -337,22 +337,14 @@ class SettingsActivity : AppCompatActivity() {
                 )
             }
         }
-        row("show now playing bar", {
-            when {
-                !Prefs.showMusic(this) -> "[off]"
-                !MusicNotificationListener.isEnabled(this) -> "[on · needs access]"
-                else -> "[on]"
-            }
+        row("now playing access", {
+            if (MusicNotificationListener.isEnabled(this)) "[on]" else "[needs access]"
         }) {
-            val enabling = !Prefs.showMusic(this)
-            Prefs.setShowMusic(this, enabling); refresh()
-            if (enabling && !MusicNotificationListener.isEnabled(this)) {
-                MinimalDialog.confirm(this, title = "notification access needed",
-                    message = "enable notification access for MinimalSF to read now playing info.\n\nno data is tracked.",
-                    positiveText = "open settings", negativeText = "skip",
-                    onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
-                )
-            }
+            MinimalDialog.confirm(this, title = "notification access",
+                message = "enable notification access for MinimalSF to read now playing info.\n\nno data is tracked.",
+                positiveText = "open settings", negativeText = "cancel",
+                onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
+            )
         }
         toggle("show todo", { Prefs.showTodo(this) }) { Prefs.setShowTodo(this, it) }
         row("search bar position", { if (Prefs.searchAtBottom(this)) "[bottom]" else "[top]" }) {

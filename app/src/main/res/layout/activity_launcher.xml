@@ -67,15 +67,50 @@
             android:clickable="true" android:focusable="true" />
     </FrameLayout>
 
-    <!-- Pinned favorites: a centered group under the search field, no box. Hidden when empty.
-         LauncherActivity.bindFavorites fills the row; applySearchPosition keeps it under the active search slot. -->
-    <LinearLayout android:id="@+id/favoritesBox" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:orientation="horizontal"
-        android:gravity="center_horizontal" android:paddingHorizontal="20dp"
-        android:layout_marginTop="8dp" android:visibility="gone">
-        <LinearLayout android:id="@+id/favoritesRow" android:layout_width="wrap_content"
+    <!-- Favorites + now-playing panel. applySearchPosition keeps this dock next to the search field. -->
+    <LinearLayout android:id="@+id/homeDock" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical">
+
+        <!-- Pinned favorites: a centered group, no box. Hidden when empty. -->
+        <LinearLayout android:id="@+id/favoritesBox" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="horizontal"
-            android:gravity="center" />
+            android:gravity="center_horizontal" android:paddingHorizontal="20dp"
+            android:layout_marginTop="8dp" android:visibility="gone">
+            <LinearLayout android:id="@+id/favoritesRow" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="horizontal"
+                android:gravity="center" />
+        </LinearLayout>
+
+        <!-- Expandable now-playing panel: chamfered frame, sound bars, 48dp control bar. -->
+        <LinearLayout android:id="@+id/mediaPanel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:layout_marginTop="6dp"
+            android:visibility="gone">
+            <com.minimal.launcher.SoundBarView android:id="@+id/soundBar"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:paddingHorizontal="8dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+                android:visibility="gone" android:importantForAccessibility="no" />
+            <View android:id="@+id/mediaDivider" android:layout_width="match_parent"
+                android:layout_height="1dp" android:background="@color/grey_border" />
+            <LinearLayout android:id="@+id/mediaControls" android:layout_width="match_parent"
+                android:layout_height="48dp" android:orientation="horizontal"
+                android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="4dp">
+                <TextView android:id="@+id/musicTitle" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:paddingEnd="8dp"
+                    android:textColor="@color/grey_text" android:textSize="13sp"
+                    android:fontFamily="monospace" android:singleLine="true" android:ellipsize="end"
+                    android:text="nothing playing" />
+                <ImageView android:id="@+id/mediaPrev" android:layout_width="36dp" android:layout_height="36dp"
+                    android:padding="7dp" android:src="@drawable/ic_prev" app:tint="@color/palette_option" android:background="@drawable/ripple_borderless"
+                    android:contentDescription="previous" android:clickable="true" android:focusable="true" />
+                <ImageView android:id="@+id/mediaPlay" android:layout_width="36dp" android:layout_height="36dp"
+                    android:padding="7dp" android:src="@drawable/ic_play" app:tint="@color/palette_option" android:background="@drawable/ripple_borderless"
+                    android:contentDescription="play" android:clickable="true" android:focusable="true" />
+                <ImageView android:id="@+id/mediaNext" android:layout_width="36dp" android:layout_height="36dp"
+                    android:padding="7dp" android:src="@drawable/ic_next" app:tint="@color/palette_option" android:background="@drawable/ripple_borderless"
+                    android:contentDescription="next" android:clickable="true" android:focusable="true" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Results -->
@@ -125,48 +160,6 @@
     <LinearLayout android:id="@+id/footerGroup" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical">
 
-    <!-- Music tip (shown on first play) -->
-    <LinearLayout android:id="@+id/musicTipView"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:paddingHorizontal="20dp" android:paddingVertical="6dp"
-        android:background="@color/search_bg" android:visibility="gone">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="«" android:textColor="@color/grey_faint" android:textSize="12sp" android:fontFamily="monospace" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="center" android:text="swipe to skip  ·  tap to play/pause  ·  hold to open"
-            android:textColor="@color/grey_faint" android:textSize="10sp" android:fontFamily="monospace" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="»" android:textColor="@color/grey_faint" android:textSize="12sp" android:fontFamily="monospace" />
-        <ImageView android:id="@+id/musicTipClose" android:layout_width="32dp" android:layout_height="32dp"
-            android:padding="9dp" android:src="@drawable/ic_close" app:tint="@color/grey_faint"
-            android:background="@drawable/ripple_borderless" android:contentDescription="dismiss tip"
-            android:clickable="true" android:focusable="true" />
-    </LinearLayout>
-
-    <!-- Sound bar: sits on the line directly above the media bar, only while music is playing. -->
-    <com.minimal.launcher.SoundBarView android:id="@+id/soundBar"
-        android:layout_width="match_parent" android:layout_height="48dp"
-        android:paddingHorizontal="12dp" android:visibility="gone"
-        android:importantForAccessibility="no" />
-    <!-- Same 1dp border as the todo divider; only shown while the media bar is visible. -->
-    <View android:id="@+id/musicTopDivider" android:layout_width="match_parent"
-        android:layout_height="1dp" android:background="@color/grey_border" android:visibility="gone" />
-
-    <!-- Music bar -->
-    <LinearLayout android:id="@+id/musicBar" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="20dp"
-        android:paddingVertical="14dp" android:background="@color/search_bg" android:visibility="gone"
-        android:clickable="true" android:focusable="true" android:contentDescription="now playing - tap to play or pause, hold to open">
-        <!-- Drawn icon, not a ▶/⏸ character: some OEM fonts (e.g. Samsung) force ⏸ to colour emoji -->
-        <ImageView android:id="@+id/musicIcon" android:layout_width="18dp" android:layout_height="18dp"
-            android:layout_marginEnd="14dp" android:src="@drawable/ic_music" app:tint="@color/grey_dim"
-            android:importantForAccessibility="no" />
-        <TextView android:id="@+id/musicTitle" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:textColor="@color/grey_text" android:textSize="14sp"
-            android:fontFamily="monospace" android:singleLine="true" android:ellipsize="end" android:text="no music playing" />
-    </LinearLayout>
-
     <!-- Todo (hidden while searching / in all apps, so results get the space) -->
     <View android:id="@+id/todoDivider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/grey_border" />
     <LinearLayout android:id="@+id/todoSection" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -210,22 +203,35 @@
 
     <!-- Bottom nav -->
     <LinearLayout android:id="@+id/navGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="end" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
         android:background="@android:color/black">
-        <TextView android:id="@+id/allAppsBtn" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="all apps" android:textColor="@color/palette_option"
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/allAppsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:text="all apps" android:textColor="@color/palette_option"
+                android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
+                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+                android:gravity="center_vertical" android:drawablePadding="10dp"
+                android:background="@drawable/ripple_item"
+                android:clickable="true" android:focusable="true" />
+        </FrameLayout>
+        <TextView android:id="@+id/mediaToggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="music" android:textColor="@color/palette_option"
             android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
             android:paddingVertical="12dp" android:paddingHorizontal="12dp"
             android:gravity="center_vertical" android:drawablePadding="10dp"
             android:background="@drawable/ripple_item"
             android:clickable="true" android:focusable="true" />
-        <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="settings" android:textColor="@color/palette_option" android:textSize="13sp"
-            android:fontFamily="monospace" android:letterSpacing="0.04"
-            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-            android:gravity="center_vertical" android:drawablePadding="10dp"
-            android:background="@drawable/ripple_item"
-            android:clickable="true" android:focusable="true" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:text="settings" android:textColor="@color/palette_option"
+                android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
+                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+                android:gravity="center_vertical" android:drawablePadding="10dp"
+                android:background="@drawable/ripple_item"
+                android:clickable="true" android:focusable="true" />
+        </FrameLayout>
     </LinearLayout>
 
 </LinearLayout>
