@@ -3,7 +3,6 @@ package com.minimal.launcher
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -29,7 +28,6 @@ class AlphabetScrubber @JvmOverloads constructor(ctx: Context, attrs: AttributeS
         textAlign = Paint.Align.CENTER
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, resources.displayMetrics)
     }
-    private val idle = Color.parseColor("#FF808080")
 
     init { contentDescription = "jump to letter" }
 
@@ -53,7 +51,8 @@ class AlphabetScrubber @JvmOverloads constructor(ctx: Context, attrs: AttributeS
         val step = rowHeight()
         val top = (height - step * letters.size) / 2f
         letters.forEachIndexed { i, c ->
-            paint.color = if (i == active) Color.WHITE else idle
+            val pal = Palette.of(context)
+            paint.color = if (i == active) pal.foreground else pal.muted
             paint.isFakeBoldText = i == active
             canvas.drawText(c.toString(), width / 2f, top + step * i + step / 2f - (paint.descent() + paint.ascent()) / 2f, paint)
         }
