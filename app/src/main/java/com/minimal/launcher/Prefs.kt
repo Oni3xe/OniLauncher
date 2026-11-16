@@ -2,6 +2,7 @@ package com.minimal.launcher
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 
 object Prefs {
@@ -338,5 +339,62 @@ object Prefs {
             .putBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
             .putString("icon_frame_hex", IconStyle.DEFAULT_FRAME)
             .apply()
+    }
+
+    // --- Pinned favorites: ordered app keys, at most four ---
+    private const val FAVORITES_KEY = "favorite_pins"
+    const val MAX_FAVORITES = 4
+    private var favoritesCache: List<String>? = null
+
+    fun getFavorites(c: Context): List<String> {
+        favoritesCache?.let { return it }
+        val list = parseFavorites(p(c).getString(FAVORITES_KEY, null))
+        favoritesCache = list
+        return list
+    }
+
+    fun isFavorite(c: Context, key: String) = key in getFavorites(c)
+
+    /** Pins [key] at the end. Returns false when four are already pinned (and this one isn't among them). */
+    fun pinFavorite(c: Context, key: String): Boolean {
+        val list = getFavorites(c)
+        if (key in list) return true
+        if (list.size >= MAX_FAVORITES) return false
+        saveFavorites(c, list + key)
+        return true
+    }
+
+    fun unpinFavorite(c: Context, key: String) {
+        val list = getFavorites(c)
+        val keep = list.filter { it != key }
+        if (keep.size == list.size) return
+        saveFavorites(c, keep)
+    }
+
+    fun pruneFavorites(c: Context, isGone: (String) -> Boolean) {
+        val list = getFavorites(c)
+        val keep = list.filter { !isGone(it) }
+        if (keep.size == list.size) return
+        saveFavorites(c, keep)
+    }
+
+    private fun parseFavorites(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotEmpty() } }
+                .distinct()
+                .take(MAX_FAVORITES)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun saveFavorites(c: Context, keys: List<String>) {
+        val list = keys.distinct().take(MAX_FAVORITES)
+        favoritesCache = list
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        p(c).edit().putString(FAVORITES_KEY, arr.toString()).apply()
     }
 }

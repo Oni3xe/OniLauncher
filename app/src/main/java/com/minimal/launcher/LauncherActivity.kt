@@ -69,6 +69,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var screenTimeText: TextView
     private lateinit var searchTopSlot: FrameLayout
     private lateinit var searchBottomSlot: FrameLayout
+    private lateinit var favoritesBox: LinearLayout
+    private lateinit var favoritesRow: LinearLayout
     private lateinit var appList: RecyclerView
     private lateinit var noMatch: TextView
     private lateinit var autoLaunchBar: LinearLayout
@@ -184,6 +186,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         dateText = findViewById(R.id.dateText)
         searchTopSlot = findViewById(R.id.searchTopSlot)
         searchBottomSlot = findViewById(R.id.searchBottomSlot)
+        favoritesBox = findViewById(R.id.favoritesBox)
+        favoritesRow = findViewById(R.id.favoritesRow)
         searchInput = findViewById(R.id.searchInput)
         clearBtn = findViewById(R.id.clearBtn)
         screenTimeText = findViewById(R.id.screenTimeText)
@@ -348,6 +352,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         // (e.g. typed before the first load finished), not because a package changed in the background.
         if (showingAllApps) { adapter.update(AppRepository.apps, "", Prefs.getHiddenApps(this)); updateScrubber() }
         else filterApps(searchInput.text.toString(), allowAutoLaunch = hasWindowFocus())
+        bindFavorites()
 
         if (Prefs.isFirstLaunch(this)) { Prefs.setFirstLaunchDone(this); showFirstLaunchSetup() }
     }
@@ -514,8 +519,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     /** Not on anything you can tap: the clock, search, todo, music bar, buttons or an app row. */
     private fun isEmptySpace(e: MotionEvent): Boolean {
-        if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, autoLaunchBar,
-                musicBar, musicTipView, todoSection, navGroup)) return false
+        if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, favoritesBox,
+                autoLaunchBar, musicBar, musicTipView, todoSection, navGroup)) return false
         if (!appList.isShown || !appList.getGlobalVisibleRect(hitRect)) return true
         if (!hitRect.contains(e.rawX.toInt(), e.rawY.toInt())) return true
         return appList.findChildViewUnder(e.rawX - hitRect.left, e.rawY - hitRect.top) == null
@@ -603,6 +608,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         updateMusicBarVisibility()
         applyAppListLayout()
         updateHomeTip()
+        bindFavorites()
         clockFormat = null
         updateClock()
         if (showingAllApps) { adapter.update(AppRepository.apps, "", Prefs.getHiddenApps(this)); updateScrubber() }
@@ -631,6 +637,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
         target.visibility = View.VISIBLE
         other.visibility = View.GONE
+        // Keep the favorites box directly under whichever slot currently holds the search field
+        val slotParent = target.parent as ViewGroup
+        val want = slotParent.indexOfChild(target) + 1
+        if (favoritesBox.parent !== slotParent || slotParent.indexOfChild(favoritesBox) != want) {
+            (favoritesBox.parent as? ViewGroup)?.removeView(favoritesBox)
+            slotParent.addView(favoritesBox, want.coerceAtMost(slotParent.childCount))
+        }
     }
 
     private fun applyFont() {
@@ -1025,7 +1038,9 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         // Each entry can be turned off in settings > extended menu > long press menu (MinimalSF Extended)
         val shortcuts = if (!ext.shows("menu_shortcuts")) emptyList()
             else AppShortcuts.forPackage(this, app.packageName, app.user).take(4)
+        val pinned = Prefs.isFavorite(this, app.key)
         val menu = listOfNotNull(
+            Triple(if (pinned) "unpin" else "pin to favorites", R.drawable.ic_pin) { toggleFavorite(app) },
             if (!ext.shows("menu_app_info")) null else Triple("app info", R.drawable.ic_info) { keepAllAppsOpen = showingAllApps; try { getSystemService(LauncherApps::class.java)?.startAppDetailsActivity(app.component, app.user, null, null) } catch (_: Exception) {}; Unit },
             if (!app.canUninstall || !ext.shows("menu_uninstall")) null else Triple("uninstall", R.drawable.ic_uninstall) { keepAllAppsOpen = showingAllApps; try { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")).putExtra(Intent.EXTRA_USER, app.user)) } catch (_: Exception) {}; Unit },
             if (!ext.shows("menu_keyword")) null else Triple("set keyword", R.drawable.ic_keyword) { promptKeyword(app, currentKeyword) },
@@ -1097,6 +1112,56 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                 }
             }
         )
+    }
+
+
+    private fun toggleFavorite(app: AppInfo) {
+        if (Prefs.isFavorite(this, app.key)) {
+            Prefs.unpinFavorite(this, app.key)
+            bindFavorites()
+            return
+        }
+        if (!Prefs.pinFavorite(this, app.key)) {
+            Toast.makeText(this, "you can pin up to 4 favorites", Toast.LENGTH_SHORT).show()
+            return
+        }
+        bindFavorites()
+    }
+
+    /**
+     * Up to four pinned apps in a single row under the search box. Hidden when nothing is pinned
+     * and while all apps is open, so the list keeps the space.
+     */
+    private fun bindFavorites() {
+        val keys = Prefs.getFavorites(this)
+        val apps = if (!AppRepository.isLoaded && AppRepository.apps.isEmpty()) emptyList()
+            else keys.mapNotNull { key -> AppRepository.apps.firstOrNull { it.key == key } }
+        if (apps.isEmpty() || showingAllApps) {
+            favoritesBox.visibility = View.GONE
+            return
+        }
+        favoritesBox.visibility = View.VISIBLE
+        favoritesRow.removeAllViews()
+        val tf = FontManager.getTypeface(this)
+        val m = FontManager.sizeMultiplier(this)
+        val pal = Palette.of(this)
+        val inflater = LayoutInflater.from(this)
+        for (app in apps) {
+            val cell = inflater.inflate(R.layout.item_favorite, favoritesRow, false)
+            val icon = cell.findViewById<ImageView>(R.id.appIcon)
+            val name = cell.findViewById<TextView>(R.id.appName)
+            icon.setImageDrawable(app.icon)
+            IconStyle.apply(icon)
+            name.text = app.label
+            name.typeface = tf
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * m)
+            name.setTextColor(pal.textSoft)
+            cell.contentDescription = app.label
+            cell.setOnClickListener { launchApp(app, icon) }
+            cell.setOnLongClickListener { showAppOptions(app); true }
+            favoritesRow.addView(cell)
+        }
+        Palette.applyTo(favoritesBox)
     }
 
     // --- Clock ---
@@ -1440,6 +1505,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         updateCompact()
         applyNavButtons()
         applyAppListLayout()
+        bindFavorites()
         if (on) {
             results = Results.LIST
             setAppListShown(true)
