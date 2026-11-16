@@ -144,6 +144,15 @@
             android:clickable="true" android:focusable="true" />
     </LinearLayout>
 
+    <!-- Sound bar: sits on the line directly above the media bar, only while music is playing. -->
+    <com.minimal.launcher.SoundBarView android:id="@+id/soundBar"
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:paddingHorizontal="12dp" android:visibility="gone"
+        android:importantForAccessibility="no" />
+    <!-- Same 1dp border as the todo divider; only shown while the media bar is visible. -->
+    <View android:id="@+id/musicTopDivider" android:layout_width="match_parent"
+        android:layout_height="1dp" android:background="@color/grey_border" android:visibility="gone" />
+
     <!-- Music bar -->
     <LinearLayout android:id="@+id/musicBar" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="20dp"

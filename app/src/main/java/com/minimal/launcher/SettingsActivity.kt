@@ -1,5 +1,6 @@
 package com.minimal.launcher
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -54,6 +55,14 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.makeText(this, "couldn't load that image", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private val recordAudioPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        Prefs.setShowSoundBar(this, true)
+        if (!granted) {
+            Toast.makeText(this, "can't read audio, using a simple animation instead", Toast.LENGTH_SHORT).show()
+        }
+        refresh()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -509,6 +518,23 @@ class SettingsActivity : AppCompatActivity() {
     }
 
 
+
+    private fun enableSoundBar() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            Prefs.setShowSoundBar(this, true)
+            refresh()
+            return
+        }
+        MinimalDialog.confirm(
+            this,
+            title = "microphone access",
+            message = "the sound bar measures what's playing so the bars can follow it. audio stays on this device — nothing is recorded or stored.\n\nandroid treats that as microphone access.",
+            positiveText = "continue",
+            negativeText = "cancel",
+            onPositive = { recordAudioPermission.launch(Manifest.permission.RECORD_AUDIO) },
+        )
+    }
+
     // --- Appearance: palette colours, typed as hex ---
 
     private fun addAppearanceRows() {
@@ -563,19 +589,48 @@ class SettingsActivity : AppCompatActivity() {
                 onDone = { refresh() },
             )
         }
+        row("show sound bar", { if (Prefs.showSoundBar(this)) "[on]" else "[off]" }) {
+            if (Prefs.showSoundBar(this)) {
+                Prefs.setShowSoundBar(this, false)
+                refresh()
+            } else {
+                enableSoundBar()
+            }
+        }
+        row("sound bar color", { "[${Prefs.soundBarColorHex(this).lowercase()}]" }) {
+            MinimalDialog.colorInput(
+                this,
+                "sound bar color",
+                Prefs.soundBarColorHex(this),
+                Prefs.DEFAULT_SOUND_BAR_COLOR,
+            ) { hex -> Prefs.setSoundBarColor(this, hex); refresh() }
+        }
+        row("sound bar height", { "[${Prefs.soundBarHeight(this)}dp]" }) {
+            MinimalDialog.intSlider(
+                this,
+                title = "sound bar height",
+                min = Prefs.MIN_SOUND_BAR_HEIGHT,
+                max = Prefs.MAX_SOUND_BAR_HEIGHT,
+                current = Prefs.soundBarHeight(this),
+                suffix = "dp",
+                onChange = { v -> Prefs.setSoundBarHeight(this, v) },
+                onDone = { refresh() },
+            )
+        }
         row("reset to default", {
-            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this)) "[default]" else "→"
+            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) "[default]" else "→"
         }) {
-            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this)) return@row
+            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) return@row
             MinimalDialog.confirm(
                 this,
                 title = "reset appearance",
-                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks) and the default background image (100% opacity, 10% blur, 8% noise)?",
+                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks), the default background image (100% opacity, 10% blur, 8% noise), and the sound bar colour #ff646d at 48dp?",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = {
                     Prefs.resetColors(this)
                     Wallpaper.reset(this)
+                    Prefs.resetSoundBarAppearance(this)
                     refresh()
                 },
             )

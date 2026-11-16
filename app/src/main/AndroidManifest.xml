@@ -40,6 +40,9 @@
     <!-- Optional screen time. Granted by the user under Settings → Usage access; data stays on device. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Optional sound bar: Visualizer reads mixed output levels only, never records or stores audio. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:allowBackup="false"
