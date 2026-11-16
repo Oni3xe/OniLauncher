@@ -208,7 +208,40 @@ object Prefs {
     fun setKeywordReplacesName(c: Context, on: Boolean) { p(c).edit().putBoolean("keyword_replaces_name", on).apply() }
     fun setSearchFromStart(c: Context, v: Boolean) { p(c).edit().putBoolean("search_from_start", v).apply() }
 
-    // --- Icon colour and shape ---
+    // --- Colours (hex in [Palette] slots) ---
+    private fun colorKey(slot: String) = "color_$slot"
+
+    fun colorHex(c: Context, slot: String): String {
+        val stored = p(c).getString(colorKey(slot), null)
+        return if (stored.isNullOrBlank()) Palette.defaultHex(slot) else stored
+    }
+
+    fun color(c: Context, slot: String): Int =
+        Palette.parseHex(colorHex(c, slot)) ?: Palette.parseHex(Palette.defaultHex(slot))!!
+
+    fun setColor(c: Context, slot: String, hex: String) {
+        val parsed = Palette.parseHex(hex) ?: return
+        p(c).edit().putString(colorKey(slot), Palette.formatHex(parsed)).apply()
+        Palette.clearCache()
+    }
+
+    fun resetColors(c: Context) {
+        val e = p(c).edit()
+        Palette.SLOTS.forEach { e.remove(colorKey(it)) }
+        e.apply()
+        Palette.clearCache()
+    }
+
+    fun isColorDefault(c: Context, slot: String): Boolean {
+        val stored = p(c).getString(colorKey(slot), null) ?: return true
+        val a = Palette.parseHex(stored) ?: return true
+        val b = Palette.parseHex(Palette.defaultHex(slot)) ?: return true
+        return a == b
+    }
+
+    fun colorsAreDefault(c: Context) = Palette.SLOTS.all { isColorDefault(c, it) }
+
+// --- Icon colour and shape ---
     fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_TINT) ?: IconStyle.COLOR_TINT
     fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
 

@@ -1,6 +1,5 @@
 package com.minimal.launcher
 
-import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Typeface
@@ -89,13 +88,15 @@ class AppAdapter(
         holder.name.typeface = typeface
         holder.name.setTextSize(TypedValue.COMPLEX_UNIT_SP, (if (grid) 11f else 14f) * sizeMultiplier)
 
+        val pal = Palette.of(holder.itemView.context)
+        holder.name.setTextColor(pal.textSoft)
         val name = app.label
         // Searched in the label itself: lowercasing can change its length ("İ"), which puts labelLower's
         // positions past the end of the label
         val idx = if (query.isEmpty()) -1 else name.indexOf(query, ignoreCase = true)
         holder.name.text = if (idx >= 0) {
             SpannableString(name).apply {
-                setSpan(ForegroundColorSpan(Color.WHITE), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(pal.foreground), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(StyleSpan(Typeface.BOLD), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         } else name
@@ -107,6 +108,8 @@ class AppAdapter(
                 badge.typeface = Typeface.create(typeface, Typeface.BOLD)
                 badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * sizeMultiplier)
                 badge.text = (position + 1).toString()
+                badge.setTextColor(pal.background)
+                badge.background = android.graphics.drawable.GradientDrawable().apply { setColor(pal.textSoft) }
             } else {
                 badge.visibility = View.GONE
             }

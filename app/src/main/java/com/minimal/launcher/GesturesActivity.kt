@@ -45,6 +45,7 @@ class GesturesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.applyWindow(this)
         setContentView(R.layout.activity_gestures)
         root = findViewById(R.id.gesturesRoot)
         findViewById<TextView>(R.id.backBtn).setOnClickListener { finish() }
@@ -56,7 +57,7 @@ class GesturesActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (resources.displayMetrics.density).toInt().coerceAtLeast(1)).apply {
                     val m = (20 * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
                 }
-                setBackgroundColor(getColor(R.color.grey_border))
+                setBackgroundColor(Palette.of(this@GesturesActivity).border)
             })
             val row = LayoutInflater.from(this).inflate(R.layout.item_setting_row, rows, false)
             row.findViewById<TextView>(R.id.rowLabel).text = g.title
@@ -79,6 +80,7 @@ class GesturesActivity : AppCompatActivity() {
                 else -> "[${GestureActions.label(this, code).lowercase()}]"
             }
         }
+        Palette.applyToActivity(this)
         FontManager.applyTo(root, FontManager.getTypeface(this), FontManager.sizeMultiplier(this))
     }
 

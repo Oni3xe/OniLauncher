@@ -31,16 +31,7 @@ import androidx.recyclerview.widget.RecyclerView
  */
 object MinimalDialog {
 
-    private val BORDER = Color.parseColor("#FF444444")
-    private val BG = Color.parseColor("#FF000000")
-    private val TEXT = Color.parseColor("#FFCCCCCC")
-    private val TITLE = Color.WHITE
-    private val OPTION = Color.parseColor("#FFDDDDDD")
-    private val MUTED = Color.parseColor("#FF808080")
-    private val PRESS = Color.parseColor("#33FFFFFF")
-    private val DIVIDER = Color.parseColor("#FF222222")
-    private val INPUT_BG = Color.parseColor("#FF0D0D0D")
-    private val ACCENT = Color.parseColor("#FF4488FF")
+    private fun pal(ctx: Context) = Palette.of(ctx)
 
     private fun dp(ctx: Context, v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
@@ -83,7 +74,7 @@ object MinimalDialog {
         val root = frame(ctx)
         if (title != null) { root.addView(title(ctx, title)); root.addView(divider(ctx)) }
         root.addView(scrollable(ctx, TextView(ctx).apply {
-            text = message; setTextColor(TEXT); font(ctx, 13f)
+            text = message; setTextColor(pal(ctx).text); font(ctx, 13f)
             setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, 16)); setLineSpacing(dp(ctx, 4).toFloat(), 1f)
         }))
         root.addView(divider(ctx))
@@ -106,7 +97,7 @@ object MinimalDialog {
         val root = frame(ctx)
         if (title != null) { root.addView(title(ctx, title, subtitle)); root.addView(divider(ctx)) }
         root.addView(list(ctx, items.mapIndexed { i, label ->
-            row(ctx, icons?.getOrNull(i), OPTION, label, OPTION, trailing?.getOrNull(i),
+            row(ctx, icons?.getOrNull(i), pal(ctx).option, label, pal(ctx).option, trailing?.getOrNull(i),
                 iconDrawables?.getOrNull(i)) { dialog.dismiss(); onSelect(i) }
         }))
         show(dialog, root, 290)
@@ -132,11 +123,11 @@ object MinimalDialog {
                 val on = isOn()
                 (view.getChildAt(view.childCount - 1) as TextView).apply {
                     text = if (on) "[on]" else "[off]"
-                    setTextColor(if (on) Color.WHITE else MUTED)
+                    setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
                 }
                 view.contentDescription = "${r.label}, ${if (on) "on" else "off"}"
             }
-            view = row(ctx, r.icon, OPTION, r.label, OPTION, if (isOn == null) "→" else "", r.drawable) {
+            view = row(ctx, r.icon, pal(ctx).option, r.label, pal(ctx).option, if (isOn == null) "→" else "", r.drawable) {
                 if (isOn == null) { dialog.dismiss(); r.onClick() } else { r.onClick(); paint() }
             }
             paint()
@@ -161,7 +152,7 @@ object MinimalDialog {
         root.addView(list(ctx, items.mapIndexed { i, label ->
             val checked = i == checkedIndex
             row(ctx, if (checked) R.drawable.ic_radio_on else R.drawable.ic_radio_off,
-                if (checked) Color.WHITE else MUTED, label, if (checked) Color.WHITE else OPTION) { dialog.dismiss(); onSelect(i) }
+                if (checked) pal(ctx).foreground else pal(ctx).muted, label, if (checked) pal(ctx).foreground else pal(ctx).option) { dialog.dismiss(); onSelect(i) }
         }))
         show(dialog, root, 290)
     }
@@ -186,8 +177,8 @@ object MinimalDialog {
             isScrollbarFadingEnabled = false
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(MUTED); setSize(dp(ctx, 3), dp(ctx, 24)) }
-                verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(DIVIDER); setSize(dp(ctx, 3), dp(ctx, 24)) }
+                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(pal(ctx).muted); setSize(dp(ctx, 3), dp(ctx, 24)) }
+                verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(pal(ctx).border); setSize(dp(ctx, 3), dp(ctx, 24)) }
             }
             isVerticalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(ctx, 40))
@@ -212,7 +203,7 @@ object MinimalDialog {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         if (trailing != null) addView(TextView(ctx).apply {
-            text = trailing; setTextColor(MUTED); font(ctx, 12f)
+            text = trailing; setTextColor(pal(ctx).muted); font(ctx, 12f)
             setPadding(dp(ctx, 12), 0, 0, 0)
         })
         pressable(this, onClick)
@@ -235,7 +226,7 @@ object MinimalDialog {
         }
         fun showValue(v: Long) {
             valueText.text = "${v}ms"
-            valueText.setTextColor(if (v == 404L) ACCENT else Color.WHITE)
+            valueText.setTextColor(if (v == 404L) pal(ctx).accent else pal(ctx).foreground)
         }
         showValue(steps[currentIdx])
         root.addView(valueText)
@@ -246,7 +237,7 @@ object MinimalDialog {
         }
         steps.forEach { v ->
             labelsRow.addView(TextView(ctx).apply {
-                text = "$v"; setTextColor(MUTED); font(ctx, 9f)
+                text = "$v"; setTextColor(pal(ctx).muted); font(ctx, 9f)
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -256,9 +247,9 @@ object MinimalDialog {
         val seekBar = SeekBar(ctx).apply {
             max = steps.size - 1; progress = currentIdx
             setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-            progressTintList = ColorStateList.valueOf(Color.WHITE)
-            progressBackgroundTintList = ColorStateList.valueOf(MUTED)
-            thumbTintList = ColorStateList.valueOf(Color.WHITE)
+            progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
+            thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) = showValue(steps[progress])
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -297,9 +288,9 @@ object MinimalDialog {
         // Long app lists get a filter box: type part of a name
         if (apps.size > 10) {
             val search = EditText(ctx).apply {
-                hint = "search"; setHintTextColor(MUTED)
-                setTextColor(Color.WHITE); font(ctx, 13f)
-                background = GradientDrawable().apply { setColor(INPUT_BG); setStroke(dp(ctx, 1), DIVIDER) }
+                hint = "search"; setHintTextColor(pal(ctx).muted)
+                setTextColor(pal(ctx).foreground); font(ctx, 13f)
+                background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(dp(ctx, 1), pal(ctx).border) }
                 setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8))
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
@@ -338,10 +329,10 @@ object MinimalDialog {
         root.addView(title(ctx, title)); root.addView(divider(ctx))
 
         val input = EditText(ctx).apply {
-            setHint(hint); setHintTextColor(MUTED)
+            setHint(hint); setHintTextColor(pal(ctx).muted)
             setText(prefill); setSelection(prefill.length)
-            setTextColor(Color.WHITE); font(ctx, 14f)
-            background = GradientDrawable().apply { setColor(INPUT_BG); setStroke(dp(ctx, 1), DIVIDER) }
+            setTextColor(pal(ctx).foreground); font(ctx, 14f)
+            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(dp(ctx, 1), pal(ctx).border) }
             setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE
@@ -385,10 +376,10 @@ object MinimalDialog {
             setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 8))
         }
         val input = EditText(ctx).apply {
-            hint = "#rrggbb"; setHintTextColor(MUTED)
+            hint = "#rrggbb"; setHintTextColor(pal(ctx).muted)
             setText(currentHex); setSelection(text.length)
-            setTextColor(Color.WHITE); font(ctx, 14f)
-            background = GradientDrawable().apply { setColor(INPUT_BG); setStroke(stroke, DIVIDER) }
+            setTextColor(pal(ctx).foreground); font(ctx, 14f)
+            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(stroke, pal(ctx).border) }
             setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             imeOptions = EditorInfo.IME_ACTION_DONE
@@ -398,16 +389,16 @@ object MinimalDialog {
                 setMargins(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 8))
             }
         }
-        var parsed: Int? = IconStyle.parseHex(currentHex)
+        var parsed: Int? = Palette.parseHex(currentHex)
         fun paint() {
-            parsed = IconStyle.parseHex(input.text.toString())
+            parsed = Palette.parseHex(input.text.toString())
             val ok = parsed != null
             swatch.background = GradientDrawable().apply {
-                setColor(parsed ?: INPUT_BG)
-                setStroke(stroke, if (ok) BORDER else Color.parseColor("#FF4444"))
+                setColor(parsed ?: pal(ctx).searchBg)
+                setStroke(stroke, if (ok) pal(ctx).dialogBorder else pal(ctx).important)
             }
-            status.text = if (ok) IconStyle.formatHex(parsed!!) else "enter #rrggbb or #aarrggbb"
-            status.setTextColor(if (ok) MUTED else Color.parseColor("#FF4444"))
+            status.text = if (ok) Palette.formatHex(parsed!!) else "enter #rrggbb or #aarrggbb"
+            status.setTextColor(if (ok) pal(ctx).muted else pal(ctx).important)
         }
         paint()
         input.addTextChangedListener(object : TextWatcher {
@@ -416,8 +407,8 @@ object MinimalDialog {
             override fun afterTextChanged(s: Editable?) = paint()
         })
         val save = {
-            val color = IconStyle.parseHex(input.text.toString())
-            if (color != null) { dialog.dismiss(); onSave(IconStyle.formatHex(color)) }
+            val color = Palette.parseHex(input.text.toString())
+            if (color != null) { dialog.dismiss(); onSave(Palette.formatHex(color)) }
         }
         input.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_DONE) { save(); true } else false }
         root.addView(swatch)
@@ -472,14 +463,14 @@ object MinimalDialog {
 
     private fun frame(ctx: Context) = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { setColor(BG); setStroke(dp(ctx, 1), BORDER) }
+        background = GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), pal(ctx).dialogBorder) }
         // Keeps ripples inside the 1dp border
         setPadding(dp(ctx, 1), dp(ctx, 1), dp(ctx, 1), dp(ctx, 1))
     }
 
     private fun title(ctx: Context, t: String, subtitle: String? = null): View {
         val titleView = TextView(ctx).apply {
-            text = t; setTextColor(TITLE); font(ctx, 14f)
+            text = t; setTextColor(pal(ctx).foreground); font(ctx, 14f)
             setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, if (subtitle == null) 12 else 2))
         }
         if (subtitle == null) return titleView
@@ -487,7 +478,7 @@ object MinimalDialog {
             orientation = LinearLayout.VERTICAL
             addView(titleView)
             addView(TextView(ctx).apply {
-                text = subtitle; setTextColor(MUTED); font(ctx, 11f)
+                text = subtitle; setTextColor(pal(ctx).muted); font(ctx, 11f)
                 setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 12))
             })
         }
@@ -507,9 +498,9 @@ object MinimalDialog {
         fun paint() {
             val on = toggle.isOn()
             chip.typeface = Typeface.create(tf(ctx), Typeface.BOLD)
-            chip.setTextColor(if (on) Color.WHITE else MUTED)
-            chip.background = RippleDrawable(ColorStateList.valueOf(PRESS),
-                GradientDrawable().apply { setColor(BG); setStroke(dp(ctx, 1), if (on) Color.WHITE else DIVIDER) }, null)
+            chip.setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
+            chip.background = RippleDrawable(ColorStateList.valueOf(pal(ctx).press),
+                GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), if (on) pal(ctx).foreground else pal(ctx).border) }, null)
             chip.contentDescription = "${toggle.label} ${if (on) "on" else "off"}"
         }
         paint()
@@ -527,7 +518,7 @@ object MinimalDialog {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 12), dp(ctx, 12))
         addView(TextView(ctx).apply {
-            text = seg.label; setTextColor(MUTED); font(ctx, 12f)
+            text = seg.label; setTextColor(pal(ctx).muted); font(ctx, 12f)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         val chips = seg.options.map { option ->
@@ -544,9 +535,9 @@ object MinimalDialog {
             chips.forEachIndexed { i, chip ->
                 val on = i == selected
                 chip.typeface = tf(ctx)
-                chip.setTextColor(if (on) Color.WHITE else MUTED)
-                chip.background = RippleDrawable(ColorStateList.valueOf(PRESS),
-                    GradientDrawable().apply { setColor(BG); setStroke(dp(ctx, 1), if (on) Color.WHITE else DIVIDER) }, null)
+                chip.setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
+                chip.background = RippleDrawable(ColorStateList.valueOf(pal(ctx).press),
+                    GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), if (on) pal(ctx).foreground else pal(ctx).border) }, null)
                 chip.contentDescription = "${seg.label} ${seg.options[i]}${if (on) ", selected" else ""}"
             }
         }
@@ -572,7 +563,7 @@ object MinimalDialog {
         var cols = columns.coerceIn(min, max)
 
         val sizeLabel = TextView(ctx).apply {
-            setTextColor(MUTED); font(ctx, 12f)
+            setTextColor(pal(ctx).muted); font(ctx, 12f)
             setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 4))
         }
         fun showSize() { sizeLabel.text = "columns · $cols" }
@@ -582,9 +573,9 @@ object MinimalDialog {
             addView(SeekBar(ctx).apply {
                 this.max = max - min; progress = cols - min
                 setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-                progressTintList = ColorStateList.valueOf(Color.WHITE)
-                progressBackgroundTintList = ColorStateList.valueOf(MUTED)
-                thumbTintList = ColorStateList.valueOf(Color.WHITE)
+                progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
+                progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
+                thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
                 contentDescription = "columns"
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
@@ -603,20 +594,20 @@ object MinimalDialog {
             for ((r, on) in listOf(listRow to (!grid && withIcons), namesRow to (!grid && !withIcons), gridRow to grid)) {
                 (r.getChildAt(0) as android.widget.ImageView).apply {
                     setImageResource(if (on) R.drawable.ic_radio_on else R.drawable.ic_radio_off)
-                    imageTintList = ColorStateList.valueOf(if (on) Color.WHITE else MUTED)
+                    imageTintList = ColorStateList.valueOf(if (on) pal(ctx).foreground else pal(ctx).muted)
                 }
-                (r.getChildAt(1) as TextView).setTextColor(if (on) Color.WHITE else OPTION)
+                (r.getChildAt(1) as TextView).setTextColor(if (on) pal(ctx).foreground else pal(ctx).option)
             }
             sizeSection.visibility = if (grid) View.VISIBLE else View.GONE
             showSize()
         }
-        listRow = row(ctx, R.drawable.ic_radio_off, MUTED, "list", OPTION) {
+        listRow = row(ctx, R.drawable.ic_radio_off, pal(ctx).muted, "list", pal(ctx).option) {
             grid = false; withIcons = true; onChange(false, true, cols); dialog.dismiss()
         }
-        namesRow = row(ctx, R.drawable.ic_radio_off, MUTED, "list - without icons", OPTION) {
+        namesRow = row(ctx, R.drawable.ic_radio_off, pal(ctx).muted, "list - without icons", pal(ctx).option) {
             grid = false; withIcons = false; onChange(false, false, cols); dialog.dismiss()
         }
-        gridRow = row(ctx, R.drawable.ic_radio_off, MUTED, "grid", OPTION) {
+        gridRow = row(ctx, R.drawable.ic_radio_off, pal(ctx).muted, "grid", pal(ctx).option) {
             grid = true; withIcons = true; onChange(true, true, cols); paint()
         }
         root.addView(list(ctx, listOf(listRow, namesRow, gridRow)))
@@ -629,7 +620,7 @@ object MinimalDialog {
 
     private fun divider(ctx: Context) = View(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 1))
-        setBackgroundColor(DIVIDER)
+        setBackgroundColor(pal(ctx).border)
     }
 
     private fun buttonRow(ctx: Context, buttons: List<Pair<String, () -> Unit>>) = LinearLayout(ctx).apply {
@@ -638,7 +629,7 @@ object MinimalDialog {
         buttons.forEachIndexed { i, (label, action) ->
             if (i > 0) addView(View(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(ctx, 1), ViewGroup.LayoutParams.MATCH_PARENT)
-                setBackgroundColor(DIVIDER)
+                setBackgroundColor(pal(ctx).border)
             })
             // Three buttons share the width, so they get less side padding to keep labels on one line
             val side = dp(ctx, if (buttons.size > 2) 6 else 16)
@@ -649,11 +640,11 @@ object MinimalDialog {
                 setPadding(side, dp(ctx, 14), side, dp(ctx, 14))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 addView(TextView(ctx).apply {
-                    text = label.removeSuffix("↗").trimEnd(); setTextColor(OPTION); font(ctx, 12f); gravity = Gravity.CENTER
+                    text = label.removeSuffix("↗").trimEnd(); setTextColor(pal(ctx).option); font(ctx, 12f); gravity = Gravity.CENTER
                 })
                 if (external) addView(android.widget.ImageView(ctx).apply {
                     setImageResource(R.drawable.ic_external)
-                    imageTintList = ColorStateList.valueOf(OPTION)
+                    imageTintList = ColorStateList.valueOf(pal(ctx).option)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     layoutParams = LinearLayout.LayoutParams(dp(ctx, 14), dp(ctx, 14)).apply { marginStart = dp(ctx, 6) }
                 })
@@ -665,7 +656,7 @@ object MinimalDialog {
 
     private fun pressable(v: View, onClick: () -> Unit) {
         v.isClickable = true; v.isFocusable = true
-        v.background = RippleDrawable(ColorStateList.valueOf(PRESS), null, ColorDrawable(Color.WHITE))
+        v.background = RippleDrawable(ColorStateList.valueOf(pal(v.context).press), null, ColorDrawable(Color.WHITE))
         v.setOnClickListener { onClick() }
     }
 }

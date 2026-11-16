@@ -193,14 +193,14 @@
         android:orientation="horizontal" android:gravity="end" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
         android:background="@android:color/black">
         <TextView android:id="@+id/allAppsBtn" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="all apps" android:textColor="@color/grey_text"
+            android:layout_weight="1" android:text="all apps" android:textColor="@color/palette_option"
             android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
             android:paddingVertical="12dp" android:paddingHorizontal="12dp"
             android:gravity="center_vertical" android:drawablePadding="10dp"
             android:background="@drawable/ripple_item"
             android:clickable="true" android:focusable="true" />
         <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="settings" android:textColor="@color/grey_text" android:textSize="13sp"
+            android:text="settings" android:textColor="@color/palette_option" android:textSize="13sp"
             android:fontFamily="monospace" android:letterSpacing="0.04"
             android:paddingVertical="12dp" android:paddingHorizontal="12dp"
             android:gravity="center_vertical" android:drawablePadding="10dp"

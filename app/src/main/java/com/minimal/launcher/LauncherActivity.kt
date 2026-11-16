@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -176,6 +175,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.applyWindow(this)
         setContentView(R.layout.activity_launcher)
 
         rootLayout = findViewById(R.id.rootLayout)
@@ -440,7 +440,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             rootLayout.addView(info)
             val divider = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(1f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
-                setBackgroundColor(getColor(R.color.grey_border))
+                setBackgroundColor(Palette.of(this@LauncherActivity).border)
             }
             rootLayout.addView(divider)
             rootLayout.addView(apps)
@@ -594,6 +594,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     private fun applyUi() {
         uiDirty = false
+        applyPalette()
         IconStyle.apply(autoLaunchIcon)
         @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
         applySearchPosition()
@@ -607,6 +608,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         if (showingAllApps) { adapter.update(AppRepository.apps, "", Prefs.getHiddenApps(this)); updateScrubber() }
         // The floating keyboard side may have changed
         ViewCompat.requestApplyInsets(rootLayout)
+    }
+
+    private fun applyPalette() {
+        Palette.applyToActivity(this)
+        paneDivider?.setBackgroundColor(Palette.of(this).border)
+        todoAdapter.notifyDataSetChanged()
+        adapter.notifyDataSetChanged()
     }
 
     private fun applySearchPosition() {
@@ -993,10 +1001,16 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                          else holder.todoText.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
             holder.todoText.paintFlags = strike
             holder.todoText.alpha = if (item.done) 0.3f else 1f
-            holder.todoText.setTextColor(if (item.important && !item.done) RED else GREY)
-            holder.checkBox.imageTintList = ColorStateList.valueOf(if (item.important && !item.done) RED else GREY)
-            holder.importantBtn.imageTintList = ColorStateList.valueOf(if (item.important) RED else FAINT)
-            holder.removeBtn.imageTintList = ColorStateList.valueOf(FAINT)
+            val pal = Palette.of(this@LauncherActivity)
+            val color = when {
+                item.important && !item.done -> pal.important
+                item.done -> pal.taskDone
+                else -> pal.task
+            }
+            holder.todoText.setTextColor(color)
+            holder.checkBox.imageTintList = ColorStateList.valueOf(color)
+            holder.importantBtn.imageTintList = ColorStateList.valueOf(if (item.important) pal.important else pal.muted)
+            holder.removeBtn.imageTintList = ColorStateList.valueOf(pal.muted)
         }
     }
 
@@ -1453,9 +1467,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
 
     companion object {
-        private val RED = Color.parseColor("#FF4444")
-        private val GREY = Color.parseColor("#888888")
-        private val FAINT = Color.parseColor("#808080")
         private const val KEYBOARD_MIN_DOCKED_DP = 100f
         private const val FLOATING_KEYBOARD_DP = 345f
     }
