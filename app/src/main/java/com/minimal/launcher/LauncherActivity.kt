@@ -889,8 +889,9 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     /**
      * While searching or browsing all apps, the todo section steps aside so the results get the space.
-     * The now-playing toggle stays on the home screen (including search); the open panel collapses
-     * while searching so the list keeps the room, and hides with the dock in all apps.
+     * The music-note toggle stays in the bottom nav (including all apps and search). The panel still
+     * opens under the favorites / search field, collapses while searching so the list keeps the room,
+     * and hides with the dock in all apps.
      */
     private fun updateCompact() {
         // Landscape results have their own pane, so only a docked keyboard's lost height matters there.
@@ -930,14 +931,21 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun searchingHome() = !showingAllApps && searchInput.text.isNotBlank() && !landscape
 
     private fun toggleMediaPanel() {
+        // The toggle lives in the nav bar and stays visible in all apps; opening it returns home first
+        if (showingAllApps) {
+            Prefs.setMediaPanelExpanded(this, true)
+            if (searchInput.text.isNotEmpty()) searchInput.text.clear()
+            setAllAppsMode(false)
+            return
+        }
         Prefs.setMediaPanelExpanded(this, !Prefs.mediaPanelExpanded(this))
         applyMediaPanel(animate = true)
     }
 
     /**
-     * The toggle is always on the home screen. The panel opens only when the saved state says so
-     * and the home view isn't a tight search/all-apps layout. Frame width matches the search box:
-     * 20dp inset, 1dp stroke; the glow sits in that 20dp margin so the border lines up.
+     * The music-note toggle sits in the bottom nav. The panel still opens under the favorites /
+     * search field. Frame width matches the search box: 20dp inset, 1dp stroke; the glow sits in
+     * that 20dp margin so the border lines up.
      */
     private fun applyMediaPanel(animate: Boolean) {
         if (!::mediaPanel.isInitialized) return
@@ -958,13 +966,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             border = pal.border,
             contentPadDp = PANEL_GLOW_DP + PANEL_CHAMFER_DP,
         )
-        ChamferedFrame.attach(
-            mediaToggle,
-            chamferDp = TOGGLE_CHAMFER_DP,
-            glowDp = TOGGLE_GLOW_DP,
-            border = pal.border,
-            contentPadDp = TOGGLE_GLOW_DP + 4f,
-        )
         // 20dp inset like the search slot; subtract the glow so the 1dp stroke lines up with search_bg
         val margin = dp(FRAME_INSET_DP - PANEL_GLOW_DP).toInt().coerceAtLeast(0)
         val lp = mediaPanel.layoutParams as ViewGroup.MarginLayoutParams
@@ -975,16 +976,15 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
         mediaDivider.setBackgroundColor(pal.border)
         val icon = ColorStateList.valueOf(pal.option)
-        mediaToggle.imageTintList = icon
         mediaPrev.imageTintList = icon
         mediaPlay.imageTintList = icon
         mediaNext.imageTintList = icon
+        applyNavButtons()
     }
 
     private fun setMediaPanelVisible(show: Boolean, animate: Boolean) {
-        mediaToggle.animate().rotation(if (show) 180f else 0f)
-            .setDuration(if (animate) PANEL_ANIM_MS else 0L).start()
         mediaToggle.contentDescription = if (show) "hide now playing" else "now playing"
+        applyNavButtons()
         mediaPanelAnimator?.cancel()
         if (show) {
             mediaPanel.visibility = View.VISIBLE
@@ -1038,16 +1038,24 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         anim.start()
     }
 
-    /** Visualizer only while the panel is open and a track is actually playing. */
+    /**
+     * When the sound bar setting is on, the bars area is the slider height plus a little padding,
+     * so changing the slider resizes the open panel. Off: only the 48dp control bar remains.
+     * Bars stay flat (no capture) when nothing is playing.
+     */
     private fun updateSoundBar() {
         if (!::soundBar.isInitialized) return
-        val show = mediaPanel.visibility == View.VISIBLE && isMusicPlaying() && Prefs.showSoundBar(this)
-        val h = dp(Prefs.soundBarHeight(this).toFloat()).toInt()
+        val showArea = mediaPanel.visibility == View.VISIBLE && Prefs.showSoundBar(this)
+        val pad = dp(4f).toInt()
+        val h = dp(Prefs.soundBarHeight(this).toFloat()).toInt() + pad * 2
+        if (soundBar.paddingTop != pad || soundBar.paddingBottom != pad) {
+            soundBar.setPadding(soundBar.paddingLeft, pad, soundBar.paddingRight, pad)
+        }
         if (soundBar.layoutParams.height != h) {
             soundBar.layoutParams = soundBar.layoutParams.apply { height = h }
         }
         soundBar.setBarColor(Prefs.soundBarColor(this))
-        if (!show) {
+        if (!showArea) {
             stopSoundBar()
             soundBar.visibility = View.GONE
             mediaDivider.visibility = View.GONE
@@ -1055,8 +1063,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
         soundBar.visibility = View.VISIBLE
         mediaDivider.visibility = View.VISIBLE
-        soundBar.setActive(true)
-        startSoundCapture()
+        if (isMusicPlaying()) {
+            soundBar.setActive(true)
+            startSoundCapture()
+        } else {
+            stopSoundBar()
+        }
     }
 
     private fun startSoundCapture() {
@@ -1430,6 +1442,22 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
         apply(allAppsBtn, if (showingAllApps) "close" else "all apps", if (showingAllApps) R.drawable.ic_close else R.drawable.ic_grid)
         apply(settingsBtn, "settings", R.drawable.ic_settings)
+        if (!::mediaToggle.isInitialized) return
+        // Same size as the all-apps / settings icons (text size × 1.25), options color when closed
+        val size = (allAppsBtn.textSize * 1.25f).toInt()
+        val w = size + mediaToggle.paddingLeft + mediaToggle.paddingRight
+        val h = size + mediaToggle.paddingTop + mediaToggle.paddingBottom
+        val lp = mediaToggle.layoutParams
+        if (lp.width != w || lp.height != h) {
+            lp.width = w
+            lp.height = h
+            mediaToggle.layoutParams = lp
+        }
+        mediaToggle.scaleType = ImageView.ScaleType.FIT_CENTER
+        mediaToggle.setImageResource(R.drawable.ic_music)
+        val pal = Palette.of(this)
+        val open = Prefs.mediaPanelExpanded(this) && mediaPanel.visibility == View.VISIBLE
+        mediaToggle.imageTintList = ColorStateList.valueOf(if (open) pal.accent else pal.option)
     }
 
     /** All apps can be a grid; search results are always a list, so their numbers stay readable. */
@@ -1734,8 +1762,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         private const val FRAME_INSET_DP = 20f
         private const val PANEL_GLOW_DP = 6f
         private const val PANEL_CHAMFER_DP = 8f
-        private const val TOGGLE_GLOW_DP = 4f
-        private const val TOGGLE_CHAMFER_DP = 5f
         private const val PANEL_ANIM_MS = 220L
     }
 }

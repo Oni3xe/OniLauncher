@@ -67,7 +67,7 @@
             android:clickable="true" android:focusable="true" />
     </FrameLayout>
 
-    <!-- Favorites + now-playing toggle/panel. applySearchPosition keeps this dock next to the search field. -->
+    <!-- Favorites + now-playing panel. applySearchPosition keeps this dock next to the search field. -->
     <LinearLayout android:id="@+id/homeDock" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical">
 
@@ -80,14 +80,6 @@
                 android:layout_height="wrap_content" android:orientation="horizontal"
                 android:gravity="center" />
         </LinearLayout>
-
-        <!-- Always visible (except all apps). Chamfered frame is applied in code. -->
-        <ImageView android:id="@+id/mediaToggle" android:layout_width="48dp" android:layout_height="48dp"
-            android:layout_gravity="center_horizontal" android:layout_marginTop="4dp"
-            android:src="@drawable/ic_chevron" android:scaleType="center" app:tint="@color/palette_option"
-            android:foreground="@drawable/ripple_borderless"
-            android:contentDescription="now playing"
-            android:clickable="true" android:focusable="true" />
 
         <!-- Expandable now-playing panel: chamfered frame, sound bars, 48dp control bar. -->
         <LinearLayout android:id="@+id/mediaPanel" android:layout_width="match_parent"
@@ -211,22 +203,33 @@
 
     <!-- Bottom nav -->
     <LinearLayout android:id="@+id/navGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="end" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
         android:background="@android:color/black">
-        <TextView android:id="@+id/allAppsBtn" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:text="all apps" android:textColor="@color/palette_option"
-            android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
-            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-            android:gravity="center_vertical" android:drawablePadding="10dp"
-            android:background="@drawable/ripple_item"
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/allAppsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:text="all apps" android:textColor="@color/palette_option"
+                android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
+                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+                android:gravity="center_vertical" android:drawablePadding="10dp"
+                android:background="@drawable/ripple_item"
+                android:clickable="true" android:focusable="true" />
+        </FrameLayout>
+        <ImageView android:id="@+id/mediaToggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:padding="12dp" android:src="@drawable/ic_music" android:scaleType="center"
+            app:tint="@color/palette_option" android:background="@drawable/ripple_borderless"
+            android:contentDescription="now playing"
             android:clickable="true" android:focusable="true" />
-        <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="settings" android:textColor="@color/palette_option" android:textSize="13sp"
-            android:fontFamily="monospace" android:letterSpacing="0.04"
-            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-            android:gravity="center_vertical" android:drawablePadding="10dp"
-            android:background="@drawable/ripple_item"
-            android:clickable="true" android:focusable="true" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:text="settings" android:textColor="@color/palette_option"
+                android:textSize="13sp" android:fontFamily="monospace" android:letterSpacing="0.04"
+                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+                android:gravity="center_vertical" android:drawablePadding="10dp"
+                android:background="@drawable/ripple_item"
+                android:clickable="true" android:focusable="true" />
+        </FrameLayout>
     </LinearLayout>
 
 </LinearLayout>
