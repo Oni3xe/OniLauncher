@@ -1,5 +1,7 @@
 package com.minimal.launcher
 
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ActivityOptions
@@ -71,18 +73,22 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var searchBottomSlot: FrameLayout
     private lateinit var favoritesBox: LinearLayout
     private lateinit var favoritesRow: LinearLayout
+    private lateinit var homeDock: LinearLayout
+    private lateinit var mediaToggle: ImageView
+    private lateinit var mediaPanel: LinearLayout
+    private lateinit var mediaDivider: View
+    private lateinit var mediaControls: View
+    private lateinit var mediaPrev: ImageView
+    private lateinit var mediaPlay: ImageView
+    private lateinit var mediaNext: ImageView
     private lateinit var appList: RecyclerView
     private lateinit var noMatch: TextView
     private lateinit var autoLaunchBar: LinearLayout
     private lateinit var autoLaunchIcon: ImageView
     private lateinit var autoLaunchName: TextView
-    private lateinit var musicBar: LinearLayout
-    private lateinit var musicTopDivider: View
     private lateinit var soundBar: SoundBarView
     private lateinit var musicTitle: TextView
-    private lateinit var musicIconView: ImageView
     private lateinit var homeTipView: TextView
-    private lateinit var musicTipView: LinearLayout
     private lateinit var allAppsBtn: TextView
     private lateinit var settingsBtn: TextView
     private lateinit var headerGroup: LinearLayout
@@ -133,7 +139,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         override fun onMetadataChanged(metadata: MediaMetadata?) = displayMeta(metadata)
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             updatePlayIcon(state)
-            if (state?.state == PlaybackState.STATE_PLAYING) showMusicTip()
             updateSoundBar()
         }
         override fun onSessionDestroyed() = bindController(null)
@@ -191,6 +196,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         searchBottomSlot = findViewById(R.id.searchBottomSlot)
         favoritesBox = findViewById(R.id.favoritesBox)
         favoritesRow = findViewById(R.id.favoritesRow)
+        homeDock = findViewById(R.id.homeDock)
+        mediaToggle = findViewById(R.id.mediaToggle)
+        mediaPanel = findViewById(R.id.mediaPanel)
+        mediaDivider = findViewById(R.id.mediaDivider)
+        mediaControls = findViewById(R.id.mediaControls)
+        mediaPrev = findViewById(R.id.mediaPrev)
+        mediaPlay = findViewById(R.id.mediaPlay)
+        mediaNext = findViewById(R.id.mediaNext)
         searchInput = findViewById(R.id.searchInput)
         clearBtn = findViewById(R.id.clearBtn)
         screenTimeText = findViewById(R.id.screenTimeText)
@@ -199,13 +212,9 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         autoLaunchBar = findViewById(R.id.autoLaunchBar)
         autoLaunchIcon = findViewById(R.id.autoLaunchIcon)
         autoLaunchName = findViewById(R.id.autoLaunchName)
-        musicBar = findViewById(R.id.musicBar)
-        musicTopDivider = findViewById(R.id.musicTopDivider)
         soundBar = findViewById(R.id.soundBar)
         musicTitle = findViewById(R.id.musicTitle)
-        musicIconView = findViewById(R.id.musicIcon)
         homeTipView = findViewById(R.id.homeTipView)
-        musicTipView = findViewById(R.id.musicTipView)
         allAppsBtn = findViewById(R.id.allAppsBtn)
         settingsBtn = findViewById(R.id.settingsBtn)
         todoList = findViewById(R.id.todoList)
@@ -227,7 +236,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         todoInput.setOnFocusChangeListener { _, _ -> updateCompact() }
 
         IconStyle.apply(autoLaunchIcon)
-        findViewById<View>(R.id.musicTipClose).setOnClickListener { dismissMusicTip() }
 
         clockText.setOnClickListener { openClock() }
         // Re-fit when the clock's space changes (rotation, landscape panes)
@@ -302,36 +310,21 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
         allAppsBtn.setOnClickListener { if (showingAllApps) closeAllApps() else openAllApps() }
 
-        // Music bar gestures
-        val musicGesture = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
-            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                if (musicNeedsAccess) openNotificationAccess() else togglePlayPause()
-                return true
-            }
-            override fun onLongPress(e: MotionEvent) { openMusicPlayer() }
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-                val dx = e2.x - (e1?.x ?: e2.x)
-                if (abs(dx) > dp(32f) && abs(velocityX) > abs(velocityY)) {
-                    dismissMusicTip()
-                    if (dx < 0) skipNext() else skipPrev(); return true
-                }
-                return false
-            }
-        })
-        // No press highlight on purpose: the play / pause icon changing is the feedback
-        musicBar.setOnTouchListener { _, event -> musicGesture.onTouchEvent(event); true }
-        // TalkBack doesn't send touches: double tap is a click, and skip / open are in its actions menu
-        musicBar.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else togglePlayPause() }
-        musicBar.setOnLongClickListener { openMusicPlayer(); true }
-        ViewCompat.addAccessibilityAction(musicBar, "next track") { _, _ -> skipNext(); true }
-        ViewCompat.addAccessibilityAction(musicBar, "previous track") { _, _ -> skipPrev(); true }
+        mediaToggle.setOnClickListener { toggleMediaPanel() }
+        mediaPrev.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else skipPrev() }
+        mediaNext.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else skipNext() }
+        mediaPlay.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else togglePlayPause() }
+        musicTitle.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() }
+        mediaControls.setOnLongClickListener { openMusicPlayer(); true }
+        ViewCompat.addAccessibilityAction(mediaControls, "next track") { _, _ -> skipNext(); true }
+        ViewCompat.addAccessibilityAction(mediaControls, "previous track") { _, _ -> skipPrev(); true }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 // Home screen: back only closes things, never leaves
                 when {
                     showingAllApps -> closeAllApps()
+                    mediaPanel.visibility == View.VISIBLE -> toggleMediaPanel()
                     searchInput.text.isNotEmpty() -> searchInput.text.clear()
                 }
             }
@@ -508,25 +501,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
     }
 
-    private fun showMusicTip() {
-        if (!Prefs.musicTipShown(this) && musicBar.visibility == View.VISIBLE && musicTipView.visibility != View.VISIBLE) {
-            musicTipView.visibility = View.VISIBLE
-        }
-    }
-
-    private fun dismissMusicTip() {
-        if (musicTipView.visibility == View.VISIBLE) {
-            Prefs.setMusicTipShown(this)
-            musicTipView.visibility = View.GONE
-        }
-    }
-
     // --- Gestures ---
 
     /** Not on anything you can tap: the clock, search, todo, music bar, buttons or an app row. */
     private fun isEmptySpace(e: MotionEvent): Boolean {
-        if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, favoritesBox,
-                autoLaunchBar, soundBar, musicTopDivider, musicBar, musicTipView, todoSection, navGroup)) return false
+        if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, homeDock,
+                autoLaunchBar, todoSection, navGroup)) return false
         if (!appList.isShown || !appList.getGlobalVisibleRect(hitRect)) return true
         if (!hitRect.contains(e.rawX.toInt(), e.rawY.toInt())) return true
         return appList.findChildViewUnder(e.rawX - hitRect.left, e.rawY - hitRect.top) == null
@@ -626,6 +606,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         Palette.applyToActivity(this)
         paneDivider?.setBackgroundColor(Palette.of(this).border)
         if (::soundBar.isInitialized) soundBar.setBarColor(Prefs.soundBarColor(this))
+        if (::mediaPanel.isInitialized) applyMediaFrames()
         todoAdapter.notifyDataSetChanged()
         adapter.notifyDataSetChanged()
     }
@@ -644,12 +625,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
         target.visibility = View.VISIBLE
         other.visibility = View.GONE
-        // Keep the favorites box directly under whichever slot currently holds the search field
+        // Favorites + media dock: directly under the search field at the top, or just above it
+        // when search sits at the bottom, so the panel has room to open without covering todo.
         val slotParent = target.parent as ViewGroup
-        val want = slotParent.indexOfChild(target) + 1
-        if (favoritesBox.parent !== slotParent || slotParent.indexOfChild(favoritesBox) != want) {
-            (favoritesBox.parent as? ViewGroup)?.removeView(favoritesBox)
-            slotParent.addView(favoritesBox, want.coerceAtMost(slotParent.childCount))
+        val want = if (Prefs.searchAtBottom(this)) slotParent.indexOfChild(target)
+            else slotParent.indexOfChild(target) + 1
+        if (homeDock.parent !== slotParent || slotParent.indexOfChild(homeDock) != want) {
+            (homeDock.parent as? ViewGroup)?.removeView(homeDock)
+            slotParent.addView(homeDock, want.coerceIn(0, slotParent.childCount))
         }
     }
 
@@ -764,7 +747,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                 val home = gesturesAllowed()
                 swipeDown = home && Prefs.gesture(this, Prefs.Gesture.SWIPE_DOWN).isNotEmpty() && !startsInList(ev, -1)
                 swipeUp = home && Prefs.gesture(this, Prefs.Gesture.SWIPE_UP).isNotEmpty() && !startsInList(ev, 1)
-                val sideways = home && !startsIn(ev, musicBar, searchInput, todoInput)
+                val sideways = home && !startsIn(ev, homeDock, searchInput, todoInput)
                 swipeLeft = sideways && Prefs.gesture(this, Prefs.Gesture.SWIPE_LEFT).isNotEmpty()
                 swipeRight = sideways && Prefs.gesture(this, Prefs.Gesture.SWIPE_RIGHT).isNotEmpty()
             }
@@ -817,7 +800,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     // --- Media ---
 
     private fun startMusic() {
-        if (!Prefs.showMusic(this) || sessionsListener != null) return
+        if (sessionsListener != null) return
         val msm = getSystemService(MediaSessionManager::class.java) ?: return
         val component = ComponentName(this, MusicNotificationListener::class.java)
         try {
@@ -851,19 +834,18 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             c?.registerCallback(mediaCallback, handler)
         }
         if (c == null) {
-            musicTitle.text = "no music playing"
-            musicIconView.setImageResource(R.drawable.ic_music)
+            musicTitle.text = if (musicNeedsAccess) "tap to allow music access" else "nothing playing"
+            updatePlayIcon(null)
             updateSoundBar()
             return
         }
         displayMeta(c.metadata)
         updatePlayIcon(c.playbackState)
-        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) showMusicTip()
         updateSoundBar()
     }
 
     private fun displayMeta(meta: MediaMetadata?) {
-        if (meta == null) { musicTitle.text = "no music playing"; return }
+        if (meta == null) { musicTitle.text = "nothing playing"; return }
         val t = meta.getString(MediaMetadata.METADATA_KEY_TITLE) ?: meta.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: "unknown"
         val a = meta.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST) ?: ""
         musicTitle.text = if (a.isNotEmpty()) "$t · $a" else t
@@ -871,13 +853,27 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     private fun updatePlayIcon(s: PlaybackState?) {
         // Drawn icons, not ▶/⏸ characters: Samsung's font forces ⏸ to a colour emoji
-        musicIconView.setImageResource(if (s?.state == PlaybackState.STATE_PLAYING) R.drawable.ic_pause else R.drawable.ic_play)
+        val playing = s?.state == PlaybackState.STATE_PLAYING
+        mediaPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        mediaPlay.contentDescription = if (playing) "pause" else "play"
+        val enabled = musicNeedsAccess || activeController != null
+        val alpha = if (enabled) 1f else 0.4f
+        mediaPrev.alpha = alpha
+        mediaNext.alpha = alpha
+        mediaPlay.alpha = alpha
     }
 
     private fun togglePlayPause() {
         val c = activeController ?: return
-        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) { c.transportControls.pause(); musicIconView.setImageResource(R.drawable.ic_play) }
-        else { c.transportControls.play(); musicIconView.setImageResource(R.drawable.ic_pause) }
+        if (c.playbackState?.state == PlaybackState.STATE_PLAYING) {
+            c.transportControls.pause()
+            mediaPlay.setImageResource(R.drawable.ic_play)
+            mediaPlay.contentDescription = "play"
+        } else {
+            c.transportControls.play()
+            mediaPlay.setImageResource(R.drawable.ic_pause)
+            mediaPlay.contentDescription = "pause"
+        }
     }
     private fun skipNext() { activeController?.transportControls?.skipToNext() }
     private fun skipPrev() { activeController?.transportControls?.skipToPrevious() }
@@ -888,13 +884,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun openNotificationAccess() = SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 
     private fun updateMusicBarVisibility() {
-        if (!Prefs.showMusic(this)) stopMusic()
         updateCompact()
     }
 
     /**
-     * While searching or browsing all apps, the todo section and music bar step aside so the results
-     * get the space - with the keyboard up there was none left for them.
+     * While searching or browsing all apps, the todo section steps aside so the results get the space.
+     * The now-playing toggle stays on the home screen (including search); the open panel collapses
+     * while searching so the list keeps the room, and hides with the dock in all apps.
      */
     private fun updateCompact() {
         // Landscape results have their own pane, so only a docked keyboard's lost height matters there.
@@ -904,10 +900,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         headerGroup.visibility = if (editingTodo) View.GONE else View.VISIBLE
         val todo = if ((compact && !editingTodo) || !Prefs.showTodo(this)) View.GONE else View.VISIBLE
         if (todoSection.visibility != todo) { todoSection.visibility = todo; todoDivider.visibility = todo }
-        val music = if (landscape) !editingTodo else !compact
-        musicBar.visibility = if (Prefs.showMusic(this) && music) View.VISIBLE else View.GONE
-        if (compact || !Prefs.showMusic(this)) musicTipView.visibility = View.GONE
-        updateSoundBar()
+        homeDock.visibility = if (showingAllApps || editingTodo) View.GONE else View.VISIBLE
+        applyMediaPanel(animate = false)
         // Beside a docked keyboard the results only have room for a row or two without these buttons
         navGroup.visibility = if (landscape && dockedIme && searchInput.text.isNotBlank()) View.GONE else View.VISIBLE
         // Stays visible in all apps even if hidden, as it's the way to close it
@@ -919,7 +913,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     /** With everything on the left hidden, search and apps take the whole width instead of half. */
     private fun updatePanes() {
         val info = infoPane ?: return
-        val hasContent = listOf(clockText, dateText, ramText, screenTimeText, musicBar, musicTipView, todoSection)
+        val hasContent = listOf(clockText, dateText, ramText, screenTimeText, homeDock, todoSection)
             .any { it.visibility == View.VISIBLE }
         val v = if (hasContent) View.VISIBLE else View.GONE
         info.visibility = v
@@ -928,16 +922,126 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
 
     private var soundBarFallbackNotified = false
+    private var mediaPanelAnimator: ValueAnimator? = null
 
     private fun isMusicPlaying() =
         activeController?.playbackState?.state == PlaybackState.STATE_PLAYING
 
-    /** Top line tracks the media bar; the visualizer only runs while a track is actually playing. */
+    private fun searchingHome() = !showingAllApps && searchInput.text.isNotBlank() && !landscape
+
+    private fun toggleMediaPanel() {
+        Prefs.setMediaPanelExpanded(this, !Prefs.mediaPanelExpanded(this))
+        applyMediaPanel(animate = true)
+    }
+
+    /**
+     * The toggle is always on the home screen. The panel opens only when the saved state says so
+     * and the home view isn't a tight search/all-apps layout. Frame width matches the search box:
+     * 20dp inset, 1dp stroke; the glow sits in that 20dp margin so the border lines up.
+     */
+    private fun applyMediaPanel(animate: Boolean) {
+        if (!::mediaPanel.isInitialized) return
+        applyMediaFrames()
+        val wantOpen = Prefs.mediaPanelExpanded(this) &&
+            homeDock.visibility == View.VISIBLE &&
+            !showingAllApps &&
+            !searchingHome()
+        setMediaPanelVisible(wantOpen, animate)
+    }
+
+    private fun applyMediaFrames() {
+        val pal = Palette.of(this)
+        ChamferedFrame.attach(
+            mediaPanel,
+            chamferDp = PANEL_CHAMFER_DP,
+            glowDp = PANEL_GLOW_DP,
+            border = pal.border,
+            contentPadDp = PANEL_GLOW_DP + PANEL_CHAMFER_DP,
+        )
+        ChamferedFrame.attach(
+            mediaToggle,
+            chamferDp = TOGGLE_CHAMFER_DP,
+            glowDp = TOGGLE_GLOW_DP,
+            border = pal.border,
+            contentPadDp = TOGGLE_GLOW_DP + 4f,
+        )
+        // 20dp inset like the search slot; subtract the glow so the 1dp stroke lines up with search_bg
+        val margin = dp(FRAME_INSET_DP - PANEL_GLOW_DP).toInt().coerceAtLeast(0)
+        val lp = mediaPanel.layoutParams as ViewGroup.MarginLayoutParams
+        if (lp.marginStart != margin || lp.marginEnd != margin) {
+            lp.marginStart = margin
+            lp.marginEnd = margin
+            mediaPanel.layoutParams = lp
+        }
+        mediaDivider.setBackgroundColor(pal.border)
+        val icon = ColorStateList.valueOf(pal.option)
+        mediaToggle.imageTintList = icon
+        mediaPrev.imageTintList = icon
+        mediaPlay.imageTintList = icon
+        mediaNext.imageTintList = icon
+    }
+
+    private fun setMediaPanelVisible(show: Boolean, animate: Boolean) {
+        mediaToggle.animate().rotation(if (show) 180f else 0f)
+            .setDuration(if (animate) PANEL_ANIM_MS else 0L).start()
+        mediaToggle.contentDescription = if (show) "hide now playing" else "now playing"
+        mediaPanelAnimator?.cancel()
+        if (show) {
+            mediaPanel.visibility = View.VISIBLE
+            updateSoundBar()
+            if (!animate) {
+                mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                mediaPanel.requestLayout()
+                return
+            }
+            val lp = mediaPanel.layoutParams as ViewGroup.MarginLayoutParams
+            val parentW = (mediaPanel.parent as View).width.takeIf { it > 0 } ?: homeDock.width
+            val inner = (parentW - lp.marginStart - lp.marginEnd).coerceAtLeast(0)
+            mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            mediaPanel.measure(
+                View.MeasureSpec.makeMeasureSpec(inner, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            )
+            val end = mediaPanel.measuredHeight
+            mediaPanel.layoutParams.height = 0
+            mediaPanel.requestLayout()
+            animatePanelHeight(0, end) {
+                mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                mediaPanel.requestLayout()
+            }
+        } else {
+            stopSoundBar()
+            if (mediaPanel.visibility != View.VISIBLE) return
+            if (!animate) {
+                mediaPanel.visibility = View.GONE
+                mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                return
+            }
+            animatePanelHeight(mediaPanel.height, 0) {
+                mediaPanel.visibility = View.GONE
+                mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+        }
+    }
+
+    private fun animatePanelHeight(from: Int, to: Int, onEnd: () -> Unit) {
+        val anim = ValueAnimator.ofInt(from, to)
+        anim.duration = PANEL_ANIM_MS
+        anim.addUpdateListener { va ->
+            mediaPanel.layoutParams.height = va.animatedValue as Int
+            mediaPanel.requestLayout()
+        }
+        anim.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) = onEnd()
+        })
+        mediaPanelAnimator = anim
+        anim.start()
+    }
+
+    /** Visualizer only while the panel is open and a track is actually playing. */
     private fun updateSoundBar() {
         if (!::soundBar.isInitialized) return
-        val musicVisible = musicBar.visibility == View.VISIBLE
-        musicTopDivider.visibility = if (musicVisible) View.VISIBLE else View.GONE
-        val show = musicVisible && isMusicPlaying() && Prefs.showSoundBar(this)
+        val show = mediaPanel.visibility == View.VISIBLE && isMusicPlaying() && Prefs.showSoundBar(this)
         val h = dp(Prefs.soundBarHeight(this).toFloat()).toInt()
         if (soundBar.layoutParams.height != h) {
             soundBar.layoutParams = soundBar.layoutParams.apply { height = h }
@@ -946,9 +1050,11 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         if (!show) {
             stopSoundBar()
             soundBar.visibility = View.GONE
+            mediaDivider.visibility = View.GONE
             return
         }
         soundBar.visibility = View.VISIBLE
+        mediaDivider.visibility = View.VISIBLE
         soundBar.setActive(true)
         startSoundCapture()
     }
@@ -1624,5 +1730,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     companion object {
         private const val KEYBOARD_MIN_DOCKED_DP = 100f
         private const val FLOATING_KEYBOARD_DP = 345f
+        // Same inset as the search slot / todo field; the panel's 1dp stroke lines up with those boxes
+        private const val FRAME_INSET_DP = 20f
+        private const val PANEL_GLOW_DP = 6f
+        private const val PANEL_CHAMFER_DP = 8f
+        private const val TOGGLE_GLOW_DP = 4f
+        private const val TOGGLE_CHAMFER_DP = 5f
+        private const val PANEL_ANIM_MS = 220L
     }
 }
