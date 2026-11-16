@@ -165,6 +165,21 @@ class SettingsActivity : AppCompatActivity() {
             val size = Prefs.fontSize(this).takeIf { it != "default" }
             "[" + listOfNotNull(name, "bold".takeIf { Prefs.fontBold(this) }, size).joinToString(" · ") + "]"
         }) { showFontMenu() }
+        row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.fontIsDefault(this)) return@row
+            MinimalDialog.confirm(
+                this,
+                title = "reset font",
+                message = "restore rajdhani semibold, large size, and bold off?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = {
+                    Prefs.resetFont(this)
+                    FontManager.clearCache()
+                    refresh()
+                },
+            )
+        }
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
         // The optional plugin: its menu when it's installed, otherwise what it adds and where to get it
         val extendedRow = row("want more features?", { "→" }) {

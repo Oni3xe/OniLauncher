@@ -15,6 +15,7 @@ object FontManager {
     private const val FONT_FILE = "custom_font"
 
     const val DEFAULT_STYLE = "rajdhani_semibold"
+    const val DEFAULT_SIZE = "large"
 
     class BundledFont(val id: String, val label: String, val res: Int)
 
