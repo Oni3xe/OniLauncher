@@ -77,6 +77,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var autoLaunchIcon: ImageView
     private lateinit var autoLaunchName: TextView
     private lateinit var musicBar: LinearLayout
+    private lateinit var musicTopDivider: View
+    private lateinit var soundBar: SoundBarView
     private lateinit var musicTitle: TextView
     private lateinit var musicIconView: ImageView
     private lateinit var homeTipView: TextView
@@ -132,6 +134,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             updatePlayIcon(state)
             if (state?.state == PlaybackState.STATE_PLAYING) showMusicTip()
+            updateSoundBar()
         }
         override fun onSessionDestroyed() = bindController(null)
     }
@@ -197,6 +200,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         autoLaunchIcon = findViewById(R.id.autoLaunchIcon)
         autoLaunchName = findViewById(R.id.autoLaunchName)
         musicBar = findViewById(R.id.musicBar)
+        musicTopDivider = findViewById(R.id.musicTopDivider)
+        soundBar = findViewById(R.id.soundBar)
         musicTitle = findViewById(R.id.musicTitle)
         musicIconView = findViewById(R.id.musicIcon)
         homeTipView = findViewById(R.id.homeTipView)
@@ -343,6 +348,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     override fun onDestroy() {
         Prefs.unregisterListener(this, prefsListener)
         AppRepository.removeListener(appsListener)
+        stopSoundBar()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -520,7 +526,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     /** Not on anything you can tap: the clock, search, todo, music bar, buttons or an app row. */
     private fun isEmptySpace(e: MotionEvent): Boolean {
         if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, favoritesBox,
-                autoLaunchBar, musicBar, musicTipView, todoSection, navGroup)) return false
+                autoLaunchBar, soundBar, musicTopDivider, musicBar, musicTipView, todoSection, navGroup)) return false
         if (!appList.isShown || !appList.getGlobalVisibleRect(hitRect)) return true
         if (!hitRect.contains(e.rawX.toInt(), e.rawY.toInt())) return true
         return appList.findChildViewUnder(e.rawX - hitRect.left, e.rawY - hitRect.top) == null
@@ -619,6 +625,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun applyPalette() {
         Palette.applyToActivity(this)
         paneDivider?.setBackgroundColor(Palette.of(this).border)
+        if (::soundBar.isInitialized) soundBar.setBarColor(Prefs.soundBarColor(this))
         todoAdapter.notifyDataSetChanged()
         adapter.notifyDataSetChanged()
     }
@@ -684,10 +691,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     override fun onStart() {
         super.onStart()
         startMusic()
+        updateSoundBar()
     }
 
     override fun onStop() {
         super.onStop()
+        stopSoundBar()
         stopMusic()
         // Reset while hidden, so returning home shows a clean screen without a visible flicker
         resetHomeState()
@@ -841,10 +850,16 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             activeController = c
             c?.registerCallback(mediaCallback, handler)
         }
-        if (c == null) { musicTitle.text = "no music playing"; musicIconView.setImageResource(R.drawable.ic_music); return }
+        if (c == null) {
+            musicTitle.text = "no music playing"
+            musicIconView.setImageResource(R.drawable.ic_music)
+            updateSoundBar()
+            return
+        }
         displayMeta(c.metadata)
         updatePlayIcon(c.playbackState)
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) showMusicTip()
+        updateSoundBar()
     }
 
     private fun displayMeta(meta: MediaMetadata?) {
@@ -892,6 +907,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val music = if (landscape) !editingTodo else !compact
         musicBar.visibility = if (Prefs.showMusic(this) && music) View.VISIBLE else View.GONE
         if (compact || !Prefs.showMusic(this)) musicTipView.visibility = View.GONE
+        updateSoundBar()
         // Beside a docked keyboard the results only have room for a row or two without these buttons
         navGroup.visibility = if (landscape && dockedIme && searchInput.text.isNotBlank()) View.GONE else View.VISIBLE
         // Stays visible in all apps even if hidden, as it's the way to close it
@@ -908,6 +924,59 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val v = if (hasContent) View.VISIBLE else View.GONE
         info.visibility = v
         paneDivider?.visibility = v
+    }
+
+
+    private var soundBarFallbackNotified = false
+
+    private fun isMusicPlaying() =
+        activeController?.playbackState?.state == PlaybackState.STATE_PLAYING
+
+    /** Top line tracks the media bar; the visualizer only runs while a track is actually playing. */
+    private fun updateSoundBar() {
+        if (!::soundBar.isInitialized) return
+        val musicVisible = musicBar.visibility == View.VISIBLE
+        musicTopDivider.visibility = if (musicVisible) View.VISIBLE else View.GONE
+        val show = musicVisible && isMusicPlaying() && Prefs.showSoundBar(this)
+        val h = dp(Prefs.soundBarHeight(this).toFloat()).toInt()
+        if (soundBar.layoutParams.height != h) {
+            soundBar.layoutParams = soundBar.layoutParams.apply { height = h }
+        }
+        soundBar.setBarColor(Prefs.soundBarColor(this))
+        if (!show) {
+            stopSoundBar()
+            soundBar.visibility = View.GONE
+            return
+        }
+        soundBar.visibility = View.VISIBLE
+        soundBar.setActive(true)
+        startSoundCapture()
+    }
+
+    private fun startSoundCapture() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            if (!soundBar.isFallback()) {
+                soundBar.startFallback()
+                notifySoundBarFallback()
+            }
+            return
+        }
+        if (soundBar.isCapturing()) return
+        if (soundBar.startCapture()) return
+        soundBar.startFallback()
+        notifySoundBarFallback()
+    }
+
+    private fun stopSoundBar() {
+        if (!::soundBar.isInitialized) return
+        soundBar.setActive(false)
+        soundBar.stopCapture()
+    }
+
+    private fun notifySoundBarFallback() {
+        if (soundBarFallbackNotified) return
+        soundBarFallbackNotified = true
+        Toast.makeText(this, "can't read audio, using a simple animation instead", Toast.LENGTH_SHORT).show()
     }
 
     // --- Todo ---

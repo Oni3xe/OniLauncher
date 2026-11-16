@@ -307,6 +307,46 @@ object Prefs {
             .apply()
     }
 
+    // --- Sound bar (now-playing visualizer) ---
+    const val DEFAULT_SOUND_BAR_COLOR = "#FF646D"
+    const val DEFAULT_SOUND_BAR_HEIGHT = 48
+    const val MIN_SOUND_BAR_HEIGHT = 24
+    const val MAX_SOUND_BAR_HEIGHT = 120
+
+    fun showSoundBar(c: Context) = p(c).getBoolean("show_sound_bar", false)
+    fun setShowSoundBar(c: Context, v: Boolean) { p(c).edit().putBoolean("show_sound_bar", v).apply() }
+
+    fun soundBarColorHex(c: Context): String =
+        p(c).getString("sound_bar_color", DEFAULT_SOUND_BAR_COLOR) ?: DEFAULT_SOUND_BAR_COLOR
+
+    fun soundBarColor(c: Context): Int =
+        Palette.parseHex(soundBarColorHex(c)) ?: Palette.parseHex(DEFAULT_SOUND_BAR_COLOR)!!
+
+    fun setSoundBarColor(c: Context, hex: String) {
+        val parsed = Palette.parseHex(hex) ?: return
+        p(c).edit().putString("sound_bar_color", Palette.formatHex(parsed)).apply()
+    }
+
+    fun soundBarHeight(c: Context) =
+        p(c).getInt("sound_bar_height", DEFAULT_SOUND_BAR_HEIGHT).coerceIn(MIN_SOUND_BAR_HEIGHT, MAX_SOUND_BAR_HEIGHT)
+
+    fun setSoundBarHeight(c: Context, v: Int) {
+        p(c).edit().putInt("sound_bar_height", v.coerceIn(MIN_SOUND_BAR_HEIGHT, MAX_SOUND_BAR_HEIGHT)).apply()
+    }
+
+    fun soundBarAppearanceIsDefault(c: Context): Boolean {
+        val a = Palette.parseHex(soundBarColorHex(c)) ?: return true
+        val b = Palette.parseHex(DEFAULT_SOUND_BAR_COLOR) ?: return true
+        return a == b && soundBarHeight(c) == DEFAULT_SOUND_BAR_HEIGHT
+    }
+
+    fun resetSoundBarAppearance(c: Context) {
+        p(c).edit()
+            .remove("sound_bar_color")
+            .putInt("sound_bar_height", DEFAULT_SOUND_BAR_HEIGHT)
+            .apply()
+    }
+
     // --- Icon colour and shape ---
     fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_TINT) ?: IconStyle.COLOR_TINT
     fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
