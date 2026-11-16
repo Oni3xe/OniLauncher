@@ -1,22 +1,34 @@
 package com.minimal.launcher
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.ColorFilter
-import android.os.Build
-import android.view.View
-import android.view.ViewOutlineProvider
+import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import kotlin.math.min
 
 /**
- * App icon colour and shape, applied to list/grid rows and the auto-launch icon.
+ * App icon colour and shape, applied to list/grid rows, the auto-launch icon, and any other
+ * [AppAdapter] (e.g. the "choose app" dialog).
+ *
+ * Shape is applied by redrawing the icon through a mask. [ImageView.clipToOutline] is not enough:
+ * most modern icons are [AdaptiveIconDrawable]s, which already clip themselves to the phone's
+ * default mask, so clipping the view around that already-shaped artwork has no visible effect.
+ * For adaptive icons we draw the background and foreground layers ourselves, with our mask.
+ *
  * MinimalSF Extended's "coloured app icons" still wins when it's on: icons stay in their
- * original colours, same as before this setting existed.
+ * original colours, same as before this setting existed. Shape is applied either way.
  */
 object IconStyle {
 
@@ -45,8 +57,12 @@ object IconStyle {
     }
 
     fun apply(icon: ImageView, ctx: Context = icon.context) {
+        val src = unwrap(icon.drawable) ?: return
+        val shape = Prefs.iconShape(ctx)
+        icon.setImageDrawable(if (shape == SHAPE_ORIGINAL) src else ShapedIconDrawable(src, shape))
+        icon.scaleType = ImageView.ScaleType.FIT_CENTER
+        icon.clipToOutline = false
         icon.colorFilter = colorFilter(ctx)
-        applyShape(icon, Prefs.iconShape(ctx))
     }
 
     fun colorFilter(ctx: Context): ColorFilter? {
@@ -57,6 +73,13 @@ object IconStyle {
             COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: Color.WHITE)
             else -> GRAYSCALE
         }
+    }
+
+    /** Peel off our wrapper so we can re-apply or restore the original drawable. */
+    private fun unwrap(d: Drawable?): Drawable? {
+        var cur = d ?: return null
+        while (cur is ShapedIconDrawable) cur = cur.source
+        return cur
     }
 
     private val GRAYSCALE = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
@@ -76,61 +99,6 @@ object IconStyle {
         )))
     }
 
-    private fun applyShape(icon: ImageView, shape: String) {
-        if (shape == SHAPE_ORIGINAL) {
-            icon.scaleType = ImageView.ScaleType.FIT_CENTER
-            icon.clipToOutline = false
-            icon.outlineProvider = ViewOutlineProvider.BACKGROUND
-            icon.invalidateOutline()
-            return
-        }
-        icon.scaleType = ImageView.ScaleType.CENTER_CROP
-        icon.clipToOutline = true
-        icon.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(v: View, outline: Outline) {
-                val w = v.width
-                val h = v.height
-                if (w <= 0 || h <= 0) return
-                when (shape) {
-                    SHAPE_CIRCLE -> {
-                        val s = min(w, h)
-                        val l = (w - s) / 2
-                        val t = (h - s) / 2
-                        outline.setOval(l, t, l + s, t + s)
-                    }
-                    SHAPE_ROUNDED -> outline.setRoundRect(0, 0, w, h, min(w, h) * 0.22f)
-                    else -> {
-                        val path = squircle(w.toFloat(), h.toFloat())
-                        if (Build.VERSION.SDK_INT >= 30) outline.setPath(path)
-                        else if (path.isConvex) @Suppress("DEPRECATION") outline.setConvexPath(path)
-                        else outline.setRoundRect(0, 0, w, h, min(w, h) * 0.35f)
-                    }
-                }
-            }
-        }
-        icon.invalidateOutline()
-    }
-
-    /**
-     * Four cubic curves through the midpoints of the sides. A handle of 0.55 is a circle;
-     * a higher value stays closer to the box, which reads as a squircle.
-     */
-    private fun squircle(w: Float, h: Float): Path {
-        val cx = w / 2f
-        val cy = h / 2f
-        val ax = w / 2f
-        val ay = h / 2f
-        val k = 0.78f
-        return Path().apply {
-            moveTo(cx, 0f)
-            cubicTo(cx + ax * k, 0f, w, cy - ay * k, w, cy)
-            cubicTo(w, cy + ay * k, cx + ax * k, h, cx, h)
-            cubicTo(cx - ax * k, h, 0f, cy + ay * k, 0f, cy)
-            cubicTo(0f, cy - ay * k, cx - ax * k, 0f, cx, 0f)
-            close()
-        }
-    }
-
     /** Accepts #RGB, #RRGGBB, #AARRGGBB, with or without '#'. */
     fun parseHex(raw: String): Int? {
         val t = raw.trim().removePrefix("#")
@@ -147,5 +115,118 @@ object IconStyle {
     fun formatHex(color: Int): String {
         val body = color and 0xFFFFFF
         return if (Color.alpha(color) == 0xFF) "#%06X".format(body) else "#%08X".format(color)
+    }
+}
+
+/**
+ * Draws [source] clipped to [shape]. Copies of the artwork are used so the cached app icon
+ * in [AppRepository] is never mutated (its bounds and colour filter stay as they were).
+ */
+private class ShapedIconDrawable(val source: Drawable, private val shape: String) : Drawable() {
+
+    private val adaptive = peekAdaptive(source)
+    // Copies: setBounds / setColorFilter must not touch the shared AppInfo.icon
+    private val bg = copy(adaptive?.background)
+    private val fg = copy(adaptive?.foreground)
+    private val plain = if (adaptive != null) null else copy(source)
+
+    private val path = Path()
+    private val pathRect = RectF()
+    private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        if (b.isEmpty) return
+        updatePath(b)
+        val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
+        if (bg != null || fg != null) {
+            // Adaptive layers are 25% larger than the viewport on each side (the safe zone)
+            val inset = (min(b.width(), b.height()) * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
+            val l = b.left - inset; val t = b.top - inset
+            val r = b.right + inset; val bot = b.bottom + inset
+            bg?.let { it.setBounds(l, t, r, bot); it.draw(canvas) }
+            fg?.let { it.setBounds(l, t, r, bot); it.draw(canvas) }
+        } else {
+            plain?.let { it.setBounds(b); it.draw(canvas) }
+        }
+        canvas.drawPath(path, maskPaint)
+        canvas.restoreToCount(layer)
+    }
+
+    private fun updatePath(b: Rect) {
+        val r = pathRect.apply { set(b) }
+        if (pathRect == lastPathRect && !path.isEmpty) return
+        lastPathRect.set(r)
+        path.reset()
+        when (shape) {
+            IconStyle.SHAPE_CIRCLE -> path.addOval(r, Path.Direction.CW)
+            IconStyle.SHAPE_ROUNDED -> {
+                val rad = min(r.width(), r.height()) * 0.22f
+                path.addRoundRect(r, rad, rad, Path.Direction.CW)
+            }
+            else -> squircle(r, path)
+        }
+    }
+
+    private val lastPathRect = RectF()
+
+    /**
+     * Four cubic curves through the midpoints of the sides. A handle of 0.55 is a circle;
+     * a higher value stays closer to the box, which reads as a squircle.
+     */
+    private fun squircle(r: RectF, out: Path) {
+        val cx = r.centerX(); val cy = r.centerY()
+        val ax = r.width() / 2f; val ay = r.height() / 2f
+        val k = 0.78f
+        out.moveTo(cx, r.top)
+        out.cubicTo(cx + ax * k, r.top, r.right, cy - ay * k, r.right, cy)
+        out.cubicTo(r.right, cy + ay * k, cx + ax * k, r.bottom, cx, r.bottom)
+        out.cubicTo(cx - ax * k, r.bottom, r.left, cy + ay * k, r.left, cy)
+        out.cubicTo(r.left, cy - ay * k, cx - ax * k, r.top, cx, r.top)
+        out.close()
+    }
+
+    override fun onBoundsChange(bounds: Rect) {
+        lastPathRect.setEmpty()
+        path.reset()
+    }
+
+    override fun setAlpha(alpha: Int) {
+        bg?.alpha = alpha; fg?.alpha = alpha; plain?.alpha = alpha
+        invalidateSelf()
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        // Only the copies, never the shared source
+        bg?.colorFilter = colorFilter; fg?.colorFilter = colorFilter; plain?.colorFilter = colorFilter
+        invalidateSelf()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    override fun getIntrinsicWidth() = source.intrinsicWidth
+    override fun getIntrinsicHeight() = source.intrinsicHeight
+
+    companion object {
+        private fun peekAdaptive(d: Drawable): AdaptiveIconDrawable? {
+            var cur: Drawable? = d
+            repeat(6) {
+                when (val c = cur) {
+                    null -> return null
+                    is AdaptiveIconDrawable -> return c
+                    is android.graphics.drawable.DrawableWrapper -> cur = c.drawable
+                    is android.graphics.drawable.InsetDrawable -> cur = c.drawable
+                    else -> return null
+                }
+            }
+            return null
+        }
+
+        private fun copy(d: Drawable?): Drawable? =
+            d?.constantState?.newDrawable()?.mutate() ?: d?.mutate()
     }
 }
