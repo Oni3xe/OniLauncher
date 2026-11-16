@@ -160,6 +160,59 @@ class SettingsActivity : AppCompatActivity() {
                 Prefs.setAllAppsColumns(this, columns); refresh()
             }
         }
+        row("icon color", {
+            when (val mode = Prefs.iconColorMode(this)) {
+                IconStyle.COLOR_TINT -> "[tint · ${Prefs.iconTintHex(this).lowercase()}]"
+                else -> "[${IconStyle.colorLabel(mode)}]"
+            }
+        }) {
+            val modes = arrayOf(IconStyle.COLOR_GRAYSCALE, IconStyle.COLOR_ORIGINAL, IconStyle.COLOR_TINT)
+            val labels = arrayOf("grayscale", "original colours", "tint to a colour")
+            val checked = modes.indexOf(Prefs.iconColorMode(this)).coerceAtLeast(0)
+            MinimalDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
+                val mode = modes[which]
+                if (mode == IconStyle.COLOR_TINT) {
+                    MinimalDialog.colorInput(this, "icon tint", Prefs.iconTintHex(this), IconStyle.DEFAULT_TINT) { hex ->
+                        Prefs.setIconTintHex(this, hex)
+                        Prefs.setIconColorMode(this, IconStyle.COLOR_TINT)
+                        refresh()
+                    }
+                } else {
+                    Prefs.setIconColorMode(this, mode)
+                    refresh()
+                }
+            }
+        }
+        row("icon shape", { "[${IconStyle.shapeLabel(Prefs.iconShape(this))}]" }) {
+            val shapes = arrayOf(
+                IconStyle.SHAPE_ORIGINAL, IconStyle.SHAPE_CIRCLE, IconStyle.SHAPE_SQUIRCLE,
+                IconStyle.SHAPE_ROUNDED, IconStyle.SHAPE_SQUARE,
+            )
+            val labels = arrayOf("original", "circle", "squircle", "rounded square", "square")
+            val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
+            MinimalDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
+                Prefs.setIconShape(this, shapes[which]); refresh()
+            }
+        }
+        toggle("icon frame", { Prefs.iconFrameEnabled(this) }) { Prefs.setIconFrameEnabled(this, it); refresh() }
+        row("icon frame color", { "[${Prefs.iconFrameHex(this).lowercase()}]" }) {
+            MinimalDialog.colorInput(this, "icon frame", Prefs.iconFrameHex(this), IconStyle.DEFAULT_FRAME) { hex ->
+                Prefs.setIconFrameHex(this, hex)
+                Prefs.setIconFrameEnabled(this, true)
+                refresh()
+            }
+        }
+        row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.iconStyleIsDefault(this)) return@row
+            MinimalDialog.confirm(
+                this,
+                title = "reset icon style",
+                message = "restore tint #ff646d, square icons, and the #ff646d icon frame?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = { Prefs.resetIconStyle(this); refresh() },
+            )
+        }
         toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
         row("font", {
             val name = when (Prefs.fontStyle(this)) {
