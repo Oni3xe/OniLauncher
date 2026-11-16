@@ -21,7 +21,8 @@ import kotlin.math.roundToInt
 
 /**
  * One runtime palette for the whole UI. User-facing colours (background, text, muted, accent,
- * border, clock, task, completed task) are stored in [Prefs]; everything else is derived from them.
+ * border, options, clock, task, completed task) are stored in [Prefs]; everything else is derived
+ * from them.
  */
 object Palette {
 
@@ -30,11 +31,12 @@ object Palette {
     const val MUTED = "muted"
     const val ACCENT = "accent"
     const val BORDER = "border"
+    const val OPTIONS = "options"
     const val CLOCK = "clock"
     const val TASK = "task"
     const val TASK_DONE = "completed_task"
 
-    val SLOTS = listOf(BACKGROUND, FOREGROUND, MUTED, ACCENT, BORDER, CLOCK, TASK, TASK_DONE)
+    val SLOTS = listOf(BACKGROUND, FOREGROUND, MUTED, ACCENT, BORDER, OPTIONS, CLOCK, TASK, TASK_DONE)
 
     fun slotLabel(slot: String) = when (slot) {
         FOREGROUND -> "text"
@@ -44,12 +46,13 @@ object Palette {
 
     const val HEX_BACKGROUND = "#000000"
     const val HEX_FOREGROUND = "#FF646D"
-    const val HEX_MUTED = "#FF646D"
+    const val HEX_MUTED = "#66D1D9"
     const val HEX_ACCENT = "#FF646D"
     const val HEX_BORDER = "#FF646D"
+    const val HEX_OPTIONS = "#66D1D9"
     const val HEX_CLOCK = "#FF646D"
     const val HEX_TASK = "#FF646D"
-    const val HEX_TASK_DONE = "#FF646D"
+    const val HEX_TASK_DONE = "#66D1D9"
 
     fun defaultHex(slot: String) = when (slot) {
         BACKGROUND -> HEX_BACKGROUND
@@ -57,6 +60,7 @@ object Palette {
         MUTED -> HEX_MUTED
         ACCENT -> HEX_ACCENT
         BORDER -> HEX_BORDER
+        OPTIONS -> HEX_OPTIONS
         CLOCK -> HEX_CLOCK
         TASK -> HEX_TASK
         TASK_DONE -> HEX_TASK_DONE
@@ -92,6 +96,7 @@ object Palette {
             MUTED -> muted
             ACCENT -> accent
             BORDER -> border
+            OPTIONS -> option
             CLOCK -> clock
             TASK -> task
             TASK_DONE -> taskDone
@@ -126,10 +131,11 @@ object Palette {
         val muted = Prefs.color(ctx, MUTED)
         val accent = Prefs.color(ctx, ACCENT)
         val border = Prefs.color(ctx, BORDER)
+        val options = Prefs.color(ctx, OPTIONS)
         val clock = Prefs.color(ctx, CLOCK)
         val task = Prefs.color(ctx, TASK)
         val taskDone = Prefs.color(ctx, TASK_DONE)
-        val colors = derive(bg, fg, muted, accent, border, clock, task, taskDone)
+        val colors = derive(bg, fg, muted, accent, border, options, clock, task, taskDone)
         cached = colors
         cachedKey = key
         return colors
@@ -139,10 +145,10 @@ object Palette {
 
     /**
      * Derive the secondary colours from the shared slots so a custom palette stays internally consistent.
-     * Clock and task colours are user-picked and passed through unchanged.
+     * Clock, task and options colours are user-picked and passed through unchanged.
      */
     private fun derive(bg: Int, fg: Int, muted: Int, accent: Int, border: Int,
-                       clock: Int, task: Int, taskDone: Int): Colors {
+                       options: Int, clock: Int, task: Int, taskDone: Int): Colors {
         fun ch(from: Int, to: Int, delta: Int, span: Int) = lerp(from, to, delta.toFloat() / span)
         val fr = Color.red(fg); val fgC = Color.green(fg); val fb = Color.blue(fg)
         return Colors(
@@ -162,7 +168,7 @@ object Palette {
             ripple = Color.argb(0x22, fr, fgC, fb),
             edge = ch(border, fg, 0x11, 0xDD),
             important = IMPORTANT,
-            option = ch(fg, muted, 0x22, 0x7F),
+            option = options,
             clock = clock,
             task = task,
             taskDone = taskDone,

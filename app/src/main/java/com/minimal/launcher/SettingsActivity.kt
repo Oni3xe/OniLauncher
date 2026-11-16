@@ -491,7 +491,7 @@ class SettingsActivity : AppCompatActivity() {
             MinimalDialog.confirm(
                 this,
                 title = "reset appearance",
-                message = "restore the default colours (black background, #ff646d text, clock and tasks) and the default background image (100% opacity, 10% blur, 8% noise)?",
+                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks) and the default background image (100% opacity, 10% blur, 8% noise)?",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = {
