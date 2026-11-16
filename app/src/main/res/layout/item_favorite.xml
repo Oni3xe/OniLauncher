@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One cell in the home-screen favorites row. Icon above label, same idea as the all-apps grid. -->
+<!-- One cell in the home-screen favorites row. Fixed width so 1–4 pins stay an even centered group. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="0dp"
+    android:layout_width="72dp"
     android:layout_height="wrap_content"
-    android:layout_weight="1"
     android:orientation="vertical"
     android:gravity="center_horizontal"
     android:paddingVertical="6dp"

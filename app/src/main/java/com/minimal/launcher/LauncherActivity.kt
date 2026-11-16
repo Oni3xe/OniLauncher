@@ -1129,8 +1129,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     }
 
     /**
-     * Up to four pinned apps in a single row under the search box. Hidden when nothing is pinned
-     * and while all apps is open, so the list keeps the space.
+     * Up to four pinned apps in a centered row under the search field, with no surrounding box.
+     * Hidden when nothing is pinned and while all apps is open, so the list keeps the space.
      */
     private fun bindFavorites() {
         val keys = Prefs.getFavorites(this)

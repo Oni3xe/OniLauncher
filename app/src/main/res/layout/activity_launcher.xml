@@ -67,15 +67,15 @@
             android:clickable="true" android:focusable="true" />
     </FrameLayout>
 
-    <!-- Pinned favorites: same width and border as the search box, hidden when empty.
+    <!-- Pinned favorites: a centered group under the search field, no box. Hidden when empty.
          LauncherActivity.bindFavorites fills the row; applySearchPosition keeps it under the active search slot. -->
     <LinearLayout android:id="@+id/favoritesBox" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="horizontal"
-        android:paddingHorizontal="20dp" android:layout_marginTop="8dp" android:visibility="gone">
-        <LinearLayout android:id="@+id/favoritesRow" android:layout_width="match_parent"
+        android:gravity="center_horizontal" android:paddingHorizontal="20dp"
+        android:layout_marginTop="8dp" android:visibility="gone">
+        <LinearLayout android:id="@+id/favoritesRow" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:orientation="horizontal"
-            android:background="@drawable/search_bg" android:paddingHorizontal="2dp"
-            android:paddingTop="2dp" android:paddingBottom="2dp" />
+            android:gravity="center" />
     </LinearLayout>
 
     <!-- Results -->
