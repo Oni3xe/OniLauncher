@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One cell in the home-screen favorites row. Fixed width so 1–4 pins stay an even centered group. -->
+<!-- One cell in the home-screen favorites row. 72dp preferred; bindFavorites shrinks evenly if five would overflow. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="72dp"

@@ -349,6 +349,7 @@ class SettingsActivity : AppCompatActivity() {
         row("search bar position", { if (Prefs.searchAtBottom(this)) "[bottom]" else "[top]" }) {
             Prefs.setSearchAtBottom(this, !Prefs.searchAtBottom(this)); refresh()
         }
+        toggle("show favorite labels", { Prefs.showFavoriteLabels(this) }) { Prefs.setShowFavoriteLabels(this, it) }
     }
 
     private fun addButtonRows() {

@@ -45,6 +45,10 @@ object Prefs {
     fun showTodo(c: Context) = p(c).getBoolean("show_todo", true)
     fun setShowTodo(c: Context, v: Boolean) { p(c).edit().putBoolean("show_todo", v).apply() }
 
+    // Labels under pinned favorites on the home screen. On by default.
+    fun showFavoriteLabels(c: Context) = p(c).getBoolean("favorite_labels", true)
+    fun setShowFavoriteLabels(c: Context, v: Boolean) { p(c).edit().putBoolean("favorite_labels", v).apply() }
+
     fun showAllAppsButton(c: Context) = p(c).getBoolean("show_all_apps_button", true)
     fun setShowAllAppsButton(c: Context, v: Boolean) { p(c).edit().putBoolean("show_all_apps_button", v).apply() }
 
@@ -341,9 +345,9 @@ object Prefs {
             .apply()
     }
 
-    // --- Pinned favorites: ordered app keys, at most four ---
+    // --- Pinned favorites: ordered app keys, at most five ---
     private const val FAVORITES_KEY = "favorite_pins"
-    const val MAX_FAVORITES = 4
+    const val MAX_FAVORITES = 5
     private var favoritesCache: List<String>? = null
 
     fun getFavorites(c: Context): List<String> {
@@ -355,7 +359,7 @@ object Prefs {
 
     fun isFavorite(c: Context, key: String) = key in getFavorites(c)
 
-    /** Pins [key] at the end. Returns false when four are already pinned (and this one isn't among them). */
+    /** Pins [key] at the end. Returns false when five are already pinned (and this one isn't among them). */
     fun pinFavorite(c: Context, key: String): Boolean {
         val list = getFavorites(c)
         if (key in list) return true

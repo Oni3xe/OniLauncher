@@ -1122,14 +1122,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             return
         }
         if (!Prefs.pinFavorite(this, app.key)) {
-            Toast.makeText(this, "you can pin up to 4 favorites", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "you can pin up to 5 favorites", Toast.LENGTH_SHORT).show()
             return
         }
         bindFavorites()
     }
 
     /**
-     * Up to four pinned apps in a centered row under the search field, with no surrounding box.
+     * Up to five pinned apps in a centered row under the search field, with no surrounding box.
      * Hidden when nothing is pinned and while all apps is open, so the list keeps the space.
      */
     private fun bindFavorites() {
@@ -1146,6 +1146,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val m = FontManager.sizeMultiplier(this)
         val pal = Palette.of(this)
         val inflater = LayoutInflater.from(this)
+        val showLabels = Prefs.showFavoriteLabels(this)
         for (app in apps) {
             val cell = inflater.inflate(R.layout.item_favorite, favoritesRow, false)
             val icon = cell.findViewById<ImageView>(R.id.appIcon)
@@ -1156,12 +1157,31 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             name.typeface = tf
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f * m)
             name.setTextColor(pal.textSoft)
+            name.visibility = if (showLabels) View.VISIBLE else View.GONE
             cell.contentDescription = app.label
             cell.setOnClickListener { launchApp(app, icon) }
             cell.setOnLongClickListener { showAppOptions(app); true }
             favoritesRow.addView(cell)
         }
+        sizeFavoriteCells(apps.size)
         Palette.applyTo(favoritesBox)
+    }
+
+    /** Prefer 72dp cells; shrink evenly if five (or the current count) would overflow a narrow screen. */
+    private fun sizeFavoriteCells(count: Int) {
+        if (count <= 0) return
+        val max = dp(72f).toInt()
+        fun apply() {
+            val available = favoritesBox.width - favoritesBox.paddingLeft - favoritesBox.paddingRight
+            val width = if (available <= 0) max else minOf(max, available / count)
+            for (i in 0 until favoritesRow.childCount) {
+                val child = favoritesRow.getChildAt(i)
+                if (child.layoutParams.width != width) {
+                    child.layoutParams = child.layoutParams.apply { this.width = width }
+                }
+            }
+        }
+        if (favoritesBox.width > 0) apply() else favoritesBox.post { apply() }
     }
 
     // --- Clock ---
