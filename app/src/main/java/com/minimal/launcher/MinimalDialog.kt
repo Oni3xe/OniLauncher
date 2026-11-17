@@ -110,7 +110,7 @@ object MinimalDialog {
     class MenuRow(val label: String, val icon: Int? = null, val drawable: android.graphics.drawable.Drawable? = null,
                   val isOn: (() -> Boolean)? = null, val onClick: () -> Unit)
 
-    /** A menu of toggles and links, like a settings page in a box (settings > extended menu). */
+    /** A menu of toggles and links, like a settings page in a box. */
     fun toggleMenu(ctx: Context, title: String, subtitle: String? = null, rows: List<MenuRow>) {
         val dialog = newDialog(ctx)
         val root = frame(ctx)
@@ -192,7 +192,7 @@ object MinimalDialog {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(ctx, 48)
         setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 12))
-        // An icon from another app (e.g. the MinimalSF Extended plugin) comes as a Drawable
+        // An icon may be a resource id or a Drawable
         if (icon != null || drawable != null) addView(android.widget.ImageView(ctx).apply {
             if (drawable != null) setImageDrawable(drawable) else setImageResource(icon!!)
             imageTintList = ColorStateList.valueOf(iconTint)

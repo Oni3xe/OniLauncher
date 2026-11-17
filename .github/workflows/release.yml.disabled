@@ -1,3 +1,6 @@
+# Disabled for this fork. Signing secrets and F-Droid release automation are not set up.
+# Kept here so the upstream workflow can be turned back on later. See .github/RELEASING.md.
+
 # Publishes a GitHub release when a commit on main starts with a version, e.g. "v1.3: Title".
 # Every other commit only runs the first two steps and stops. See .github/RELEASING.md.
 name: Release

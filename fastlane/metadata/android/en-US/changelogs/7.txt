@@ -1,7 +1,0 @@
-• List without icons: all apps and search results without app icons
-• RAM indicator is back as an option (off by default)
-• New app icon, with a themed version for Android 13+
-• Smaller download: 0.87 MB instead of 1.6 MB
-• Optional A-Z scrubber, search in the app picker, undo for removed tasks
-• Bottom search bar: best result next to your thumb
-• Fixed: gestures while searching, keyboard after back, saved shortcuts can be removed, and more
