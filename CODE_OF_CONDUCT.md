@@ -10,4 +10,4 @@ Cybrauncher is a small project run in spare time. To keep it a friendly place:
 ## Enforcement
 
 The maintainer may edit, hide or delete comments, lock threads, and block people who break these rules.
-To report something, mention @LooseSocket, or for anything that can't be public, open a [private report](https://github.com/LooseSocket/minimalSF/security/advisories/new).
+To report something, mention @Oni3xe, or for anything that can't be public, open a [private report](https://github.com/Oni3xe/minimalSF/security/advisories/new).

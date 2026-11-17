@@ -10,7 +10,7 @@ Thanks for helping out! A few things to know first.
 
 ## Reporting bugs
 
-Use the [bug report form](https://github.com/LooseSocket/minimalSF/issues/new/choose). Include your Cybrauncher version, phone and Android version, and steps to reproduce.
+Use the [bug report form](https://github.com/Oni3xe/minimalSF/issues/new/choose). Include your Cybrauncher version, phone and Android version, and steps to reproduce.
 
 ## Building
 

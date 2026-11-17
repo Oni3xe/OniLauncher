@@ -614,7 +614,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
-        private const val FORK_URL = "https://github.com/LooseSocket/minimalSF"
+        private const val FORK_URL = "https://github.com/Oni3xe/minimalSF"
         private const val EXTRA_PAGE = "page"
         // Each page's title, and its row on the main menu
         private const val PAGE_SEARCH = "search & keyboard"

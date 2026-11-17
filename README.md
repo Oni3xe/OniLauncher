@@ -17,7 +17,7 @@ This is a fork: the original's type-to-launch search, gestures, todo list, and t
 
 - [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj J S — the app this is built on
 - [cybrcore](https://github.com/cybrcore) — Hyprland rice and aesthetic inspiration
-- LooseSocket — customization and the features below
+- Oni3xe — customization and the features below
 
 ## Philosophy
 
@@ -52,4 +52,4 @@ Other optional permissions (usage access, accessibility lock, and so on) are the
 
 ## License
 
-[MIT](LICENSE). The original copyright (c) 2026 Dhiraj J S is retained. Modifications are (c) 2026 LooseSocket.
+[MIT](LICENSE). The original copyright (c) 2026 Dhiraj J S is retained. Modifications are (c) 2026 Oni3xe.
