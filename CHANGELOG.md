@@ -6,6 +6,7 @@ Cybrauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Laun
 
 ## Unreleased
 
+- Credits, license, and repository links now use Oni3xe
 - Hex colour pickers for the palette, including an options colour
 - Icon shape, tint, and a coloured frame
 - Background image, with opacity, blur, and noise, plus a bundled default wallpaper
