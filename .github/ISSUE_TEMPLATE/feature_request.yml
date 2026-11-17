@@ -1,12 +1,12 @@
 name: Feature request
-description: Suggest an idea for MinimalSF
+description: Suggest an idea for Cybrauncher
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        MinimalSF aims to stay small and distraction free, so not every idea will land in the launcher itself.
-        Extras like coloured icons or power-user actions may go into the optional [MinimalSF Extended](https://github.com/DHIRAJ-J-S/MinimalSF_Extended) plugin instead.
+        Cybrauncher is a ready-made, cyberpunk-inspired launcher, inspired by [cybrcore](https://github.com/cybrcore).
+        New ideas should fit that: customization options and extra features on top of MinimalSF, without giving up the original's speed or restraint.
   - type: textarea
     id: problem
     attributes:

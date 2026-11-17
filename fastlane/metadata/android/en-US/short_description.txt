@@ -1,1 +1,1 @@
-Minimal launcher built for speed: type one letter, your app is already open.
+Ready-made cyberpunk-inspired Android launcher, inspired by cybrcore.

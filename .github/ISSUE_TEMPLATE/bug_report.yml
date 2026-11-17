@@ -20,8 +20,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: MinimalSF version
-      description: Settings > about, or the version in your app store
+      label: Cybrauncher version
+      description: The version at the bottom of settings, or the version you built
       placeholder: "1.3.2"
     validations:
       required: true
@@ -29,7 +29,7 @@ body:
     id: source
     attributes:
       label: Installed from
-      options: [GitHub, Obtainium, F-Droid, Built it myself]
+      options: [GitHub, Built it myself, Other]
     validations:
       required: true
   - type: input
@@ -39,11 +39,6 @@ body:
       placeholder: "Pixel 7, Android 15, stock"
     validations:
       required: true
-  - type: dropdown
-    id: extended
-    attributes:
-      label: Is MinimalSF Extended installed?
-      options: ["No", "Yes"]
   - type: textarea
     id: extra
     attributes:

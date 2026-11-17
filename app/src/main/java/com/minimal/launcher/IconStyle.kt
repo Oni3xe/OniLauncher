@@ -27,8 +27,7 @@ import kotlin.math.min
  * default mask, so clipping the view around that already-shaped artwork has no visible effect.
  * For adaptive icons we draw the background and foreground layers ourselves, with our mask.
  *
- * MinimalSF Extended's "coloured app icons" still wins when it's on: icons stay in their
- * original colours, same as before this setting existed. Shape is applied either way.
+ * Colour follows the icon colour setting (original, tint, or grayscale). Shape is applied either way.
  */
 object IconStyle {
 
@@ -78,8 +77,6 @@ object IconStyle {
     }
 
     fun colorFilter(ctx: Context): ColorFilter? {
-        // The optional plugin's toggle keeps the pre-existing behaviour when it's on
-        if (Extended.flags(ctx).colourIcons) return null
         return when (Prefs.iconColorMode(ctx)) {
             COLOR_ORIGINAL -> null
             COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: Color.WHITE)

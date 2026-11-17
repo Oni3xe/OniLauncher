@@ -140,7 +140,5 @@ class AppAdapter(
         private const val VIEW_ROW = 0
         private const val VIEW_GRID = 1
         val GRAYSCALE = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
-        /** Icons in colour instead of black and white (MinimalSF Extended's "coloured app icons"). */
-        var colourIcons = false
     }
 }
