@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.content.ComponentName
 import android.graphics.drawable.Drawable

@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter

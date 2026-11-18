@@ -1,16 +1,16 @@
-# Contributing to Cybrauncher
+# Contributing to CyberLauncher
 
 Thanks for helping out! A few things to know first.
 
 ## Before you start
 
 - **Open an issue first** for anything bigger than a small fix, so we can agree on it before you spend time on it.
-- **Cybrauncher is a ready-made, cyberpunk-inspired launcher**, inspired by [cybrcore](https://github.com/cybrcore). New work should fit that: customization options and extra features on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher), without giving up the original's speed or restraint.
+- **CyberLauncher is a ready-made, cyberpunk-inspired launcher**, inspired by [cybrcore](https://github.com/cybrcore). New work should fit that: customization options and extra features on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher), without giving up the original's speed or restraint.
 - **No internet, no trackers.** The app has no internet permission, ads, analytics or non-free libraries, and should stay that way.
 
 ## Reporting bugs
 
-Use the [bug report form](https://github.com/Oni3xe/minimalSF/issues/new/choose). Include your Cybrauncher version, phone and Android version, and steps to reproduce.
+Use the [bug report form](https://github.com/Oni3xe/minimalSF/issues/new/choose). Include your CyberLauncher version, phone and Android version, and steps to reproduce.
 
 ## Building
 

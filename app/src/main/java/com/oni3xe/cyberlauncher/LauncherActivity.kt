@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -549,7 +549,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         if (LockAccessibilityService.instance?.lock() == true) return
         MinimalDialog.confirm(this,
             title = "enable screen lock",
-            message = "to lock the screen with ${lastGesture.title}, MinimalSF needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
+            message = "to lock the screen with ${lastGesture.title}, CyberLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings",
             negativeText = "cancel",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
@@ -681,7 +681,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     /**
      * One welcome prompt instead of three in a row: a tip, a way into settings, and - only when it isn't
-     * already - setting MinimalSF as the default launcher. The now playing bar and the rest live in settings.
+     * already - setting CyberLauncher as the default launcher. The now playing bar and the rest live in settings.
      */
     private fun showFirstLaunchSetup() {
         val isDefault = isDefaultLauncher()
@@ -689,13 +689,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val message = "type to launch any app - one match opens on its own.\n\n" +
             "tip: long press an app to give it a keyword, like \"wa\" for whatsapp.\n\n" +
             "fonts, gestures, the now playing bar and more are in settings." +
-            (if (isDefault) "" else "\n\nset MinimalSF as your default launcher so it opens when you press home.")
+            (if (isDefault) "" else "\n\nset CyberLauncher as your default launcher so it opens when you press home.")
         if (isDefault) {
-            MinimalDialog.confirm(this, title = "welcome to MinimalSF", message = message,
+            MinimalDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 positiveText = "settings", onPositive = { openSettings() })
         } else {
-            MinimalDialog.confirm(this, title = "welcome to MinimalSF", message = message,
+            MinimalDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 neutralText = "settings", onNeutral = { openSettings() },
                 positiveText = "set default",

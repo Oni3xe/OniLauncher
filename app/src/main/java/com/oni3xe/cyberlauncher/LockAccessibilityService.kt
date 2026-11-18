@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName

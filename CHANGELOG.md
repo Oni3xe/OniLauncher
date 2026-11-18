@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes to Cybrauncher are listed here.
+All notable changes to CyberLauncher are listed here.
 
-Cybrauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
+CyberLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
 
 ## Unreleased
 
+- The app is named CyberLauncher (`com.oni3xe.cyberlauncher`). An existing install will not upgrade in place, because the application id changed
 - Credits, license, and repository links now use Oni3xe
 - Hex colour pickers for the palette, including an options colour
 - Icon shape, tint, and a coloured frame
