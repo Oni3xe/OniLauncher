@@ -29,7 +29,7 @@ import androidx.recyclerview.widget.RecyclerView
 /**
  * Every dialog in the app. All share one frame, font, divider and press-feedback style.
  */
-object MinimalDialog {
+object CyberDialog {
 
     private fun pal(ctx: Context) = Palette.of(ctx)
 

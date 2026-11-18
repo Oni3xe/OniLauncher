@@ -27,7 +27,7 @@ object SpecialAccess {
     /** [action] is the Settings action to open, e.g. Settings.ACTION_ACCESSIBILITY_SETTINGS. */
     fun open(ctx: Context, action: String) {
         if (!maybeBlocked(ctx)) { start(ctx, Intent(action)); return }
-        MinimalDialog.confirm(ctx, title = "android may block this",
+        CyberDialog.confirm(ctx, title = "android may block this",
             message = "android can restrict this for apps installed outside an app store.\n\n" +
                 "if it says \"app was denied access\": close that message, open app info here, tap ⋮ at the top, " +
                 "then \"allow restricted settings\". then come back and try again.",
