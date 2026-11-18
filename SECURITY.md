@@ -13,7 +13,7 @@ You can also mention @Oni3xe. Include what's affected, how to reproduce it, and 
 
 ## Scope
 
-Cybrauncher has no internet permission, so most issues will be about other apps on the phone misusing it, for example:
+CyberLauncher has no internet permission, so most issues will be about other apps on the phone misusing it, for example:
 
 - Reading the app's data (keywords, todos, hidden apps, favourites) from another app
 - Launching or hiding apps without the user's action

@@ -135,7 +135,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingTop="6dp"
-            android:text="Cybrauncher"
+            android:text="CyberLauncher"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
             android:fontFamily="monospace"
@@ -162,7 +162,7 @@
             android:src="@drawable/ic_github"
             app:tint="@color/grey_dim"
             android:background="@drawable/ripple_borderless"
-            android:contentDescription="Cybrauncher source on github"
+            android:contentDescription="CyberLauncher source on github"
             android:clickable="true"
             android:focusable="true" />
 
@@ -184,7 +184,7 @@
             android:gravity="center"
             android:paddingTop="4dp"
             android:paddingBottom="30dp"
-            android:text="MinimalSF"
+            android:text="CyberLauncher"
             android:textColor="#FF444444"
             android:textSize="10sp"
             android:fontFamily="monospace"

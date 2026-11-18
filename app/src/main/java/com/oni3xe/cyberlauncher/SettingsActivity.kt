@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.Manifest
 import android.content.Intent
@@ -262,7 +262,7 @@ class SettingsActivity : AppCompatActivity() {
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
 
         findViewById<View>(R.id.creditsGroup).visibility = View.VISIBLE
-        findViewById<TextView>(R.id.versionText).text = "MinimalSF v" + try {
+        findViewById<TextView>(R.id.versionText).text = getString(R.string.app_name) + " v" + try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: PackageManager.NameNotFoundException) { "?" }
         findViewById<View>(R.id.githubBtn).setOnClickListener {
@@ -315,7 +315,7 @@ class SettingsActivity : AppCompatActivity() {
             Prefs.setShowScreenTime(this, enabling); refresh()
             if (enabling && !ScreenTime.hasAccess(this)) {
                 MinimalDialog.confirm(this, title = "usage access needed",
-                    message = "to show today's screen time, allow MinimalSF under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
+                    message = "to show today's screen time, allow CyberLauncher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
                     positiveText = "open settings", negativeText = "skip",
                     onPositive = { ScreenTime.openAccessSettings(this) }
                 )
@@ -325,7 +325,7 @@ class SettingsActivity : AppCompatActivity() {
             if (MusicNotificationListener.isEnabled(this)) "[on]" else "[needs access]"
         }) {
             MinimalDialog.confirm(this, title = "notification access",
-                message = "enable notification access for MinimalSF to read now playing info.\n\nno data is tracked.",
+                message = "enable notification access for CyberLauncher to read now playing info.\n\nno data is tracked.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
             )
@@ -359,7 +359,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         if (!Prefs.showSettingsButton(this)) { apply(true); return }
         MinimalDialog.confirm(this, title = "hide settings button",
-            message = "you can still open settings by searching \"minimalsf\" or from all apps.",
+            message = "you can still open settings by searching \"cyberlauncher\" or from all apps.",
             positiveText = "hide", negativeText = "cancel",
             onPositive = { apply(false) })
     }
