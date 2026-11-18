@@ -149,7 +149,7 @@ class SettingsActivity : AppCompatActivity() {
         // One row: sets default when we aren't, lets you switch away when we are
         val defaultRow = row("default launcher", { if (isDefaultLauncher()) "[set]" else "→" }) {
             if (isDefaultLauncher()) {
-                MinimalDialog.confirm(this, title = "change default launcher",
+                CyberDialog.confirm(this, title = "change default launcher",
                     message = "this will open android's home app settings where you can select a different launcher.",
                     positiveText = "open", negativeText = "cancel",
                     onPositive = { openHomeSettings() }
@@ -172,7 +172,7 @@ class SettingsActivity : AppCompatActivity() {
                 else -> "[list]"
             }
         }) {
-            MinimalDialog.gridPicker(this, title = "all apps view", isGrid = Prefs.allAppsGrid(this),
+            CyberDialog.gridPicker(this, title = "all apps view", isGrid = Prefs.allAppsGrid(this),
                 icons = Prefs.showAppIcons(this), columns = Prefs.allAppsColumns(this),
                 min = Prefs.MIN_GRID_COLUMNS, max = Prefs.MAX_GRID_COLUMNS
             ) { grid, icons, columns ->
@@ -189,10 +189,10 @@ class SettingsActivity : AppCompatActivity() {
             val modes = arrayOf(IconStyle.COLOR_GRAYSCALE, IconStyle.COLOR_ORIGINAL, IconStyle.COLOR_TINT)
             val labels = arrayOf("grayscale", "original colours", "tint to a colour")
             val checked = modes.indexOf(Prefs.iconColorMode(this)).coerceAtLeast(0)
-            MinimalDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
+            CyberDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
                 val mode = modes[which]
                 if (mode == IconStyle.COLOR_TINT) {
-                    MinimalDialog.colorInput(this, "icon tint", Prefs.iconTintHex(this), IconStyle.DEFAULT_TINT) { hex ->
+                    CyberDialog.colorInput(this, "icon tint", Prefs.iconTintHex(this), IconStyle.DEFAULT_TINT) { hex ->
                         Prefs.setIconTintHex(this, hex)
                         Prefs.setIconColorMode(this, IconStyle.COLOR_TINT)
                         refresh()
@@ -210,13 +210,13 @@ class SettingsActivity : AppCompatActivity() {
             )
             val labels = arrayOf("original", "circle", "squircle", "rounded square", "square")
             val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
-            MinimalDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
+            CyberDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
                 Prefs.setIconShape(this, shapes[which]); refresh()
             }
         }
         toggle("icon frame", { Prefs.iconFrameEnabled(this) }) { Prefs.setIconFrameEnabled(this, it); refresh() }
         row("icon frame color", { "[${Prefs.iconFrameHex(this).lowercase()}]" }) {
-            MinimalDialog.colorInput(this, "icon frame", Prefs.iconFrameHex(this), IconStyle.DEFAULT_FRAME) { hex ->
+            CyberDialog.colorInput(this, "icon frame", Prefs.iconFrameHex(this), IconStyle.DEFAULT_FRAME) { hex ->
                 Prefs.setIconFrameHex(this, hex)
                 Prefs.setIconFrameEnabled(this, true)
                 refresh()
@@ -224,7 +224,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
             if (Prefs.iconStyleIsDefault(this)) return@row
-            MinimalDialog.confirm(
+            CyberDialog.confirm(
                 this,
                 title = "reset icon style",
                 message = "restore tint #ff646d, square icons, and the #ff646d icon frame?",
@@ -244,7 +244,7 @@ class SettingsActivity : AppCompatActivity() {
         }) { showFontMenu() }
         row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
             if (Prefs.fontIsDefault(this)) return@row
-            MinimalDialog.confirm(
+            CyberDialog.confirm(
                 this,
                 title = "reset font",
                 message = "restore rajdhani semibold, large size, and bold off?",
@@ -268,7 +268,7 @@ class SettingsActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
             catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
         }
-        findViewById<View>(R.id.cybrauncherGithubBtn).setOnClickListener {
+        findViewById<View>(R.id.cyberlauncherGithubBtn).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FORK_URL))) }
             catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
         }
@@ -276,7 +276,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun addSearchRows() {
         row("auto-launch delay", { "[${Prefs.autoDelay(this)}ms]" }) {
-            MinimalDialog.stepSlider(this, title = "auto-launch delay", steps = delaySteps,
+            CyberDialog.stepSlider(this, title = "auto-launch delay", steps = delaySteps,
                 currentValue = Prefs.autoDelay(this),
                 onSelect = { ms -> Prefs.setAutoDelay(this, ms); refresh() }
             )
@@ -297,7 +297,7 @@ class SettingsActivity : AppCompatActivity() {
             Prefs.setUse24hClock(this, !Prefs.use24hClock(this)); refresh()
         }
         row("clock size", { "[${Prefs.clockSize(this)}]" }) {
-            MinimalDialog.singleChoice(this, title = "clock size", items = sizes,
+            CyberDialog.singleChoice(this, title = "clock size", items = sizes,
                 checkedIndex = sizes.indexOf(Prefs.clockSize(this))
             ) { which -> Prefs.setClockSize(this, sizes[which]); refresh() }
         }
@@ -313,7 +313,7 @@ class SettingsActivity : AppCompatActivity() {
             val enabling = !Prefs.showScreenTime(this)
             Prefs.setShowScreenTime(this, enabling); refresh()
             if (enabling && !ScreenTime.hasAccess(this)) {
-                MinimalDialog.confirm(this, title = "usage access needed",
+                CyberDialog.confirm(this, title = "usage access needed",
                     message = "to show today's screen time, allow CyberLauncher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
                     positiveText = "open settings", negativeText = "skip",
                     onPositive = { ScreenTime.openAccessSettings(this) }
@@ -323,7 +323,7 @@ class SettingsActivity : AppCompatActivity() {
         row("now playing access", {
             if (MusicNotificationListener.isEnabled(this)) "[on]" else "[needs access]"
         }) {
-            MinimalDialog.confirm(this, title = "notification access",
+            CyberDialog.confirm(this, title = "notification access",
                 message = "enable notification access for CyberLauncher to read now playing info.\n\nno data is tracked.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
@@ -343,7 +343,7 @@ class SettingsActivity : AppCompatActivity() {
         val styles = arrayOf("both", "icon", "text")
         val styleNames = arrayOf("icon + text", "icon only", "text only")
         row("button style", { "[${styleNames[styles.indexOf(Prefs.navStyle(this)).coerceAtLeast(0)]}]" }) {
-            MinimalDialog.singleChoice(this, title = "button style", items = styleNames,
+            CyberDialog.singleChoice(this, title = "button style", items = styleNames,
                 checkedIndex = styles.indexOf(Prefs.navStyle(this))
             ) { which -> Prefs.setNavStyle(this, styles[which]); refresh() }
         }
@@ -357,7 +357,7 @@ class SettingsActivity : AppCompatActivity() {
             refresh()
         }
         if (!Prefs.showSettingsButton(this)) { apply(true); return }
-        MinimalDialog.confirm(this, title = "hide settings button",
+        CyberDialog.confirm(this, title = "hide settings button",
             message = "you can still open settings by searching \"cyberlauncher\" or from all apps.",
             positiveText = "hide", negativeText = "cancel",
             onPositive = { apply(false) })
@@ -394,14 +394,14 @@ class SettingsActivity : AppCompatActivity() {
         items += "import from file…"; actions += { fontPickerLauncher.launch("*/*") }
 
         // Bold applies to whichever font is chosen; settings behind the dialog update live as a preview
-        val bold = MinimalDialog.TitleToggle("bold", isOn = { Prefs.fontBold(this) }) {
+        val bold = CyberDialog.TitleToggle("bold", isOn = { Prefs.fontBold(this) }) {
             Prefs.setFontBold(this, !Prefs.fontBold(this)); FontManager.clearCache(); refresh()
         }
         // Size sits under the title too, so the whole font setting is in one place
-        val size = MinimalDialog.Segmented("size", sizes, selected = { sizes.indexOf(Prefs.fontSize(this)) }) {
+        val size = CyberDialog.Segmented("size", sizes, selected = { sizes.indexOf(Prefs.fontSize(this)) }) {
             Prefs.setFontSize(this, sizes[it]); refresh()
         }
-        MinimalDialog.singleChoice(this, title = "font", items = items.toTypedArray(), checkedIndex = checked,
+        CyberDialog.singleChoice(this, title = "font", items = items.toTypedArray(), checkedIndex = checked,
             toggle = bold, segmented = size) { actions[it]() }
     }
 
@@ -412,7 +412,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun showFontDownloads() {
         val fonts = GoogleFonts.MONO + GoogleFonts.SANS
         val current = if (Prefs.fontStyle(this) == "custom") Prefs.customFontName(this) else ""
-        MinimalDialog.options(this, title = "google fonts", subtitle = "free · open font license",
+        CyberDialog.options(this, title = "google fonts", subtitle = "free · open font license",
             items = fonts.map { it.lowercase() }.toTypedArray(),
             icons = IntArray(fonts.size) { if (fonts[it] == current) R.drawable.ic_radio_on else R.drawable.ic_download },
             trailing = Array(fonts.size) { if (it < GoogleFonts.MONO.size) "mono" else "sans" }
@@ -467,7 +467,7 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
         // Asked only here, when the user turns the sound bar on — never from launcher startup.
-        MinimalDialog.confirm(
+        CyberDialog.confirm(
             this,
             title = "microphone access",
             message = "the sound bar measures what's playing so the bars can follow it. audio stays on this device — nothing is recorded or sent.\n\nandroid treats that as microphone access. if you deny it, the sound bar stays off.",
@@ -480,7 +480,7 @@ class SettingsActivity : AppCompatActivity() {
     /** Permission denied: the row stays off, and say why. Offer system settings once asking again won't show a dialog. */
     private fun explainSoundBarDenied() {
         val canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
-        MinimalDialog.confirm(
+        CyberDialog.confirm(
             this,
             title = "sound bar stays off",
             message = "microphone access was denied, so the sound bar stays off. the bars need it to follow what's playing, and without it they don't run.\n\naudio would only be analysed on this device for the visualizer — nothing is recorded or sent.",
@@ -501,7 +501,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun addAppearanceRows() {
         Palette.SLOTS.forEach { colorRow(it) }
         row("background image", { "[${Wallpaper.modeLabel(this)}]" }) {
-            MinimalDialog.options(
+            CyberDialog.options(
                 this,
                 title = "background image",
                 items = arrayOf("default wallpaper", "choose photo…", "none"),
@@ -521,7 +521,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         row("image opacity", { "[${Prefs.wallpaperOpacity(this)}%]" }) {
-            MinimalDialog.percentSlider(
+            CyberDialog.percentSlider(
                 this, "image opacity", Prefs.wallpaperOpacity(this),
                 onChange = { v ->
                     Prefs.setWallpaperOpacity(this, v)
@@ -531,7 +531,7 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
         row("image blur", { "[${Prefs.wallpaperBlur(this)}%]" }) {
-            MinimalDialog.percentSlider(
+            CyberDialog.percentSlider(
                 this, "image blur", Prefs.wallpaperBlur(this),
                 onChange = { v ->
                     Prefs.setWallpaperBlur(this, v)
@@ -541,7 +541,7 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
         row("image noise", { "[${Prefs.wallpaperNoise(this)}%]" }) {
-            MinimalDialog.percentSlider(
+            CyberDialog.percentSlider(
                 this, "image noise", Prefs.wallpaperNoise(this),
                 onChange = { v ->
                     Prefs.setWallpaperNoise(this, v)
@@ -559,7 +559,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         row("sound bar color", { "[${Prefs.soundBarColorHex(this).lowercase()}]" }) {
-            MinimalDialog.colorInput(
+            CyberDialog.colorInput(
                 this,
                 "sound bar color",
                 Prefs.soundBarColorHex(this),
@@ -567,7 +567,7 @@ class SettingsActivity : AppCompatActivity() {
             ) { hex -> Prefs.setSoundBarColor(this, hex); refresh() }
         }
         row("sound bar height", { "[${Prefs.soundBarHeight(this)}dp]" }) {
-            MinimalDialog.intSlider(
+            CyberDialog.intSlider(
                 this,
                 title = "sound bar height",
                 min = Prefs.MIN_SOUND_BAR_HEIGHT,
@@ -582,7 +582,7 @@ class SettingsActivity : AppCompatActivity() {
             if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) "[default]" else "→"
         }) {
             if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) return@row
-            MinimalDialog.confirm(
+            CyberDialog.confirm(
                 this,
                 title = "reset appearance",
                 message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks), the default background image (100% opacity, 10% blur, 8% noise), and the sound bar colour #ff646d at 48dp?",
@@ -620,7 +620,7 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         v.setOnClickListener {
-            MinimalDialog.colorInput(
+            CyberDialog.colorInput(
                 this,
                 Palette.slotLabel(slot),
                 Prefs.colorHex(this, slot),

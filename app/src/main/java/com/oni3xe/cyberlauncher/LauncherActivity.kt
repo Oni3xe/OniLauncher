@@ -541,13 +541,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     override fun lockScreen() {
         if (!LockAccessibilityService.isSupported) {
-            MinimalDialog.confirm(this, title = "screen lock unavailable",
+            CyberDialog.confirm(this, title = "screen lock unavailable",
                 message = "locking the screen needs android 9 or newer.\n\nyou can set ${lastGesture.title} to do something else in settings → gestures.",
                 positiveText = "ok", onPositive = {})
             return
         }
         if (LockAccessibilityService.instance?.lock() == true) return
-        MinimalDialog.confirm(this,
+        CyberDialog.confirm(this,
             title = "enable screen lock",
             message = "to lock the screen with ${lastGesture.title}, CyberLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings",
@@ -691,11 +691,11 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             "fonts, gestures, the now playing bar and more are in settings." +
             (if (isDefault) "" else "\n\nset CyberLauncher as your default launcher so it opens when you press home.")
         if (isDefault) {
-            MinimalDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
+            CyberDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 positiveText = "settings", onPositive = { openSettings() })
         } else {
-            MinimalDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
+            CyberDialog.confirm(this, title = "welcome to CyberLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 neutralText = "settings", onNeutral = { openSettings() },
                 positiveText = "set default",
@@ -1154,7 +1154,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                     val p = bindingAdapterPosition
                     if (p == RecyclerView.NO_POSITION) return@setOnLongClickListener false
                     val id = todos[p].id
-                    MinimalDialog.textInput(this@LauncherActivity, "edit task", "task", todos[p].text) { text ->
+                    CyberDialog.textInput(this@LauncherActivity, "edit task", "task", todos[p].text) { text ->
                         val i = todos.indexOfFirst { it.id == id }
                         if (i >= 0 && text.isNotEmpty()) { todos[i] = todos[i].copy(text = text); saveTodos(); notifyItemChanged(i) }
                     }
@@ -1230,7 +1230,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val version = try { packageManager.getPackageInfo(app.packageName, 0).versionName } catch (_: Exception) { null }
         val details = listOfNotNull(app.packageName, version?.let { "version $it" }, usage).joinToString("\n")
 
-        MinimalDialog.options(this, title = app.label, items = items.toTypedArray(), icons = icons,
+        CyberDialog.options(this, title = app.label, items = items.toTypedArray(), icons = icons,
             subtitle = details, trailing = trailing) { picked ->
             if (picked < shortcuts.size) {
                 val s = shortcuts[picked]
@@ -1242,14 +1242,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     }
 
     private fun promptKeyword(app: AppInfo, current: String) {
-        MinimalDialog.textInput(this,
+        CyberDialog.textInput(this,
             title = "keyword for ${app.label}",
             hint = "e.g. wa for whatsapp (empty = remove)",
             prefill = current,
             onSubmit = { keyword ->
                 val owner = if (keyword.isEmpty()) null else Prefs.keywordOwner(this, keyword, app.key)
                 if (owner != null) {
-                    MinimalDialog.confirm(this, title = "keyword in use",
+                    CyberDialog.confirm(this, title = "keyword in use",
                         message = "\"${keyword.lowercase()}\" is already used by ${AppRepository.labelFor(this, owner)}.\n\nmove it to ${app.label}?",
                         positiveText = "move", negativeText = "cancel",
                         onPositive = {
@@ -1376,7 +1376,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val items = top.map { byApp.getValue(it.key).label } + listOfNotNull(wellbeing?.let { "open digital wellbeing" })
         val trailing = top.map { ScreenTime.format(it.value) }
         if (items.isEmpty()) return
-        MinimalDialog.options(this, title = "screen time today",
+        CyberDialog.options(this, title = "screen time today",
             subtitle = ScreenTime.format(ScreenTime.totalToday) + " total",
             items = items.toTypedArray(), trailing = trailing.toTypedArray<String?>()) { which ->
             // Tapping an app opens it; the last row opens Digital Wellbeing

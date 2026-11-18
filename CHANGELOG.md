@@ -6,6 +6,7 @@ CyberLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_La
 
 ## Unreleased
 
+- Version 2.0.0 (versionCode 9). The new application id cannot upgrade 1.3.2 in place, so this is a major version and the version code is one higher than 8
 - The app is named CyberLauncher (`com.oni3xe.cyberlauncher`). An existing install will not upgrade in place, because the application id changed
 - Denying microphone access leaves the sound bar off, with an explanation. Audio is still only analysed on the device for the visualizer and is never recorded or sent
 - Credits, license, and repository links now use Oni3xe
