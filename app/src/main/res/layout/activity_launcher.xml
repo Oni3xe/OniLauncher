@@ -86,7 +86,7 @@
             android:layout_height="wrap_content" android:orientation="vertical"
             android:layout_marginTop="6dp"
             android:visibility="gone">
-            <com.oni3xe.cyberlauncher.SoundBarView android:id="@+id/soundBar"
+            <com.oni3xe.cybrlauncher.SoundBarView android:id="@+id/soundBar"
                 android:layout_width="match_parent" android:layout_height="48dp"
                 android:paddingHorizontal="8dp" android:paddingTop="4dp" android:paddingBottom="4dp"
                 android:visibility="gone" android:importantForAccessibility="no" />
@@ -121,7 +121,7 @@
             android:paddingHorizontal="20dp" android:paddingTop="4dp" android:clipToPadding="false" android:scrollbars="none"
             android:overScrollMode="never" />
         <!-- All apps only: A-Z jump strip over the list's right padding -->
-        <com.oni3xe.cyberlauncher.AlphabetScrubber android:id="@+id/alphabetScrubber"
+        <com.oni3xe.cybrlauncher.AlphabetScrubber android:id="@+id/alphabetScrubber"
             android:layout_width="24dp" android:layout_height="match_parent" android:layout_gravity="end"
             android:paddingVertical="8dp" android:visibility="gone" />
     </FrameLayout>
@@ -179,7 +179,7 @@
                 android:textSize="11sp" android:fontFamily="monospace" android:background="@drawable/ripple_borderless"
                 android:clickable="true" android:focusable="true" android:visibility="gone" />
         </LinearLayout>
-        <com.oni3xe.cyberlauncher.MaxHeightRecyclerView android:id="@+id/todoList"
+        <com.oni3xe.cybrlauncher.MaxHeightRecyclerView android:id="@+id/todoList"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:maxHeight="140dp"
             android:paddingHorizontal="20dp" android:clipToPadding="false" android:scrollbars="none"
             android:overScrollMode="never" />

@@ -1,1 +1,1 @@
-CyberLauncher is a ready-made, cyberpunk-inspired Android launcher. It is built on top of MinimalSF and inspired by cybrcore, with customization options and extra features on top.
+cybr-launcher is a ready-made, cyberpunk-inspired Android launcher. It is built on top of MinimalSF and inspired by cybrcore, with customization options and extra features on top.

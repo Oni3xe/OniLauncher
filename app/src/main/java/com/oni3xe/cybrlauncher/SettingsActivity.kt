@@ -1,4 +1,4 @@
-package com.oni3xe.cyberlauncher
+package com.oni3xe.cybrlauncher
 
 import android.Manifest
 import android.content.Intent
@@ -268,7 +268,7 @@ class SettingsActivity : AppCompatActivity() {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
             catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
         }
-        findViewById<View>(R.id.cyberlauncherGithubBtn).setOnClickListener {
+        findViewById<View>(R.id.cybrlauncherGithubBtn).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FORK_URL))) }
             catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
         }
@@ -314,7 +314,7 @@ class SettingsActivity : AppCompatActivity() {
             Prefs.setShowScreenTime(this, enabling); refresh()
             if (enabling && !ScreenTime.hasAccess(this)) {
                 CyberDialog.confirm(this, title = "usage access needed",
-                    message = "to show today's screen time, allow CyberLauncher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
+                    message = "to show today's screen time, allow cybr-launcher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
                     positiveText = "open settings", negativeText = "skip",
                     onPositive = { ScreenTime.openAccessSettings(this) }
                 )
@@ -324,7 +324,7 @@ class SettingsActivity : AppCompatActivity() {
             if (MusicNotificationListener.isEnabled(this)) "[on]" else "[needs access]"
         }) {
             CyberDialog.confirm(this, title = "notification access",
-                message = "enable notification access for CyberLauncher to read now playing info.\n\nno data is tracked.",
+                message = "enable notification access for cybr-launcher to read now playing info.\n\nno data is tracked.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
             )
@@ -358,7 +358,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         if (!Prefs.showSettingsButton(this)) { apply(true); return }
         CyberDialog.confirm(this, title = "hide settings button",
-            message = "you can still open settings by searching \"cyberlauncher\" or from all apps.",
+            message = "you can still open settings by searching \"cybr-launcher\" or from all apps.",
             positiveText = "hide", negativeText = "cancel",
             onPositive = { apply(false) })
     }
@@ -633,7 +633,7 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
-        private const val FORK_URL = "https://github.com/Oni3xe/minimalSF"
+        private const val FORK_URL = "https://github.com/Oni3xe/cybr-launcher"
         private const val EXTRA_PAGE = "page"
         // Each page's title, and its row on the main menu
         private const val PAGE_SEARCH = "search & keyboard"
