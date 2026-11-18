@@ -34,7 +34,7 @@ class GesturesActivity : AppCompatActivity() {
         if (picked == null) { Toast.makeText(this, "couldn't read that contact", Toast.LENGTH_SHORT).show(); return@registerForActivityResult }
         save(g, GestureActions.call(picked.first, picked.second.lowercase()))
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
-            MinimalDialog.confirm(this, title = "call directly?",
+            CyberDialog.confirm(this, title = "call directly?",
                 message = "allow phone calls so the gesture calls straight away.\n\nwithout it, the dialer opens with the number filled in.",
                 positiveText = "allow", negativeText = "use dialer",
                 onPositive = { callPermission.launch(Manifest.permission.CALL_PHONE) })
@@ -110,12 +110,12 @@ class GesturesActivity : AppCompatActivity() {
         listOf(GestureActions.FLASHLIGHT, GestureActions.CAMERA, GestureActions.PLAY_PAUSE, GestureActions.NEXT_TRACK,
             GestureActions.NOTIFICATIONS, GestureActions.QUICK_SETTINGS, GestureActions.ALL_APPS).forEach { simple(it) }
 
-        MinimalDialog.options(this, title = g.title, subtitle = "now: " + GestureActions.label(this, Prefs.gesture(this, g)).lowercase(),
+        CyberDialog.options(this, title = g.title, subtitle = "now: " + GestureActions.label(this, Prefs.gesture(this, g)).lowercase(),
             items = choices.map { it.first }.toTypedArray(), icons = icons.toIntArray()) { choices[it].second() }
     }
 
     private fun pickApp(apps: List<AppInfo>, onPick: (AppInfo) -> Unit) =
-        MinimalDialog.appList(this, "choose app", apps, onTap = onPick)
+        CyberDialog.appList(this, "choose app", apps, onTap = onPick)
 
     private fun pickContact() {
         try { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
@@ -124,7 +124,7 @@ class GesturesActivity : AppCompatActivity() {
 
     private fun pickAppShortcut(g: Prefs.Gesture) {
         if (!AppShortcuts.available(this)) {
-            MinimalDialog.confirm(this, title = "app shortcuts",
+            CyberDialog.confirm(this, title = "app shortcuts",
                 message = "android only lets the default launcher use app shortcuts.\n\nset CyberLauncher as your default launcher first.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {} })
@@ -134,7 +134,7 @@ class GesturesActivity : AppCompatActivity() {
         pickApp(AppRepository.mainApps()) { app ->
             val shortcuts = AppShortcuts.forPackage(this, app.packageName)
             if (shortcuts.isEmpty()) { Toast.makeText(this, "${app.label} has no shortcuts", Toast.LENGTH_SHORT).show(); return@pickApp }
-            MinimalDialog.options(this, title = app.label, subtitle = "app shortcuts",
+            CyberDialog.options(this, title = app.label, subtitle = "app shortcuts",
                 items = shortcuts.map { AppShortcuts.label(it) }.toTypedArray(),
                 icons = IntArray(shortcuts.size) { R.drawable.ic_shortcut }) { i ->
                 val s = shortcuts[i]
@@ -145,7 +145,7 @@ class GesturesActivity : AppCompatActivity() {
 
     private fun pickPinned(g: Prefs.Gesture) {
         val pinned = Prefs.pinnedShortcuts(this)
-        MinimalDialog.options(this, title = "saved shortcuts", subtitle = "added from other apps",
+        CyberDialog.options(this, title = "saved shortcuts", subtitle = "added from other apps",
             items = (pinned.map { it.substringAfterLast('|') } + "remove a saved shortcut…").toTypedArray(),
             icons = IntArray(pinned.size) { R.drawable.ic_shortcut } + R.drawable.ic_close,
             trailing = (pinned.map { AppRepository.labelFor(this, it.substringBefore('|')).lowercase() as String? } + null).toTypedArray()
@@ -158,13 +158,13 @@ class GesturesActivity : AppCompatActivity() {
 
     private fun removePinned() {
         val pinned = Prefs.pinnedShortcuts(this)
-        MinimalDialog.options(this, title = "remove saved shortcut", subtitle = "gestures already using it keep working",
+        CyberDialog.options(this, title = "remove saved shortcut", subtitle = "gestures already using it keep working",
             items = pinned.map { it.substringAfterLast('|') }.toTypedArray(),
             icons = IntArray(pinned.size) { R.drawable.ic_close },
             trailing = pinned.map { AppRepository.labelFor(this, it.substringBefore('|')).lowercase() as String? }.toTypedArray()
         ) { i ->
             val name = pinned[i].substringAfterLast('|')
-            MinimalDialog.confirm(this, title = "remove shortcut", message = "remove \"$name\" from saved shortcuts?",
+            CyberDialog.confirm(this, title = "remove shortcut", message = "remove \"$name\" from saved shortcuts?",
                 positiveText = "remove", negativeText = "cancel",
                 onPositive = {
                     Prefs.removePinnedShortcut(this, pinned[i])
@@ -189,7 +189,7 @@ class GesturesActivity : AppCompatActivity() {
             Triple(label.lowercase(), short, ComponentName(ai.packageName, ai.name))
         }.distinctBy { it.third }.sortedBy { it.first }
 
-        MinimalDialog.options(this, title = app.label, subtitle = "${entries.size} screens · some may need extra data and fail to open",
+        CyberDialog.options(this, title = app.label, subtitle = "${entries.size} screens · some may need extra data and fail to open",
             items = entries.map { it.first }.toTypedArray(),
             icons = IntArray(entries.size) { R.drawable.ic_activity },
             trailing = entries.map { if (it.first == it.second.lowercase()) null else it.second }.toTypedArray()
@@ -197,7 +197,7 @@ class GesturesActivity : AppCompatActivity() {
     }
 
     private fun promptAccessibility() {
-        MinimalDialog.confirm(this, title = "enable screen lock",
+        CyberDialog.confirm(this, title = "enable screen lock",
             message = "to lock the screen with a gesture, CyberLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings", negativeText = "later",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) })

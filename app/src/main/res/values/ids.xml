@@ -4,7 +4,7 @@
     <item name="tag_base_text_size" type="id" />
     <!-- FontManager: original XML text style (bold or not), so the bold toggle can be undone -->
     <item name="tag_base_text_style" type="id" />
-    <!-- MinimalDialog: text size in sp before the font size setting, so an open dialog can be resized -->
+    <!-- CyberDialog: text size in sp before the font size setting, so an open dialog can be resized -->
     <item name="tag_dialog_sp" type="id" />
     <!-- Palette: which colour role a view was given in XML, so later applies stay consistent -->
     <item name="tag_color_text" type="id" />
