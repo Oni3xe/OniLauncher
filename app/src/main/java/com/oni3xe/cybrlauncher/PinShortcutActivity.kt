@@ -1,4 +1,4 @@
-package com.oni3xe.cyberlauncher
+package com.oni3xe.cybrlauncher
 
 import android.content.pm.LauncherApps
 import android.os.Bundle
@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 /**
  * Receives "add to home screen" shortcut requests from other apps (Chrome, Maps, Activity Launcher, …).
- * CyberLauncher has no icon grid, so accepted shortcuts are kept in a list that gestures can use
+ * cybr-launcher has no icon grid, so accepted shortcuts are kept in a list that gestures can use
  * (gestures → pick action → saved shortcuts).
  */
 class PinShortcutActivity : AppCompatActivity() {
@@ -20,7 +20,7 @@ class PinShortcutActivity : AppCompatActivity() {
         val info = request?.shortcutInfo
         if (request == null || !request.isValid || request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT || info == null) {
             // Widgets aren't supported (no widget area on the home screen)
-            Toast.makeText(this, "CyberLauncher can't add that to the home screen", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "cybr-launcher can't add that to the home screen", Toast.LENGTH_SHORT).show()
             finish(); return
         }
 

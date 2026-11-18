@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.oni3xe.cyberlauncher'
+    namespace 'com.oni3xe.cybrlauncher'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.oni3xe.cyberlauncher"
+        applicationId "com.oni3xe.cybrlauncher"
         minSdk 26
         targetSdk 36
         versionCode 9

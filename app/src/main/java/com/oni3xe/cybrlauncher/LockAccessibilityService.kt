@@ -1,4 +1,4 @@
-package com.oni3xe.cyberlauncher
+package com.oni3xe.cybrlauncher
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName

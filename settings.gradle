@@ -1,2 +1,2 @@
-rootProject.name = 'CyberLauncher'
+rootProject.name = 'cybr-launcher'
 include ':app'
