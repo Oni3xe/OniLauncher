@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.minimal.launcher'
+    namespace 'com.oni3xe.cyberlauncher'
     compileSdk 36
 
     defaultConfig {
-        applicationId "io.github.dhiraj_j_s.minimalsf"
+        applicationId "com.oni3xe.cyberlauncher"
         minSdk 26
         targetSdk 36
         versionCode 8

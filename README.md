@@ -1,4 +1,4 @@
-# Cybrauncher
+# CyberLauncher
 
 A ready-made, cyberpunk-inspired Android launcher. Built on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj, and heavily inspired by the folks at [cybrcore](https://github.com/cybrcore), who make insane Hyprland stuff.
 

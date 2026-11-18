@@ -20,7 +20,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Cybrauncher version
+      label: CyberLauncher version
       description: The version at the bottom of settings, or the version you built
       placeholder: "1.3.2"
     validations:

@@ -1,4 +1,4 @@
-package com.minimal.launcher
+package com.oni3xe.cyberlauncher
 
 import android.Manifest
 import android.content.ComponentName
@@ -125,7 +125,7 @@ class GesturesActivity : AppCompatActivity() {
     private fun pickAppShortcut(g: Prefs.Gesture) {
         if (!AppShortcuts.available(this)) {
             MinimalDialog.confirm(this, title = "app shortcuts",
-                message = "android only lets the default launcher use app shortcuts.\n\nset MinimalSF as your default launcher first.",
+                message = "android only lets the default launcher use app shortcuts.\n\nset CyberLauncher as your default launcher first.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {} })
             return
@@ -198,7 +198,7 @@ class GesturesActivity : AppCompatActivity() {
 
     private fun promptAccessibility() {
         MinimalDialog.confirm(this, title = "enable screen lock",
-            message = "to lock the screen with a gesture, MinimalSF needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
+            message = "to lock the screen with a gesture, CyberLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings", negativeText = "later",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) })
     }
