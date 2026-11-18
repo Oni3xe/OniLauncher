@@ -6,6 +6,7 @@ Cybrauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Laun
 
 ## Unreleased
 
+- Denying microphone access leaves the sound bar off, with an explanation. Audio is still only analysed on the device for the visualizer and is never recorded or sent
 - Credits, license, and repository links now use Oni3xe
 - Hex colour pickers for the palette, including an options colour
 - Icon shape, tint, and a coloured frame
