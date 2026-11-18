@@ -30,12 +30,12 @@ Make a ready-made cyberpunk-inspired launcher, inspired by cybrcore. Add customi
 - Background image, with opacity, blur, and noise, plus a bundled default wallpaper
 - Bundled Rajdhani fonts and new colour / type defaults
 - Pinned favourites: long-press to pin or unpin, up to five, with a label toggle
-- Sound bar visualizer: show/hide, colour, and height. Audio is analysed on the device only and is never recorded or stored
+- Sound bar visualizer: show/hide, colour, and height. Audio is analysed on the device only and is never recorded, stored, or sent
 - Hyprland-style media pop-up: a chamfered panel with transport controls, opened from a music button in the bottom nav
 
 ## Install / build
 
-Java 17, compile and target SDK 36, minSdk 26 (Android 8.0+).
+Java 17 (CI runs the build on Temurin 21), compile and target SDK 36, minSdk 26 (Android 8.0+).
 
 ```bash
 ./gradlew assembleDebug
@@ -46,9 +46,15 @@ The APK lands in `app/build/outputs/apk/debug/`. You can also open the project i
 Two optional permissions are requested only when you turn the related features on:
 
 - **Notification access** — so the media pop-up can read what's playing and control it
-- **Microphone (`RECORD_AUDIO`)** — so the sound bar can read system audio levels. Nothing is recorded or stored
+- **Microphone (`RECORD_AUDIO`)** — so the sound bar can read system audio levels. See below
 
 Other optional permissions (usage access, accessibility lock, and so on) are the same as in [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher).
+
+## Sound bar and the microphone
+
+`RECORD_AUDIO` is in the manifest because Android only allows `android.media.audiofx.Visualizer` to read the mixed output (audio session 0) when that permission is granted. The app asks for it when you turn **show sound bar** on in Settings, not when the launcher starts. Cancel or deny, and the sound bar stays off. The settings screen says why. If you later revoke the permission, the home screen turns the sound bar off and says the same thing. It does not ask again on its own, and it does not substitute an animation.
+
+What the code does with the access: `SoundBarView` takes short FFT snapshots and turns them into bar heights in memory. The waveform callback is empty. There is no `AudioRecord` or `MediaRecorder`, audio is not written to a file, and the app has no internet permission. Audio is only analysed on the device for the visualizer. It is never recorded, stored, or sent anywhere. If the visualizer cannot be created even with permission (some devices refuse session 0), the bars fall back to a local animation that does not read audio.
 
 ## License
 

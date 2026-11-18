@@ -58,11 +58,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private val recordAudioPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        Prefs.setShowSoundBar(this, true)
-        if (!granted) {
-            Toast.makeText(this, "can't read audio, using a simple animation instead", Toast.LENGTH_SHORT).show()
-        }
+        // Denial leaves the visualizer off. A stand-in animation would look like it was reading audio.
+        Prefs.setShowSoundBar(this, granted)
         refresh()
+        if (!granted) explainSoundBarDenied()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -467,13 +466,33 @@ class SettingsActivity : AppCompatActivity() {
             refresh()
             return
         }
+        // Asked only here, when the user turns the sound bar on — never from launcher startup.
         CyberDialog.confirm(
             this,
             title = "microphone access",
-            message = "the sound bar measures what's playing so the bars can follow it. audio stays on this device — nothing is recorded or stored.\n\nandroid treats that as microphone access.",
+            message = "the sound bar measures what's playing so the bars can follow it. audio stays on this device — nothing is recorded or sent.\n\nandroid treats that as microphone access. if you deny it, the sound bar stays off.",
             positiveText = "continue",
             negativeText = "cancel",
             onPositive = { recordAudioPermission.launch(Manifest.permission.RECORD_AUDIO) },
+        )
+    }
+
+    /** Permission denied: the row stays off, and say why. Offer system settings once asking again won't show a dialog. */
+    private fun explainSoundBarDenied() {
+        val canAskAgain = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+        CyberDialog.confirm(
+            this,
+            title = "sound bar stays off",
+            message = "microphone access was denied, so the sound bar stays off. the bars need it to follow what's playing, and without it they don't run.\n\naudio would only be analysed on this device for the visualizer — nothing is recorded or sent.",
+            positiveText = if (canAskAgain) "ok" else "app settings",
+            negativeText = if (canAskAgain) null else "ok",
+            onPositive = {
+                if (!canAskAgain) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    } catch (_: Exception) {}
+                }
+            },
         )
     }
 

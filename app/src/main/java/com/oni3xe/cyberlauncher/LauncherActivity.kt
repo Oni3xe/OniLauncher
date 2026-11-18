@@ -897,6 +897,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
 
     private var soundBarFallbackNotified = false
+    private var soundBarDeniedNotified = false
     private var mediaPanelAnimator: ValueAnimator? = null
 
     private fun isMusicPlaying() =
@@ -1034,6 +1035,15 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             mediaDivider.visibility = View.GONE
             return
         }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            // Revoked after it was enabled. Don't request here, and don't play a stand-in animation.
+            Prefs.setShowSoundBar(this, false)
+            stopSoundBar()
+            soundBar.visibility = View.GONE
+            mediaDivider.visibility = View.GONE
+            notifySoundBarDenied()
+            return
+        }
         soundBar.visibility = View.VISIBLE
         mediaDivider.visibility = View.VISIBLE
         if (isMusicPlaying()) {
@@ -1045,13 +1055,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     }
 
     private fun startSoundCapture() {
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            if (!soundBar.isFallback()) {
-                soundBar.startFallback()
-                notifySoundBarFallback()
-            }
-            return
-        }
         if (soundBar.isCapturing()) return
         if (soundBar.startCapture()) return
         soundBar.startFallback()
@@ -1068,6 +1071,16 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         if (soundBarFallbackNotified) return
         soundBarFallbackNotified = true
         Toast.makeText(this, "can't read audio, using a simple animation instead", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun notifySoundBarDenied() {
+        if (soundBarDeniedNotified) return
+        soundBarDeniedNotified = true
+        Toast.makeText(
+            this,
+            "microphone access is off, so the sound bar stays off. nothing is recorded or sent.",
+            Toast.LENGTH_LONG,
+        ).show()
     }
 
     // --- Todo ---
