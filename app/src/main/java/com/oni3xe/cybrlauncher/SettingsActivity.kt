@@ -108,6 +108,7 @@ class SettingsActivity : AppCompatActivity() {
         v.findViewById<TextView>(R.id.rowLabel).text = label
         updaters += { stateView.text = state() }
         v.setOnClickListener { onClick() }
+        com.oni3xe.cybrlauncher.cybrcore.HudPress.row(v)
         rows.addView(v)
         rows.addView(divider())
         return v
@@ -227,7 +228,7 @@ class SettingsActivity : AppCompatActivity() {
             CyberDialog.confirm(
                 this,
                 title = "reset icon style",
-                message = "restore tint #ff646d, square icons, and the #ff646d icon frame?",
+                message = "restore tint ${IconStyle.DEFAULT_TINT.lowercase()}, square icons, and the ${IconStyle.DEFAULT_FRAME.lowercase()} icon frame?",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = { Prefs.resetIconStyle(this); refresh() },
@@ -585,7 +586,7 @@ class SettingsActivity : AppCompatActivity() {
             CyberDialog.confirm(
                 this,
                 title = "reset appearance",
-                message = "restore the default colours (black background, #ff646d text, #66d1d9 muted, options and completed tasks), the default background image (100% opacity, 10% blur, 8% noise), and the sound bar colour #ff646d at 48dp?",
+                message = "restore the default colours (black background, ${Palette.HEX_FOREGROUND.lowercase()} app list, ${Palette.HEX_TASK.lowercase()} tasks, ${Palette.HEX_BORDER.lowercase()} border, ${Palette.HEX_MUTED.lowercase()} muted, options and completed tasks), the default background image (100% opacity, 10% blur, 8% noise), and the sound bar colour ${Prefs.DEFAULT_SOUND_BAR_COLOR.lowercase()} at 48dp?",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = {
@@ -619,6 +620,7 @@ class SettingsActivity : AppCompatActivity() {
                 setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Palette.of(this@SettingsActivity).dialogBorder)
             }
         }
+        com.oni3xe.cybrlauncher.cybrcore.HudPress.row(v)
         v.setOnClickListener {
             CyberDialog.colorInput(
                 this,

@@ -29,8 +29,8 @@ class SoundBarView @JvmOverloads constructor(
     private val targets = FloatArray(BAR_COUNT)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var shader: Shader? = null
-    private var userColor = Color.WHITE
-    private var topColor = Color.WHITE
+    private var userColor = com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED
+    private var topColor = com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED
     private var running = false
     private var fallback = false
     private var visualizer: Visualizer? = null

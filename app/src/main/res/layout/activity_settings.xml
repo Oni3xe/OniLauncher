@@ -5,7 +5,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black"
+    android:background="@color/cybr_bg"
     android:fillViewport="true"
     android:fitsSystemWindows="true">
 
@@ -31,7 +31,7 @@
             android:text="← back"
             android:textColor="@color/grey_dim"
             android:textSize="13sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:clickable="true"
             android:focusable="true"
             android:background="@drawable/ripple_borderless"
@@ -44,9 +44,12 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="settings"
-            android:textColor="@android:color/white"
+            android:textColor="@color/cybr_red"
             android:textSize="16sp"
-            android:fontFamily="monospace" />
+            android:fontFamily="@font/jetbrains_mono_regular">
+            <!-- Explicit role, so Palette never has to guess from a white sentinel -->
+            <tag android:id="@id/tag_color_text" android:value="fg" />
+        </TextView>
     </LinearLayout>
 
     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/grey_border" />
@@ -79,7 +82,7 @@
             android:text="Original app:"
             android:textColor="@color/grey_mid"
             android:textSize="11sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
         <TextView
@@ -90,7 +93,7 @@
             android:text="MinimalSF"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
 
         <TextView
@@ -101,7 +104,7 @@
             android:text="By THE.404GUY ;)"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
 
         <!-- Opens the original repo in the browser (the app itself has no internet permission) -->
@@ -127,7 +130,7 @@
             android:text="Built on top:"
             android:textColor="@color/grey_mid"
             android:textSize="11sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
         <TextView
@@ -138,7 +141,7 @@
             android:text="cybr-launcher"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
 
         <TextView
@@ -149,7 +152,7 @@
             android:text="Oni3xe"
             android:textColor="@color/grey_dim"
             android:textSize="12sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
 
         <ImageView
@@ -174,7 +177,7 @@
             android:text="100% Open Source"
             android:textColor="@color/grey_mid"
             android:textSize="11sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
         <TextView
@@ -185,9 +188,9 @@
             android:paddingTop="4dp"
             android:paddingBottom="30dp"
             android:text="cybr-launcher"
-            android:textColor="#FF444444"
+            android:textColor="@color/grey_text"
             android:textSize="10sp"
-            android:fontFamily="monospace"
+            android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
     </LinearLayout>
 

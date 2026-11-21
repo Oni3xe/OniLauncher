@@ -40,6 +40,7 @@ object FontManager {
     private var cachedStyle: String = ""
 
     fun getTypeface(ctx: Context): Typeface {
+        appContext = ctx.applicationContext
         val bold = Prefs.fontBold(ctx)
         val style = Prefs.fontStyle(ctx) + if (bold) "+bold" else ""
         cachedTypeface?.let { if (cachedStyle == style) return it }
@@ -73,7 +74,11 @@ object FontManager {
 
     private fun loadCustomFont(ctx: Context): Typeface? = buildTypeface(File(ctx.filesDir, FONT_FILE))
 
-    private fun mono() = systemFont("DroidSansMono.ttf", "CutiveMono.ttf") ?: Typeface.MONOSPACE
+    // cybrcore data font: bundled JetBrains Mono (OFL), so "mono" looks the same on every phone
+    private var appContext: Context? = null
+    private fun mono(): Typeface =
+        appContext?.let { ctx -> try { ctx.resources.getFont(R.font.jetbrains_mono_regular) } catch (_: Exception) { null } }
+            ?: systemFont("DroidSansMono.ttf", "CutiveMono.ttf") ?: Typeface.MONOSPACE
 
     /**
      * The font the phone's own UI uses. Samsung's system apps use One UI Sans, but ordinary apps asking

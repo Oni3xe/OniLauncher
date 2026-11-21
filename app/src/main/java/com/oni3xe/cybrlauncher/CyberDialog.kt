@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.InputType
 import android.text.TextWatcher
@@ -25,9 +24,16 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.oni3xe.cybrlauncher.cybrcore.HudActionRow
+import com.oni3xe.cybrlauncher.cybrcore.HudButton
+import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.cybrcore.HudPressDrawable
+import com.oni3xe.cybrlauncher.cybrcore.Tokens
 
 /**
- * Every dialog in the app. All share one frame, font, divider and press-feedback style.
+ * Every dialog in the app. All share the cybrcore dialog chrome: black fill, 1dp red frame with
+ * the top-start chamfer, `// TITLE` header, body in `text`, red.deep dividers, one end-aligned
+ * row of [HudButton]s, and the shared press state on every row.
  */
 object CyberDialog {
 
@@ -82,7 +88,8 @@ object CyberDialog {
         if (negativeText != null) buttons += negativeText to { dialog.dismiss(); onNegative?.invoke(); Unit }
         if (neutralText != null) buttons += neutralText to { dialog.dismiss(); onNeutral?.invoke(); Unit }
         buttons += positiveText to { dialog.dismiss(); onPositive() }
-        root.addView(buttonRow(ctx, buttons))
+        // Destructive confirms read [ ! LABEL ]
+        root.addView(buttonRow(ctx, buttons, destructive = setOf(positiveText).filter { it in DESTRUCTIVE }.toSet()))
         show(dialog, root, 300)
     }
 
@@ -122,8 +129,9 @@ object CyberDialog {
                 if (isOn == null) return
                 val on = isOn()
                 (view.getChildAt(view.childCount - 1) as TextView).apply {
-                    text = if (on) "[on]" else "[off]"
-                    setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
+                    // cybrcore toggle: [x] in cyan when on, [ ] in red.dim when off
+                    text = if (on) "[x]" else "[ ]"
+                    setTextColor(if (on) Tokens.Role.SELECTED else Tokens.Color.RED_DIM)
                 }
                 view.contentDescription = "${r.label}, ${if (on) "on" else "off"}"
             }
@@ -151,8 +159,10 @@ object CyberDialog {
         if (segmented != null) { root.addView(segmentedRow(ctx, segmented)); root.addView(divider(ctx)) }
         root.addView(list(ctx, items.mapIndexed { i, label ->
             val checked = i == checkedIndex
+            // Selected: cyan on cyan.deep (solid red only ever means pressed)
             row(ctx, if (checked) R.drawable.ic_radio_on else R.drawable.ic_radio_off,
-                if (checked) pal(ctx).foreground else pal(ctx).muted, label, if (checked) pal(ctx).foreground else pal(ctx).option) { dialog.dismiss(); onSelect(i) }
+                if (checked) Tokens.Role.SELECTED else pal(ctx).muted, label, if (checked) Tokens.Role.SELECTED else pal(ctx).option) { dialog.dismiss(); onSelect(i) }
+                .also { (it.background as? HudPressDrawable)?.selected = checked }
         }))
         show(dialog, root, 290)
     }
@@ -247,9 +257,9 @@ object CyberDialog {
         val seekBar = SeekBar(ctx).apply {
             max = steps.size - 1; progress = currentIdx
             setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-            progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
-            progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
-            thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            progressTintList = ColorStateList.valueOf(Tokens.Color.CYAN)
+            progressBackgroundTintList = ColorStateList.valueOf(Tokens.Color.RED_DEEP)
+            thumbTintList = ColorStateList.valueOf(Tokens.Color.CYAN_BRIGHT)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) = showValue(steps[progress])
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -292,9 +302,9 @@ object CyberDialog {
         val seekBar = SeekBar(ctx).apply {
             max = 100; progress = start
             setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-            progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
-            progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
-            thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            progressTintList = ColorStateList.valueOf(Tokens.Color.CYAN)
+            progressBackgroundTintList = ColorStateList.valueOf(Tokens.Color.RED_DEEP)
+            thumbTintList = ColorStateList.valueOf(Tokens.Color.CYAN_BRIGHT)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                     showValue(progress)
@@ -352,9 +362,9 @@ object CyberDialog {
         val seekBar = SeekBar(ctx).apply {
             this.max = hi - lo; progress = start - lo
             setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-            progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
-            progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
-            thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
+            progressTintList = ColorStateList.valueOf(Tokens.Color.CYAN)
+            progressBackgroundTintList = ColorStateList.valueOf(Tokens.Color.RED_DEEP)
+            thumbTintList = ColorStateList.valueOf(Tokens.Color.CYAN_BRIGHT)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                     val v = lo + progress
@@ -513,10 +523,11 @@ object CyberDialog {
             val ok = parsed != null
             swatch.background = GradientDrawable().apply {
                 setColor(parsed ?: pal(ctx).searchBg)
-                setStroke(stroke, if (ok) pal(ctx).dialogBorder else pal(ctx).important)
+                setStroke(stroke, if (ok) pal(ctx).dialogBorder else Tokens.Role.ERROR)
             }
-            status.text = if (ok) Palette.formatHex(parsed!!) else "enter #rrggbb or #aarrggbb"
-            status.setTextColor(if (ok) pal(ctx).muted else pal(ctx).important)
+            // Errors are magenta and always read "!! "
+            status.text = if (ok) Palette.formatHex(parsed!!) else "!! enter #rrggbb or #aarrggbb"
+            status.setTextColor(if (ok) pal(ctx).muted else Tokens.Role.ERROR)
         }
         paint()
         input.addTextChangedListener(object : TextWatcher {
@@ -581,14 +592,16 @@ object CyberDialog {
 
     private fun frame(ctx: Context) = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), pal(ctx).dialogBorder) }
-        // Keeps ripples inside the 1dp border
-        setPadding(dp(ctx, 1), dp(ctx, 1), dp(ctx, 1), dp(ctx, 1))
+        // Black fill, 1dp red frame, 6dp top-start chamfer; 1dp padding keeps row presses inside the frame
+        ChamferedFrame.attach(this, chamferDp = Tokens.Shape.CHAMFER_DP, glowDp = 0f, border = pal(ctx).dialogBorder,
+            fill = Tokens.Color.BG, contentPadDp = Tokens.Shape.BORDER_DP)
     }
 
     private fun title(ctx: Context, t: String, subtitle: String? = null): View {
         val titleView = TextView(ctx).apply {
-            text = t; setTextColor(pal(ctx).foreground); font(ctx, 14f)
+            // cybrcore header: "// TITLE" in red caps
+            text = "// " + t.uppercase(); setTextColor(pal(ctx).foreground); font(ctx, 14f)
+            letterSpacing = Tokens.Type.HEADER_TRACKING_SP / Tokens.Type.HEADER_SP
             setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, if (subtitle == null) 12 else 2))
         }
         if (subtitle == null) return titleView
@@ -612,13 +625,11 @@ object CyberDialog {
                 .apply { marginEnd = dp(ctx, 16) }
             isClickable = true; isFocusable = true
         }
-        // Label is always bold (it previews what it does); on = white with a white outline, off = dim
+        // Label is always bold (it previews what it does); on = selected (cyan on cyan.deep), off = red on red.dim
         fun paint() {
             val on = toggle.isOn()
             chip.typeface = Typeface.create(tf(ctx), Typeface.BOLD)
-            chip.setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
-            chip.background = RippleDrawable(ColorStateList.valueOf(pal(ctx).press),
-                GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), if (on) pal(ctx).foreground else pal(ctx).border) }, null)
+            hudChip(chip, on)
             chip.contentDescription = "${toggle.label} ${if (on) "on" else "off"}"
         }
         paint()
@@ -631,7 +642,7 @@ object CyberDialog {
         addView(chip)
     }
 
-    /** Chips in the same style as the title toggle: the chosen one white with a white outline. */
+    /** Chips in the same style as the title toggle: the chosen one in the selected state. */
     private fun segmentedRow(ctx: Context, seg: Segmented) = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 12), dp(ctx, 12))
@@ -653,9 +664,7 @@ object CyberDialog {
             chips.forEachIndexed { i, chip ->
                 val on = i == selected
                 chip.typeface = tf(ctx)
-                chip.setTextColor(if (on) pal(ctx).foreground else pal(ctx).muted)
-                chip.background = RippleDrawable(ColorStateList.valueOf(pal(ctx).press),
-                    GradientDrawable().apply { setColor(pal(ctx).background); setStroke(dp(ctx, 1), if (on) pal(ctx).foreground else pal(ctx).border) }, null)
+                hudChip(chip, on)
                 chip.contentDescription = "${seg.label} ${seg.options[i]}${if (on) ", selected" else ""}"
             }
         }
@@ -691,9 +700,9 @@ object CyberDialog {
             addView(SeekBar(ctx).apply {
                 this.max = max - min; progress = cols - min
                 setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
-                progressTintList = ColorStateList.valueOf(pal(ctx).foreground)
-                progressBackgroundTintList = ColorStateList.valueOf(pal(ctx).muted)
-                thumbTintList = ColorStateList.valueOf(pal(ctx).foreground)
+                progressTintList = ColorStateList.valueOf(Tokens.Color.CYAN)
+                progressBackgroundTintList = ColorStateList.valueOf(Tokens.Color.RED_DEEP)
+                thumbTintList = ColorStateList.valueOf(Tokens.Color.CYAN_BRIGHT)
                 contentDescription = "columns"
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
@@ -712,9 +721,10 @@ object CyberDialog {
             for ((r, on) in listOf(listRow to (!grid && withIcons), namesRow to (!grid && !withIcons), gridRow to grid)) {
                 (r.getChildAt(0) as android.widget.ImageView).apply {
                     setImageResource(if (on) R.drawable.ic_radio_on else R.drawable.ic_radio_off)
-                    imageTintList = ColorStateList.valueOf(if (on) pal(ctx).foreground else pal(ctx).muted)
+                    imageTintList = ColorStateList.valueOf(if (on) Tokens.Role.SELECTED else pal(ctx).muted)
                 }
-                (r.getChildAt(1) as TextView).setTextColor(if (on) pal(ctx).foreground else pal(ctx).option)
+                (r.getChildAt(1) as TextView).setTextColor(if (on) Tokens.Role.SELECTED else pal(ctx).option)
+                (r.background as? HudPressDrawable)?.selected = on
             }
             sizeSection.visibility = if (grid) View.VISIBLE else View.GONE
             showSize()
@@ -738,43 +748,54 @@ object CyberDialog {
 
     private fun divider(ctx: Context) = View(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 1))
-        setBackgroundColor(pal(ctx).border)
+        setBackgroundColor(Tokens.Role.DIVIDER)
     }
 
-    private fun buttonRow(ctx: Context, buttons: List<Pair<String, () -> Unit>>) = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
+    /** Labels whose confirm is destructive, so the button reads [ ! LABEL ]. */
+    private val DESTRUCTIVE = setOf("remove", "reset", "uninstall", "delete")
+
+    /**
+     * One row of [HudButton]s, end-aligned at the bottom of the dialog. A label ending in ↗ opens a
+     * website: the arrow is drawn as an icon, since fonts draw it tiny.
+     */
+    private fun buttonRow(ctx: Context, buttons: List<Pair<String, () -> Unit>>, destructive: Set<String> = emptySet()) = HudActionRow(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        buttons.forEachIndexed { i, (label, action) ->
-            if (i > 0) addView(View(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(ctx, 1), ViewGroup.LayoutParams.MATCH_PARENT)
-                setBackgroundColor(pal(ctx).border)
-            })
-            // Three buttons share the width, so they get less side padding to keep labels on one line
-            val side = dp(ctx, if (buttons.size > 2) 6 else 16)
-            // A label ending in ↗ opens a website: the arrow is drawn as an icon, since fonts draw it tiny
+        val g = dp(ctx, Tokens.Space.GUTTER)
+        setPadding(g, dp(ctx, Tokens.Space.S4), g, dp(ctx, Tokens.Space.S8))
+        clipChildren = false
+        buttons.forEach { (label, action) ->
             val external = label.endsWith("↗")
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-                setPadding(side, dp(ctx, 14), side, dp(ctx, 14))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                addView(TextView(ctx).apply {
-                    text = label.removeSuffix("↗").trimEnd(); setTextColor(pal(ctx).option); font(ctx, 12f); gravity = Gravity.CENTER
-                })
-                if (external) addView(android.widget.ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_external)
-                    imageTintList = ColorStateList.valueOf(pal(ctx).option)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    layoutParams = LinearLayout.LayoutParams(dp(ctx, 14), dp(ctx, 14)).apply { marginStart = dp(ctx, 6) }
-                })
-                if (external) contentDescription = label.removeSuffix("↗").trimEnd() + ", opens a website"
-                pressable(this, action)
+            val plain = label.removeSuffix("↗").trimEnd()
+            addButton(HudButton(ctx).apply {
+                setLabel(plain, destructive = label in destructive)
+                if (external) {
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_external, 0)
+                    compoundDrawablePadding = dp(ctx, 6)
+                    contentDescription = "$plain, opens a website"
+                }
+                setOnClickListener { action() }
             })
         }
     }
 
+    /** Full-row press: red fill, black label, 140ms latch, phosphor step-off, KEYBOARD_TAP haptic. */
     private fun pressable(v: View, onClick: () -> Unit) {
-        v.isClickable = true; v.isFocusable = true
-        v.background = RippleDrawable(ColorStateList.valueOf(pal(v.context).press), null, ColorDrawable(Color.WHITE))
+        v.isFocusable = true
+        HudPress.row(v)
         v.setOnClickListener { onClick() }
+    }
+
+    /** A small framed chip with the full state model: normal red on red.dim, selected cyan on cyan.deep. */
+    private fun hudChip(chip: TextView, on: Boolean) {
+        val d = (chip.background as? HudPressDrawable)
+            ?: HudPressDrawable(chip.resources.displayMetrics, HudPressDrawable.Style.BUTTON).also { chip.background = it }
+        d.selected = on
+        fun label() = chip.setTextColor(when (d.visual) {
+            HudPressDrawable.Visual.PRESSED -> Tokens.Role.ON_FILL
+            HudPressDrawable.Visual.DECAY -> Tokens.Color.RED
+            else -> if (on) Tokens.Role.SELECTED else Tokens.Role.COMMAND
+        })
+        d.onVisual = { label() }
+        label()
     }
 }

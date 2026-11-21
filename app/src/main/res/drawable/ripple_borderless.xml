@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No mask/content = borderless ripple, for small text buttons -->
+<!-- Press marker for small text and icon buttons. Palette swaps it for the cybrcore press
+     (HudPressDrawable: solid red, black label, 140ms latch, phosphor step-off, KEYBOARD_TAP haptic);
+     the colour here is only a non-white fallback. No mask/content = borderless. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#33FFFFFF" />
+    android:color="@color/cybr_red_deep" />

@@ -41,7 +41,7 @@ object IconStyle {
     const val SHAPE_ROUNDED = "rounded"
     const val SHAPE_SQUARE = "square"
 
-    const val DEFAULT_TINT = "#FF646D"
+    const val DEFAULT_TINT = com.oni3xe.cybrlauncher.cybrcore.Tokens.Hex.RED
     const val DEFAULT_FRAME = DEFAULT_TINT
     const val DEFAULT_FRAME_ON = true
 
@@ -79,7 +79,7 @@ object IconStyle {
     fun colorFilter(ctx: Context): ColorFilter? {
         return when (Prefs.iconColorMode(ctx)) {
             COLOR_ORIGINAL -> null
-            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: Color.WHITE)
+            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED)
             else -> GRAYSCALE
         }
     }
@@ -135,7 +135,7 @@ private class ShapedIconDrawable(
     val source: Drawable,
     private val shape: String,
     private val framed: Boolean = false,
-    private val frameColor: Int = Color.WHITE,
+    private val frameColor: Int = com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED,
     private val strokeWidth: Float = 0f,
 ) : Drawable() {
 

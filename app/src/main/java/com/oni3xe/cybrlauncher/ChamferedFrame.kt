@@ -10,15 +10,17 @@ import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
+import com.oni3xe.cybrlauncher.cybrcore.Tokens
 import kotlin.math.min
 
 /**
- * A 45-degree chamfered (not rounded) frame with a 1dp border and a faint outer glow,
- * in the style of a Hyprland window. Used for the now-playing panel and its toggle.
+ * A cybrcore panel frame: 1dp border with one 45-degree chamfer at the top-start corner
+ * (6dp by default), a scrim fill and an optional faint outer glow. Used for the now-playing
+ * panel and every dialog.
  */
 class ChamferedFrame : Drawable() {
 
-    var borderColor: Int = 0xFFFF646D.toInt()
+    var borderColor: Int = Tokens.Color.RED_DIM
         set(value) { field = value; invalidateSelf() }
     var fillColor: Int = FILL
         set(value) { field = value; invalidateSelf() }
@@ -51,7 +53,7 @@ class ChamferedFrame : Drawable() {
         r.inset(inset, inset)
         if (r.width() <= strokePx || r.height() <= strokePx) return
         val c = chamferPx.coerceAtMost(min(r.width(), r.height()) / 2f)
-        build(path, r, c)
+        build(path, r, c, layoutDirection == android.util.LayoutDirection.RTL)
 
         fillPaint.color = fillColor
         canvas.drawPath(path, fillPaint)
@@ -88,8 +90,8 @@ class ChamferedFrame : Drawable() {
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
     companion object {
-        // Very dark, slightly open so a wallpaper can show through
-        const val FILL = 0xD0000000.toInt()
+        // cybrcore scrim: 85% black, so a wallpaper can show through behind text
+        const val FILL = Tokens.Color.SCRIM
 
         fun attach(
             view: View,
@@ -115,16 +117,22 @@ class ChamferedFrame : Drawable() {
             return frame
         }
 
-        private fun build(path: Path, r: RectF, c: Float) {
+        /** One chamfer, at the top-start corner (top-left, or top-right in RTL). */
+        private fun build(path: Path, r: RectF, c: Float, rtl: Boolean) {
             path.reset()
-            path.moveTo(r.left + c, r.top)
-            path.lineTo(r.right - c, r.top)
-            path.lineTo(r.right, r.top + c)
-            path.lineTo(r.right, r.bottom - c)
-            path.lineTo(r.right - c, r.bottom)
-            path.lineTo(r.left + c, r.bottom)
-            path.lineTo(r.left, r.bottom - c)
-            path.lineTo(r.left, r.top + c)
+            if (!rtl) {
+                path.moveTo(r.left + c, r.top)
+                path.lineTo(r.right, r.top)
+                path.lineTo(r.right, r.bottom)
+                path.lineTo(r.left, r.bottom)
+                path.lineTo(r.left, r.top + c)
+            } else {
+                path.moveTo(r.left, r.top)
+                path.lineTo(r.right - c, r.top)
+                path.lineTo(r.right, r.top + c)
+                path.lineTo(r.right, r.bottom)
+                path.lineTo(r.left, r.bottom)
+            }
             path.close()
         }
     }

@@ -17,12 +17,14 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.RecyclerView
-import kotlin.math.roundToInt
+import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.cybrcore.Tokens
 
 /**
  * One runtime palette for the whole UI. User-facing colours (background, text, muted, accent,
- * border, options, clock, task, completed task) are stored in [Prefs]; everything else is derived
- * from them.
+ * border, options, clock, task, completed task) are stored in [Prefs] and default to the cybrcore
+ * 1.1 tokens ([Tokens]); body text, secondary text, readouts, fields, dividers and press states are
+ * fixed cybrcore tokens.
  */
 object Palette {
 
@@ -44,15 +46,16 @@ object Palette {
         else -> slot
     }
 
-    const val HEX_BACKGROUND = "#000000"
-    const val HEX_FOREGROUND = "#FF646D"
-    const val HEX_MUTED = "#66D1D9"
-    const val HEX_ACCENT = "#FF646D"
-    const val HEX_BORDER = "#FF646D"
-    const val HEX_OPTIONS = "#66D1D9"
-    const val HEX_CLOCK = "#FF646D"
-    const val HEX_TASK = "#FF646D"
-    const val HEX_TASK_DONE = "#66D1D9"
+    // cybrcore 1.1 defaults. The app list (foreground) stays red: every row is a command.
+    const val HEX_BACKGROUND = Tokens.Hex.BG
+    const val HEX_FOREGROUND = Tokens.Hex.RED
+    const val HEX_MUTED = Tokens.Hex.CYAN
+    const val HEX_ACCENT = Tokens.Hex.RED
+    const val HEX_BORDER = Tokens.Hex.RED_DIM
+    const val HEX_OPTIONS = Tokens.Hex.CYAN
+    const val HEX_CLOCK = Tokens.Hex.RED
+    const val HEX_TASK = Tokens.Hex.TEXT
+    const val HEX_TASK_DONE = Tokens.Hex.CYAN
 
     fun defaultHex(slot: String) = when (slot) {
         BACKGROUND -> HEX_BACKGROUND
@@ -104,8 +107,9 @@ object Palette {
         }
     }
 
-    // Colours baked into the XML layouts, used only to recognise which role a view had.
-    // These stay fixed even when the user-facing defaults change.
+    // Role sentinels baked into the XML layouts (res/values/colors.xml), used only to recognise which
+    // role a view had; they never render. Views that used white now carry an explicit role tag
+    // (<tag android:id="@id/tag_color_text" android:value="fg" />) and a token colour instead.
     private val XML_BG = 0xFF000000.toInt()
     private val XML_FG = 0xFFFFFFFF.toInt()
     private val XML_MUTED = 0xFF808080.toInt()
@@ -119,6 +123,13 @@ object Palette {
     private val XML_SEARCH = 0xFF0D0D0D.toInt()
     private val XML_OPTION = 0xFFDDDDDD.toInt()
     private const val IMPORTANT = 0xFFFF4444.toInt()
+
+    /** Role names for explicit <tag> roles in XML layouts. */
+    private val ROLE_NAMES = mapOf(
+        "bg" to 0, "fg" to 1, "muted" to 2, "accent" to 3, "border" to 4, "text" to 5, "soft" to 6,
+        "mid" to 7, "dim" to 8, "dialog_border" to 9, "search" to 10, "option" to 11, "important" to 12,
+        "clock" to 14,
+    )
 
     private var cached: Colors? = null
     private var cachedKey: String = ""
@@ -149,35 +160,31 @@ object Palette {
      */
     private fun derive(bg: Int, fg: Int, muted: Int, accent: Int, border: Int,
                        options: Int, clock: Int, task: Int, taskDone: Int): Colors {
-        fun ch(from: Int, to: Int, delta: Int, span: Int) = lerp(from, to, delta.toFloat() / span)
-        val fr = Color.red(fg); val fgC = Color.green(fg); val fb = Color.blue(fg)
         return Colors(
             background = bg,
             foreground = fg,
             muted = muted,
             accent = accent,
             border = border,
-            text = ch(fg, muted, 0x33, 0x7F),
-            textSoft = ch(fg, muted, 0x44, 0x7F),
-            mid = ch(muted, bg, 0x1A, 0x80),
-            dim = ch(muted, fg, 0x08, 0x7F),
-            dialogBorder = ch(border, fg, 0x22, 0xDD),
-            searchBg = ch(bg, fg, 0x0D, 0xFF),
-            press = Color.argb(0x33, fr, fgC, fb),
-            highlight = Color.argb(0x55, fr, fgC, fb),
-            ripple = Color.argb(0x22, fr, fgC, fb),
-            edge = ch(border, fg, 0x11, 0xDD),
-            important = IMPORTANT,
+            // cybrcore 1.1: fixed tokens instead of lerps of the user colours
+            text = Tokens.Color.TEXT,
+            textSoft = Tokens.Color.TEXT_MUTED,
+            mid = Tokens.Color.CYAN_DIM,
+            dim = Tokens.Color.CYAN,
+            dialogBorder = Tokens.Color.RED,
+            searchBg = Tokens.Color.SURFACE_1,
+            // Pressed: solid red (black label, latched); selected: cyan on cyan.deep; decay: red.deep
+            press = Tokens.Color.RED,
+            highlight = Tokens.Color.CYAN_DEEP,
+            ripple = Tokens.Color.RED_DEEP,
+            edge = Tokens.Color.RED_DEEP,
+            // Important todos are warnings: red with a "! " prefix, not a colour of their own
+            important = Tokens.Color.RED,
             option = options,
             clock = clock,
             task = task,
             taskDone = taskDone,
         )
-    }
-
-    private fun lerp(a: Int, b: Int, t: Float): Int {
-        fun ch(ca: (Int) -> Int) = (ca(a) + (ca(b) - ca(a)) * t).roundToInt().coerceIn(0, 255)
-        return Color.argb(ch(Color::alpha), ch(Color::red), ch(Color::green), ch(Color::blue))
     }
 
     // --- Hex ---
@@ -223,7 +230,8 @@ object Palette {
 
     /**
      * Recolours a view tree from XML defaults (or a role stored on the first pass).
-     * RecyclerView children and [AlphabetScrubber] are skipped - they paint themselves.
+     * RecyclerView children and [AlphabetScrubber] are skipped - they paint themselves (adapters
+     * paint rows, including the press state, in onBindViewHolder).
      */
     fun applyTo(root: View, c: Colors = of(root.context)) {
         if (root is RecyclerView || root is AlphabetScrubber) return
@@ -293,13 +301,15 @@ object Palette {
     private fun paint(v: View, c: Colors) {
         if (v.getTag(R.id.tag_color_skip) != null) return
         paintBackground(v, c)
+        resolveNamedRoles(v)
         if (v is TextView) {
             if (v.getTag(R.id.tag_color_text) == null) roleOf(v.currentTextColor)?.let { v.setTag(R.id.tag_color_text, it) }
             (v.getTag(R.id.tag_color_text) as? Int)?.let { v.setTextColor(colorOf(c, it, v.context)) }
             if (v is EditText) {
                 if (v.getTag(R.id.tag_color_hint) == null) roleOf(v.currentHintTextColor)?.let { v.setTag(R.id.tag_color_hint, it) }
                 (v.getTag(R.id.tag_color_hint) as? Int)?.let { v.setHintTextColor(colorOf(c, it, v.context)) }
-                if (Build.VERSION.SDK_INT >= 29) v.textCursorDrawable = ColorDrawable(c.foreground)
+                // cybrcore: cyan block cursor
+                if (Build.VERSION.SDK_INT >= 29) v.setTextCursorDrawable(R.drawable.cursor)
             }
         }
         if (v is ImageView) {
@@ -308,6 +318,14 @@ object Palette {
                 val role = (v.getTag(R.id.tag_color_tint) as? Int) ?: roleOf(tint)?.also { v.setTag(R.id.tag_color_tint, it) }
                 if (role != null) v.imageTintList = ColorStateList.valueOf(colorOf(c, role, v.context))
             }
+        }
+    }
+
+    /** Turns string role tags from XML (<tag android:id="@id/tag_color_text" android:value="fg" />) into role ids. */
+    private fun resolveNamedRoles(v: View) {
+        for (key in intArrayOf(R.id.tag_color_text, R.id.tag_color_hint, R.id.tag_color_bg, R.id.tag_color_tint)) {
+            val name = v.getTag(key) as? String ?: continue
+            ROLE_NAMES[name]?.let { v.setTag(key, it) }
         }
     }
 
@@ -330,21 +348,11 @@ object Palette {
                     }
                 }
             }
-            is RippleDrawable -> {
-                val press = if (d.constantState != null && v.background is RippleDrawable) {
-                    // ripple_item is 0x22, ripple_borderless is 0x33; keep the same strength
-                    val role = v.getTag(R.id.tag_color_bg) as? Int
-                    val usePress = role == 1 || (role == null && looksBorderless(d))
-                    if (v.getTag(R.id.tag_color_bg) == null) v.setTag(R.id.tag_color_bg, if (usePress) 1 else 0)
-                    if ((v.getTag(R.id.tag_color_bg) as Int) == 1) c.press else c.ripple
-                } else c.ripple
-                d.setColor(ColorStateList.valueOf(press))
-            }
+            // ripple_item / ripple_borderless: replaced by the cybrcore press (solid red, black label,
+            // 140ms latch, phosphor step-off, KEYBOARD_TAP haptic)
+            is RippleDrawable -> HudPress.row(v)
         }
     }
-
-    /** ripple_borderless has no content/mask layers; ripple_item has a transparent content. */
-    private fun looksBorderless(d: RippleDrawable) = d.numberOfLayers == 0
 
     private fun guessGradientFill(d: GradientDrawable): Int? {
         return try {

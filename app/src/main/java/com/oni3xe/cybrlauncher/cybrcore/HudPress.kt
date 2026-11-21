@@ -1,0 +1,188 @@
+package com.oni3xe.cybrlauncher.cybrcore
+
+import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.os.SystemClock
+import android.util.TypedValue
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+
+/**
+ * The cybrcore press state for Views, as one background drawable.
+ *
+ * Press-down snaps to a solid red fill with a `red.bright` frame (buttons) and fires a
+ * KEYBOARD_TAP haptic through [View.performHapticFeedback] (no VIBRATE permission). The pressed
+ * look is latched for at least [Tokens.Motion.PRESS_LATCH_MS] even for a quick tap, then steps
+ * off over [Tokens.Motion.PRESS_STEP_OFF_MS]: half on `red.deep` with a red label (phosphor
+ * decay), then back to normal. The latch is driven by the drawable's own clock, so quick taps in
+ * scrolling lists (where the framework only flashes the pressed state) still show it.
+ *
+ * Under reduce motion (system animator scale 0) the step-off is skipped; latch and haptic stay.
+ */
+class HudPressDrawable(
+    private val dm: android.util.DisplayMetrics,
+    /** Buttons draw a frame and glow inside a 48dp touch target; rows fill edge to edge with no frame. */
+    private val style: Style,
+) : Drawable() {
+
+    enum class Style { BUTTON, ROW }
+    enum class Visual { NORMAL, PRESSED, DECAY }
+
+    /** Called when the visible state changes, so the owner can swap its label colour. */
+    var onVisual: ((Visual) -> Unit)? = null
+
+    /** Selected state (cyan on cyan.deep). Pressed still wins. */
+    var selected: Boolean = false
+        set(value) { field = value; invalidateSelf() }
+
+    var enabledState: Boolean = true
+        set(value) { field = value; invalidateSelf() }
+
+    /** Fill when idle. Rows over the wallpaper stay transparent. */
+    var normalFill: Int = android.graphics.Color.TRANSPARENT
+        set(value) { field = value; invalidateSelf() }
+
+    var visual: Visual = Visual.NORMAL
+        private set
+
+    private var down = false
+    private var downAt = 0L
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.MITER }
+    private val rect = RectF()
+
+    private fun px(dp: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, dm)
+
+    private val toDecay = Runnable { setVisual(if (reduceMotion()) Visual.NORMAL else Visual.DECAY); if (visual == Visual.DECAY) scheduleSelf(toNormal, SystemClock.uptimeMillis() + Tokens.Motion.PRESS_STEP_OFF_MS / 2) }
+    private val toNormal = Runnable { setVisual(Visual.NORMAL) }
+
+    override fun isStateful() = true
+
+    override fun onStateChange(state: IntArray): Boolean {
+        val pressed = state.contains(android.R.attr.state_pressed) && enabledState
+        if (pressed == down) return false
+        down = pressed
+        if (pressed) {
+            unscheduleSelf(toDecay); unscheduleSelf(toNormal)
+            downAt = SystemClock.uptimeMillis()
+            (callback as? View)?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            setVisual(Visual.PRESSED)
+        } else {
+            val held = SystemClock.uptimeMillis() - downAt
+            val wait = (Tokens.Motion.PRESS_LATCH_MS - held).coerceAtLeast(0)
+            scheduleSelf(toDecay, SystemClock.uptimeMillis() + wait)
+        }
+        return true
+    }
+
+    private fun setVisual(v: Visual) {
+        if (visual == v) return
+        visual = v
+        onVisual?.invoke(v)
+        invalidateSelf()
+    }
+
+    private fun reduceMotion(): Boolean {
+        val view = callback as? View ?: return false
+        return try {
+            android.provider.Settings.Global.getFloat(view.context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        } catch (_: Exception) { false }
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b: Rect = bounds
+        if (b.isEmpty) return
+        val border = px(Tokens.Shape.BORDER_DP)
+        when (style) {
+            Style.ROW -> rect.set(b)
+            Style.BUTTON -> {
+                // 40dp visual inside the 48dp touch target, centred; the margin holds the glow
+                val inset = ((b.height() - px(Tokens.Layout.BUTTON_VISUAL_HEIGHT_DP.toFloat())) / 2f).coerceAtLeast(0f)
+                rect.set(b.left + border / 2, b.top + inset, b.right - border / 2, b.bottom - inset)
+            }
+        }
+        val fillColor: Int
+        val frameColor: Int?
+        when {
+            !enabledState -> { fillColor = android.graphics.Color.TRANSPARENT; frameColor = Tokens.Color.DISABLED }
+            visual == Visual.PRESSED -> { fillColor = Tokens.Color.RED; frameColor = Tokens.Color.RED_BRIGHT }
+            visual == Visual.DECAY -> { fillColor = Tokens.Color.RED_DEEP; frameColor = Tokens.Color.RED_DIM }
+            selected -> { fillColor = Tokens.Color.CYAN_DEEP; frameColor = Tokens.Color.CYAN }
+            else -> { fillColor = normalFill; frameColor = Tokens.Color.RED_DIM }
+        }
+        if (style == Style.BUTTON && visual == Visual.PRESSED && enabledState) {
+            // Layered glow behind the frame (drawBehind strokes, never shadow())
+            for (i in Tokens.Glow.STROKES_DP.indices) {
+                val w = px(Tokens.Glow.STROKES_DP[i])
+                stroke.pathEffect = null
+                stroke.strokeWidth = w
+                stroke.color = ColorUtils.setAlphaComponent(Tokens.Color.RED, (Tokens.Glow.ALPHA[i] * 255).toInt())
+                canvas.drawRect(rect.left - w / 2, rect.top - w / 2, rect.right + w / 2, rect.bottom + w / 2, stroke)
+            }
+        }
+        if (fillColor != android.graphics.Color.TRANSPARENT) {
+            fill.color = fillColor
+            canvas.drawRect(rect, fill)
+        }
+        if (style == Style.BUTTON && frameColor != null) {
+            stroke.strokeWidth = border
+            stroke.color = frameColor
+            stroke.pathEffect = if (!enabledState) DashPathEffect(floatArrayOf(px(Tokens.Shape.DISABLED_DASH_DP[0]), px(Tokens.Shape.DISABLED_DASH_DP[1])), 0f) else null
+            canvas.drawRect(rect, stroke)
+        }
+    }
+
+    override fun setAlpha(alpha: Int) { fill.alpha = alpha; stroke.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { fill.colorFilter = colorFilter; stroke.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+/** Attaches the cybrcore press state to existing views (list rows, menu rows, icon buttons). */
+object HudPress {
+
+    /**
+     * Full-row press: the whole row fills red and its labels and tinted icons turn black while
+     * pressed, then decay. Untinted images (app icons) are left alone. Returns the drawable.
+     */
+    fun row(view: View, normalFill: Int = android.graphics.Color.TRANSPARENT): HudPressDrawable {
+        val d = (view.background as? HudPressDrawable) ?: HudPressDrawable(view.resources.displayMetrics, HudPressDrawable.Style.ROW)
+        d.normalFill = normalFill
+        d.onVisual = { v -> recolor(view, v == HudPressDrawable.Visual.PRESSED) }
+        if (view.background !== d) view.background = d
+        view.isClickable = true
+        return d
+    }
+
+    private fun recolor(v: View, pressed: Boolean) {
+        if (v is TextView) {
+            if (pressed) {
+                if (v.getTag(KEY_TEXT) == null) v.setTag(KEY_TEXT, v.textColors)
+                v.setTextColor(Tokens.Role.ON_FILL)
+            } else (v.getTag(KEY_TEXT) as? ColorStateList)?.let { v.setTextColor(it); v.setTag(KEY_TEXT, null) }
+        }
+        if (v is ImageView && (v.imageTintList != null || v.getTag(KEY_TINT) != null)) {
+            if (pressed) {
+                if (v.getTag(KEY_TINT) == null) v.setTag(KEY_TINT, v.imageTintList)
+                v.imageTintList = ColorStateList.valueOf(Tokens.Role.ON_FILL)
+            } else (v.getTag(KEY_TINT) as? ColorStateList)?.let { v.imageTintList = it; v.setTag(KEY_TINT, null) }
+        }
+        if (v is ViewGroup) for (i in 0 until v.childCount) recolor(v.getChildAt(i), pressed)
+    }
+
+    // View tag keys must be resource ids; these are declared in res/values/ids.xml
+    private val KEY_TEXT = com.oni3xe.cybrlauncher.R.id.tag_press_text
+    private val KEY_TINT = com.oni3xe.cybrlauncher.R.id.tag_press_tint
+}

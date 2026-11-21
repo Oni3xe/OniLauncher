@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Press marker for rows. Palette (and the adapters, for RecyclerView rows) swap it for the cybrcore
+     press (HudPressDrawable: full-row red fill, black label, 140ms latch, phosphor step-off,
+     KEYBOARD_TAP haptic); the colour here is only a non-white fallback. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#22FFFFFF">
+    android:color="@color/cybr_red_deep">
     <item android:drawable="@android:color/transparent" />
 </ripple>

@@ -6,8 +6,11 @@
     android:paddingHorizontal="20dp" android:paddingVertical="18dp"
     android:clickable="true" android:focusable="true" android:background="@drawable/ripple_item">
     <TextView android:id="@+id/rowLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="@android:color/white" android:textSize="13sp" android:fontFamily="monospace" />
+        android:textColor="@color/cybr_red" android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular">
+        <!-- Explicit role, so Palette never has to guess from a white sentinel -->
+        <tag android:id="@id/tag_color_text" android:value="fg" />
+    </TextView>
     <TextView android:id="@+id/rowState" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
         android:gravity="end" android:paddingStart="16dp" android:singleLine="true" android:ellipsize="end"
-        android:textColor="@color/palette_option" android:textSize="12sp" android:fontFamily="monospace" />
+        android:textColor="@color/palette_option" android:textSize="12sp" android:fontFamily="@font/jetbrains_mono_regular" />
 </LinearLayout>

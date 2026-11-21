@@ -15,6 +15,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import com.oni3xe.cybrlauncher.cybrcore.HudPress
 
 class AppAdapter(
     private val onClick: (AppInfo, View) -> Unit,
@@ -89,14 +90,16 @@ class AppAdapter(
         holder.name.setTextSize(TypedValue.COMPLEX_UNIT_SP, (if (grid) 11f else 14f) * sizeMultiplier)
 
         val pal = Palette.of(holder.itemView.context)
-        holder.name.setTextColor(pal.textSoft)
+        // The app list stays red (the user's text colour): every row is a command
+        holder.name.setTextColor(pal.foreground)
         val name = app.label
         // Searched in the label itself: lowercasing can change its length ("İ"), which puts labelLower's
         // positions past the end of the label
         val idx = if (query.isEmpty()) -1 else name.indexOf(query, ignoreCase = true)
         holder.name.text = if (idx >= 0) {
             SpannableString(name).apply {
-                setSpan(ForegroundColorSpan(pal.foreground), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                // Matched part in the selected role (cyan by default), bold
+                setSpan(ForegroundColorSpan(pal.muted), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(StyleSpan(Typeface.BOLD), idx, idx + query.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         } else name
@@ -109,11 +112,15 @@ class AppAdapter(
                 badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f * sizeMultiplier)
                 badge.text = (position + 1).toString()
                 badge.setTextColor(pal.background)
-                badge.background = android.graphics.drawable.GradientDrawable().apply { setColor(pal.textSoft) }
+                badge.background = android.graphics.drawable.GradientDrawable().apply { setColor(pal.foreground) }
             } else {
                 badge.visibility = View.GONE
             }
         }
+
+        // Palette.applyTo skips RecyclerView, so the row press is painted here: full-row red fill,
+        // black label, 140ms latch and phosphor step-off (the XML ripple would stay white)
+        HudPress.row(holder.itemView)
 
         // Hidden apps still show in "all apps" (so they can be launched/unhidden) but dimmed
         holder.itemView.alpha = if (app.key in hidden) 0.35f else 1f

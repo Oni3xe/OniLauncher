@@ -19,6 +19,21 @@ This is a fork: the original's type-to-launch search, gestures, todo list, and t
 - [cybrcore](https://github.com/cybrcore) — Hyprland rice and aesthetic inspiration
 - Oni3xe — customization and the features below
 
+### Fonts
+
+Both fonts are bundled unmodified under the [SIL Open Font License 1.1](https://openfontlicense.org):
+
+- [Rajdhani](https://fonts.google.com/specimen/Rajdhani) by Indian Type Foundry — UI font. Licence: [`app/src/main/assets/fonts/rajdhani/OFL.txt`](app/src/main/assets/fonts/rajdhani/OFL.txt)
+- [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304 by JetBrains — data font (clock, search, readouts, the "mono" font option). Licence: [`app/src/main/assets/fonts/jetbrains-mono/OFL.txt`](app/src/main/assets/fonts/jetbrains-mono/OFL.txt)
+
+## UI standard
+
+cybr-launcher follows the cybrcore UI standard, version pinned in [`cybrcore.version`](cybrcore.version) (1.1.0): dark only, red commands, cyan selection and readouts, `#B8B3B6` body text, `red.dim` frames, square HUD controls with a latched press. Colours stay user-pickable in Settings; the standard sets the defaults, and the app list stays red.
+
+- [`cybrcore/tokens.json`](cybrcore/tokens.json) is the approved tokens file. `python3 tools/cybrcore/gen_tokens.py` regenerates `cybrcore/Tokens.kt` and `res/values/cybrcore_tokens.xml` from it; never edit those by hand.
+- CI runs `gen_tokens.py --check` (generated files match the pinned tokens) and `tools/cybrcore/check_standard.py` (no raw colour hex outside the tokens, no white text, bundled mono, no wrapping buttons, no shadow glows).
+- Shared components live in `app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/`: `HudButton`, `HudActionRow` and the `HudPress` press state (140 ms latch, phosphor step-off, `KEYBOARD_TAP` haptic, which needs no vibrate permission).
+
 ## Philosophy
 
 Make a ready-made cyberpunk-inspired launcher, inspired by cybrcore. Add customization options, and build extra features on top of MinimalSF, without giving up the original's speed or restraint.
@@ -28,7 +43,7 @@ Make a ready-made cyberpunk-inspired launcher, inspired by cybrcore. Add customi
 - Hex colour pickers for the palette, including an options colour
 - Icon shape, tint, and a coloured frame
 - Background image, with opacity, blur, and noise, plus a bundled default wallpaper
-- Bundled Rajdhani fonts and new colour / type defaults
+- Bundled Rajdhani and JetBrains Mono fonts, and the cybrcore 1.1 colour / type defaults
 - Pinned favourites: long-press to pin or unpin, up to five, with a label toggle
 - Sound bar visualizer: show/hide, colour, and height. Audio is analysed on the device only and is never recorded, stored, or sent
 - Hyprland-style media pop-up: a chamfered panel with transport controls, opened from a music button in the bottom nav

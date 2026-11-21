@@ -6,6 +6,11 @@ cybr-launcher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_La
 
 ## Unreleased
 
+- cybrcore UI standard 1.1: new defaults for task text (`#B8B3B6`) and border (`red.dim` `#B34A51`); the app list stays red. Body, secondary text, fields, dividers and press states use fixed tokens. Colours you picked yourself are kept
+- Every press uses the cybrcore press state: solid red with a black label, held at least 140 ms, then a short phosphor fade, with a keyboard-tap haptic (no new permission). App list rows now follow it too
+- Dialogs: black fill, red frame with one chamfered corner, `// TITLE` header, one row of `[ BUTTONS ]`; destructive confirms read `[ ! LABEL ]`, input errors read `!!` in magenta
+- No white anywhere: theme controls are red, the text cursor is a cyan block, selection is cyan
+- JetBrains Mono is bundled as the data font and the "mono" option; important todos read `! ` in red
 - Renamed the app from CyberLauncher to cybr-launcher: package ID `com.oni3xe.cybrlauncher`, repository [Oni3xe/cybr-launcher](https://github.com/Oni3xe/cybr-launcher). It installs as a separate app, so uninstall the old CyberLauncher first; its settings don't carry over
 - Version 2.0.0 (versionCode 9). The new application id cannot upgrade 1.3.2 in place, so this is a major version and the version code is one higher than 8
 - The app is named cybr-launcher (`com.oni3xe.cybrlauncher`). An existing install will not upgrade in place, because the application id changed

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@android:color/black" android:fitsSystemWindows="true">
+    android:background="@color/cybr_bg" android:fitsSystemWindows="true">
 
     <LinearLayout android:id="@+id/gesturesRoot"
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -11,11 +11,14 @@
             android:orientation="horizontal" android:gravity="center_vertical"
             android:paddingHorizontal="20dp" android:paddingVertical="16dp">
             <TextView android:id="@+id/backBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="← back" android:textColor="@color/grey_dim" android:textSize="13sp" android:fontFamily="monospace"
+                android:text="← back" android:textColor="@color/grey_dim" android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular"
                 android:clickable="true" android:focusable="true" android:background="@drawable/ripple_borderless"
                 android:paddingVertical="8dp" android:paddingEnd="16dp" />
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                android:text="gestures" android:textColor="@android:color/white" android:textSize="16sp" android:fontFamily="monospace" />
+                android:text="gestures" android:textColor="@color/cybr_red" android:textSize="16sp" android:fontFamily="@font/jetbrains_mono_regular">
+                <!-- Explicit role, so Palette never has to guess from a white sentinel -->
+                <tag android:id="@id/tag_color_text" android:value="fg" />
+            </TextView>
         </LinearLayout>
 
         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/grey_border" />
@@ -29,6 +32,6 @@
             android:paddingHorizontal="20dp" android:paddingTop="24dp" android:paddingBottom="30dp"
             android:lineSpacingMultiplier="1.4"
             android:text="gestures work on empty space on the home screen.\n\ntip: apps like Activity Launcher can send shortcuts here with “add to home screen” - they show up under saved shortcuts."
-            android:textColor="@color/grey_mid" android:textSize="11sp" android:fontFamily="monospace" />
+            android:textColor="@color/grey_mid" android:textSize="11sp" android:fontFamily="@font/jetbrains_mono_regular" />
     </LinearLayout>
 </ScrollView>
