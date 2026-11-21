@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- cybrcore 1.1 list row: 64dp minimum, title in text (Rajdhani 16sp), value on the right in cyan
-     JetBrains Mono 13sp; the whole row takes the press (SettingsActivity attaches HudPress).
-     GesturesActivity still uses the older item_setting_row. -->
+     JetBrains Mono 13sp; the whole row takes the press (Settings and Gestures attach HudPress). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:minHeight="64dp"

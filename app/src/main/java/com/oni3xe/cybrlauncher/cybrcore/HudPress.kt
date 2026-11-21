@@ -185,10 +185,8 @@ object HudPress {
 
     private fun recolor(v: View, pressed: Boolean) {
         if (v is TextView) {
-            if (pressed) {
-                if (v.getTag(KEY_TEXT) == null) v.setTag(KEY_TEXT, v.textColors)
-                v.setTextColor(Tokens.Role.ON_FILL)
-            } else (v.getTag(KEY_TEXT) as? ColorStateList)?.let { v.setTextColor(it); v.setTag(KEY_TEXT, null) }
+            if (pressed) memo(v).press(v.textColors, ColorStateList.valueOf(Tokens.Role.ON_FILL))
+            else (v.getTag(KEY_TEXT) as? PressMemo<*>)?.release()
         }
         if (v is ImageView && (v.imageTintList != null || v.getTag(KEY_TINT) != null)) {
             if (pressed) {
@@ -199,7 +197,50 @@ object HudPress {
         if (v is ViewGroup) for (i in 0 until v.childCount) recolor(v.getChildAt(i), pressed)
     }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun memo(v: TextView): PressMemo<ColorStateList> =
+        (v.getTag(KEY_TEXT) as? PressMemo<ColorStateList>) ?: PressMemo<ColorStateList> { v.setTextColor(it) }.also { v.setTag(KEY_TEXT, it) }
+
+    /**
+     * Sets [v]'s text colour as its resting colour. While its row is latched pressed (black on red),
+     * the colour is kept for the release instead of being overwritten by the pre-press one (#21).
+     */
+    fun setRestingTextColor(v: TextView, color: Int) {
+        val m = v.getTag(KEY_TEXT) as? PressMemo<*>
+        if (m == null) v.setTextColor(color) else memo(v).setResting(ColorStateList.valueOf(color))
+    }
+
+    /** [v]'s resting text colour: the colour it returns to after a press, not the black pressed label. */
+    fun restingTextColor(v: TextView): Int =
+        (v.getTag(KEY_TEXT) as? PressMemo<*>)?.let { memo(v).resting(v.textColors).defaultColor } ?: v.currentTextColor
+
     // View tag keys must be resource ids; these are declared in res/values/ids.xml
     private val KEY_TEXT = com.oni3xe.cybrlauncher.R.id.tag_press_text
     private val KEY_TINT = com.oni3xe.cybrlauncher.R.id.tag_press_tint
+}
+
+/**
+ * Remembers a view property across a press: [press] saves the current value and shows the pressed
+ * one, [release] puts the saved value back, and [setResting] while pressed replaces what [release]
+ * restores (so a value changed by the click that the press triggered survives the latch).
+ */
+class PressMemo<T>(private val apply: (T) -> Unit) {
+    private var saved: T? = null
+    private var held = false
+
+    fun press(current: T, pressedValue: T) {
+        if (!held) { saved = current; held = true }
+        apply(pressedValue)
+    }
+
+    fun release() {
+        if (!held) return
+        held = false
+        saved?.let(apply)
+        saved = null
+    }
+
+    fun setResting(value: T) { if (held) saved = value else apply(value) }
+
+    fun resting(current: T): T = if (held) saved ?: current else current
 }

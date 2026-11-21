@@ -59,6 +59,7 @@ RULES = [
 TOKENS_ONLY = [
     "app/src/main/res/layout/activity_settings.xml",
     "app/src/main/res/layout/item_hud_row.xml",
+    "app/src/main/res/layout/activity_gestures.xml",
 ]
 SENTINEL = re.compile(r"@color/(grey_\w+|search_bg|palette_option)\b")
 

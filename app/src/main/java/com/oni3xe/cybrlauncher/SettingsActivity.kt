@@ -17,16 +17,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.oni3xe.cybrlauncher.cybrcore.HudAction
 import com.oni3xe.cybrlauncher.cybrcore.HudActionBar
 import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.cybrcore.HudToast
 import com.oni3xe.cybrlauncher.cybrcore.Tokens
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private val delaySteps = longArrayOf(0, 100, 200, 300, 404, 500, 600)
     private val sizes = arrayOf("small", "default", "large")
@@ -45,9 +45,9 @@ class SettingsActivity : AppCompatActivity() {
             Prefs.setFontStyle(this, "custom")
             FontManager.clearCache()
             refresh()
-            Toast.makeText(this, "font imported", Toast.LENGTH_SHORT).show()
+            toast("font imported")
         } else {
-            Toast.makeText(this, "not a valid font file (.ttf / .otf)", Toast.LENGTH_SHORT).show()
+            toast("not a valid font file (.ttf / .otf)", error = true)
         }
     }
 
@@ -56,9 +56,9 @@ class SettingsActivity : AppCompatActivity() {
         Wallpaper.import(this, uri) { ok ->
             if (ok) {
                 refresh()
-                Toast.makeText(this, "background image set", Toast.LENGTH_SHORT).show()
+                toast("background image set")
             } else {
-                Toast.makeText(this, "couldn't load that image", Toast.LENGTH_SHORT).show()
+                toast("couldn't load that image", error = true)
             }
         }
     }
@@ -76,15 +76,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         rows = findViewById(R.id.settingsRows)
-        val dp = resources.displayMetrics.density
-        screenFrame.chamferPx = Tokens.Shape.CHAMFER_DP * dp
-        screenFrame.strokePx = Tokens.Shape.BORDER_DP * dp
-        screenFrame.borderColor = Tokens.Role.BORDER
-        findViewById<View>(R.id.settingsScreen).apply {
-            background = screenFrame
-            val b = (Tokens.Shape.BORDER_DP * dp).toInt().coerceAtLeast(1)
-            setPadding(b, b, b, b)
-        }
+        HudScreen.frame(findViewById(R.id.settingsScreen), screenFrame)
 
         // Settings can be opened before the launcher loaded apps (e.g. process restart)
         AppRepository.init(this)
@@ -110,26 +102,18 @@ class SettingsActivity : AppCompatActivity() {
         updaters.forEach { it() }
         // cybrcore 1.1: Settings chrome is tokens only (never the user palette, so never white);
         // the window keeps the background image / colour, and the screen fills surface.1 without one.
-        Palette.applyWindow(this)
-        screenFrame.fillColor = if (Wallpaper.isVisible(this)) android.graphics.Color.TRANSPARENT else Tokens.Color.SURFACE_1
+        HudScreen.refresh(this, screenFrame)
     }
 
     /** One action bar row: [ BACK ] [ ... ]. The menu jumps to the other pages and the source links. */
     private fun setUpBar(page: String?) {
-        fun open(p: String) = HudAction(p) {
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
-        }
-        val menu = listOf(PAGE_SEARCH, PAGE_HOME, PAGE_APPEARANCE).filter { it != page }.map { open(it) } +
-            HudAction("gestures") { startActivity(Intent(this, GesturesActivity::class.java)) } +
-            HudAction("minimalsf source") { openUrl(REPO_URL) } +
-            HudAction("cybr-launcher source") { openUrl(FORK_URL) }
-        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }), menu)
+        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }), menuFor(this, page))
     }
 
-    private fun openUrl(url: String) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
-    }
+    private fun openUrl(url: String) = openUrl(this, url)
+
+    private fun toast(message: String, error: Boolean = false) =
+        HudToast.show(this, message, error, findViewById(R.id.settingsBar))
 
     /** Starts a new chamfered panel, with a section label above it when [title] is given. */
     private fun section(title: String?): LinearLayout {
@@ -152,11 +136,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /** cybrcore panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
-    private fun framePanel(v: View) {
-        ChamferedFrame.attach(v, Tokens.Shape.CHAMFER_DP, 0f, Tokens.Role.BORDER, fill = Tokens.Color.SCRIM, contentPadDp = Tokens.Shape.BORDER_DP)
-        val b = (Tokens.Shape.BORDER_DP * resources.displayMetrics.density).toInt().coerceAtLeast(1)
-        v.setPadding(b, (Tokens.Shape.CHAMFER_DP * resources.displayMetrics.density).toInt(), b, b)
-    }
+    private fun framePanel(v: View) = HudScreen.panel(v)
 
     private fun addRow(v: View) {
         val p = panel ?: section(null)
@@ -167,7 +147,8 @@ class SettingsActivity : AppCompatActivity() {
     /** Value colours: toggles read [x] in cyan or [ ] in red.dim; links (→) are red; values cyan. */
     private fun paintState(stateView: TextView) {
         val t = stateView.text.toString()
-        stateView.setTextColor(when {
+        // Resting colour: a tap repaints this while its row is still latched pressed (#21)
+        HudPress.setRestingTextColor(stateView, when {
             t.startsWith(OFF) -> Tokens.Color.RED_DIM
             t == "→" -> Tokens.Role.COMMAND
             else -> Tokens.Role.READOUT
@@ -197,18 +178,13 @@ class SettingsActivity : AppCompatActivity() {
         val d = ContextCompat.getDrawable(this, res)?.mutate() ?: return
         val size = (stateView.textSize * 1.3f).toInt()
         d.setBounds(0, 0, size, size)
-        d.setTint(stateView.currentTextColor)
+        d.setTint(HudPress.restingTextColor(stateView))
         // No space after it: the icon's own padding already spaces it like the "[" before it
         val value = stateView.text.toString().removePrefix("[")
         stateView.text = SpannableStringBuilder("[").append(" ", CenteredIconSpan(d), 0).append(value)
     }
 
-    private fun divider() = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (resources.displayMetrics.density).toInt().coerceAtLeast(1)).apply {
-            val m = (Tokens.Space.GUTTER * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
-        }
-        setBackgroundColor(Tokens.Role.DIVIDER)
-    }
+    private fun divider() = HudScreen.divider(this)
 
     private fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit) =
         row(label, { if (get()) ON else OFF }) { set(!get()); refresh() }
@@ -505,14 +481,14 @@ class SettingsActivity : AppCompatActivity() {
             trailing = Array(fonts.size) { if (it < GoogleFonts.MONO.size) "mono" else "sans" }
         ) { which ->
             val name = fonts[which]
-            Toast.makeText(this, "downloading ${name.lowercase()}…", Toast.LENGTH_SHORT).show()
+            toast("downloading ${name.lowercase()}…")
             GoogleFonts.download(this, name) { ok ->
                 if (isDestroyed) return@download
                 if (ok) {
                     Prefs.setFontStyle(this, "custom"); FontManager.clearCache(); refresh()
-                    Toast.makeText(this, "${name.lowercase()} applied", Toast.LENGTH_SHORT).show()
+                    toast("${name.lowercase()} applied")
                 } else {
-                    Toast.makeText(this, "couldn't download - needs google play services and internet", Toast.LENGTH_LONG).show()
+                    toast("couldn't download - needs google play services and internet", error = true)
                 }
             }
         }
@@ -733,5 +709,24 @@ class SettingsActivity : AppCompatActivity() {
         private const val PAGE_SEARCH = "search & keyboard"
         private const val PAGE_HOME = "home screen"
         private const val PAGE_APPEARANCE = "appearance"
+        internal const val PAGE_GESTURES = "gestures"
+
+        /** The `[ ... ]` menu of every settings screen: the other pages, gestures and the source links. */
+        internal fun menuFor(activity: android.app.Activity, page: String?): List<HudAction> {
+            fun open(p: String) = HudAction(p) {
+                activity.startActivity(Intent(activity, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
+            }
+            return listOf(PAGE_SEARCH, PAGE_HOME, PAGE_APPEARANCE).filter { it != page }.map { open(it) } +
+                listOfNotNull(HudAction(PAGE_GESTURES) {
+                    activity.startActivity(Intent(activity, GesturesActivity::class.java))
+                }.takeIf { page != PAGE_GESTURES }) +
+                HudAction("minimalsf source") { openUrl(activity, REPO_URL) } +
+                HudAction("cybr-launcher source") { openUrl(activity, FORK_URL) }
+        }
+
+        internal fun openUrl(activity: android.app.Activity, url: String) {
+            try { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            catch (_: Exception) { HudToast.show(activity, "no browser found", error = true, above = activity.findViewById(R.id.settingsBar) ?: activity.findViewById(R.id.gesturesBar)) }
+        }
     }
 }

@@ -11,13 +11,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
+import com.oni3xe.cybrlauncher.cybrcore.HudAction
+import com.oni3xe.cybrlauncher.cybrcore.HudActionBar
+import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.cybrcore.HudToast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
-class GesturesActivity : AppCompatActivity() {
+class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
 
-    private lateinit var root: View
+    private val screenFrame = ChamferedFrame()
     private val stateViews = mutableMapOf<Prefs.Gesture, TextView>()
     private var pendingGesture: Prefs.Gesture? = null
 
@@ -31,7 +34,7 @@ class GesturesActivity : AppCompatActivity() {
                 if (c.moveToFirst()) c.getString(0) to (c.getString(1) ?: c.getString(0)) else null
             }
         } catch (_: Exception) { null }
-        if (picked == null) { Toast.makeText(this, "couldn't read that contact", Toast.LENGTH_SHORT).show(); return@registerForActivityResult }
+        if (picked == null) { toast("couldn't read that contact"); return@registerForActivityResult }
         save(g, GestureActions.call(picked.first, picked.second.lowercase()))
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             CyberDialog.confirm(this, title = "call directly?",
@@ -47,22 +50,22 @@ class GesturesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
         setContentView(R.layout.activity_gestures)
-        root = findViewById(R.id.gesturesRoot)
-        findViewById<TextView>(R.id.backBtn).setOnClickListener { finish() }
+        HudScreen.frame(findViewById(R.id.gesturesScreen), screenFrame)
+        findViewById<HudActionBar>(R.id.gesturesBar).setActions(
+            listOf(HudAction("back") { finish() }), SettingsActivity.menuFor(this, SettingsActivity.PAGE_GESTURES))
         AppRepository.init(this)
 
         val rows = findViewById<LinearLayout>(R.id.gestureRows)
+        HudScreen.panel(rows)
         Prefs.Gesture.values().forEachIndexed { i, g ->
-            if (i > 0) rows.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (resources.displayMetrics.density).toInt().coerceAtLeast(1)).apply {
-                    val m = (20 * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
-                }
-                setBackgroundColor(Palette.of(this@GesturesActivity).border)
-            })
-            val row = LayoutInflater.from(this).inflate(R.layout.item_setting_row, rows, false)
+            if (i > 0) rows.addView(HudScreen.divider(this))
+            val row = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false)
             row.findViewById<TextView>(R.id.rowLabel).text = g.title
-            stateViews[g] = row.findViewById(R.id.rowState)
+            stateViews[g] = row.findViewById<TextView>(R.id.rowState).apply {
+                maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
+            }
             row.setOnClickListener { pickAction(g) }
+            HudPress.row(row)
             rows.addView(row)
         }
     }
@@ -80,8 +83,8 @@ class GesturesActivity : AppCompatActivity() {
                 else -> "[${GestureActions.label(this, code).lowercase()}]"
             }
         }
-        Palette.applyToActivity(this)
-        FontManager.applyTo(root, FontManager.getTypeface(this), FontManager.sizeMultiplier(this))
+        // cybrcore 1.1: tokens only (never the user palette or font), like Settings
+        HudScreen.refresh(this, screenFrame)
     }
 
     private fun save(g: Prefs.Gesture, code: String) {
@@ -119,7 +122,7 @@ class GesturesActivity : AppCompatActivity() {
 
     private fun pickContact() {
         try { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
-        catch (_: Exception) { Toast.makeText(this, "no contacts app found", Toast.LENGTH_SHORT).show() }
+        catch (_: Exception) { toast("no contacts app found") }
     }
 
     private fun pickAppShortcut(g: Prefs.Gesture) {
@@ -133,7 +136,7 @@ class GesturesActivity : AppCompatActivity() {
         // Shortcut gestures are saved without a profile, so only personal apps are offered
         pickApp(AppRepository.mainApps()) { app ->
             val shortcuts = AppShortcuts.forPackage(this, app.packageName)
-            if (shortcuts.isEmpty()) { Toast.makeText(this, "${app.label} has no shortcuts", Toast.LENGTH_SHORT).show(); return@pickApp }
+            if (shortcuts.isEmpty()) { toast("${app.label} has no shortcuts"); return@pickApp }
             CyberDialog.options(this, title = app.label, subtitle = "app shortcuts",
                 items = shortcuts.map { AppShortcuts.label(it) }.toTypedArray(),
                 icons = IntArray(shortcuts.size) { R.drawable.ic_shortcut }) { i ->
@@ -168,7 +171,7 @@ class GesturesActivity : AppCompatActivity() {
                 positiveText = "remove", negativeText = "cancel",
                 onPositive = {
                     Prefs.removePinnedShortcut(this, pinned[i])
-                    Toast.makeText(this, "removed $name", Toast.LENGTH_SHORT).show()
+                    toast("removed $name")
                     refresh()
                 })
         }
@@ -181,7 +184,7 @@ class GesturesActivity : AppCompatActivity() {
             packageManager.getPackageInfo(app.packageName, PackageManager.GET_ACTIVITIES).activities
                 ?.filter { it.exported && it.enabled } ?: emptyList()
         } catch (_: Exception) { emptyList() }
-        if (activities.isEmpty()) { Toast.makeText(this, "${app.label} has no screens to open", Toast.LENGTH_SHORT).show(); return }
+        if (activities.isEmpty()) { toast("${app.label} has no screens to open"); return }
 
         val entries = activities.map { ai ->
             val short = ai.name.substringAfterLast('.')
@@ -202,4 +205,6 @@ class GesturesActivity : AppCompatActivity() {
             positiveText = "open settings", negativeText = "later",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) })
     }
+
+    private fun toast(message: String) = HudToast.show(this, message, above = findViewById(R.id.gesturesBar))
 }

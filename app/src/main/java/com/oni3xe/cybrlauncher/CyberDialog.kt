@@ -37,17 +37,33 @@ import com.oni3xe.cybrlauncher.cybrcore.Tokens
  */
 object CyberDialog {
 
-    private fun pal(ctx: Context) = Palette.of(ctx)
+    /** Dialogs from Settings / Gestures ([TokensOnlyScreen]) use token colours, never the user palette. */
+    private fun pal(ctx: Context) = if (tokensOnly(ctx)) HudScreen.DIALOG_COLORS else Palette.of(ctx)
+
+    private fun tokensOnly(ctx: Context): Boolean {
+        var c: Context? = ctx
+        repeat(4) {
+            if (c is TokensOnlyScreen) return true
+            c = (c as? android.content.ContextWrapper)?.baseContext ?: return false
+        }
+        return false
+    }
 
     private fun dp(ctx: Context, v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
 
-    private fun tf(ctx: Context): Typeface = FontManager.getTypeface(ctx)
+    /** The user's font, except in [TokensOnlyScreen] dialogs: bundled Rajdhani SemiBold (cybrcore UI font). */
+    private fun tf(ctx: Context): Typeface =
+        if (tokensOnly(ctx)) (try { ctx.resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) { null } ?: FontManager.getTypeface(ctx))
+        else FontManager.getTypeface(ctx)
+
+    private fun sizeMult(ctx: Context): Float = if (tokensOnly(ctx)) 1f else FontManager.sizeMultiplier(ctx)
 
     /** Sets the dialog font at [sp] scaled by the font size setting, and remembers [sp] for [refont]. */
     private fun TextView.font(ctx: Context, sp: Float) {
         setTag(R.id.tag_dialog_sp, sp)
-        textSize = sp * FontManager.sizeMultiplier(ctx)
+        // Rajdhani reads small at the old mono sizes: tokens-only dialogs step up to the type scale
+        textSize = if (tokensOnly(ctx)) tokenSp(sp) else sp * sizeMult(ctx)
         typeface = tf(ctx)
     }
 
@@ -131,7 +147,7 @@ object CyberDialog {
                 (view.getChildAt(view.childCount - 1) as TextView).apply {
                     // cybrcore toggle: [x] in cyan when on, [ ] in red.dim when off
                     text = if (on) "[x]" else "[ ]"
-                    setTextColor(if (on) Tokens.Role.SELECTED else Tokens.Color.RED_DIM)
+                    HudPress.setRestingTextColor(this, if (on) Tokens.Role.SELECTED else Tokens.Color.RED_DIM)
                 }
                 view.contentDescription = "${r.label}, ${if (on) "on" else "off"}"
             }
@@ -401,7 +417,7 @@ object CyberDialog {
         root.addView(divider(ctx))
 
         val adapter = AppAdapter(onClick = { app, _ -> dialog.dismiss(); onTap(app) })
-        adapter.setTypeface(tf(ctx), 0.93f * FontManager.sizeMultiplier(ctx))
+        adapter.setTypeface(tf(ctx), 0.93f * sizeMult(ctx))
         val list = RecyclerView(ctx).apply {
             layoutManager = LinearLayoutManager(ctx)
             this.adapter = adapter
@@ -723,7 +739,7 @@ object CyberDialog {
                     setImageResource(if (on) R.drawable.ic_radio_on else R.drawable.ic_radio_off)
                     imageTintList = ColorStateList.valueOf(if (on) Tokens.Role.SELECTED else pal(ctx).muted)
                 }
-                (r.getChildAt(1) as TextView).setTextColor(if (on) Tokens.Role.SELECTED else pal(ctx).option)
+                HudPress.setRestingTextColor(r.getChildAt(1) as TextView, if (on) Tokens.Role.SELECTED else pal(ctx).option)
                 (r.background as? HudPressDrawable)?.selected = on
             }
             sizeSection.visibility = if (grid) View.VISIBLE else View.GONE
@@ -797,5 +813,13 @@ object CyberDialog {
         })
         d.onVisual = { label() }
         label()
+    }
+
+    /** Old dialog sizes (mono, 9-14sp) mapped onto the cybrcore type scale for Rajdhani. */
+    private fun tokenSp(sp: Float): Float = when {
+        sp >= 14f -> Tokens.Type.HEADER_SP
+        sp >= 13f -> Tokens.Type.BODY_SP
+        sp >= 12f -> Tokens.Type.LABEL_SP
+        else -> Tokens.Type.CAPTION_SP
     }
 }
