@@ -16,6 +16,7 @@ import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
+import com.oni3xe.cybrlauncher.cybrcore.Tokens
 import kotlin.math.min
 
 /**
@@ -28,6 +29,11 @@ import kotlin.math.min
  * For adaptive icons we draw the background and foreground layers ourselves, with our mask.
  *
  * Colour follows the icon colour setting (original, tint, or grayscale). Shape is applied either way.
+ *
+ * cybrcore 1.1: every icon, whatever its shape, also gets the standard's one 45° chamfer at the
+ * top-start corner ([Tokens.Shape.CHAMFER_DP], 6dp), and the frame follows the cut. On circle and
+ * squircle shapes the curve already clears that corner, so the cut only shows on corner-reaching
+ * shapes (square, rounded, original masks and legacy square bitmaps).
  */
 object IconStyle {
 
@@ -63,13 +69,11 @@ object IconStyle {
         val src = unwrap(icon.drawable) ?: return
         val shape = Prefs.iconShape(ctx)
         val framed = Prefs.iconFrameEnabled(ctx)
-        val drawable = if (shape == SHAPE_ORIGINAL && !framed) {
-            src
-        } else {
-            val color = parseHex(Prefs.iconFrameHex(ctx)) ?: parseHex(DEFAULT_FRAME) ?: Color.parseColor(DEFAULT_FRAME)
-            val stroke = 2f * ctx.resources.displayMetrics.density
-            ShapedIconDrawable(src, shape, framed, color, stroke)
-        }
+        val density = ctx.resources.displayMetrics.density
+        // Always wrapped (even "original" without a frame) so every app gets the chamfer.
+        val color = parseHex(Prefs.iconFrameHex(ctx)) ?: parseHex(DEFAULT_FRAME) ?: Color.parseColor(DEFAULT_FRAME)
+        val stroke = 2f * density
+        val drawable = ShapedIconDrawable(src, shape, framed, color, stroke, Tokens.Shape.CHAMFER_DP * density)
         icon.setImageDrawable(drawable)
         icon.scaleType = ImageView.ScaleType.FIT_CENTER
         icon.clipToOutline = false
@@ -137,6 +141,7 @@ private class ShapedIconDrawable(
     private val framed: Boolean = false,
     private val frameColor: Int = com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED,
     private val strokeWidth: Float = 0f,
+    private val chamferPx: Float = 0f,
 ) : Drawable() {
 
     private val adaptive = peekAdaptive(source)
@@ -150,6 +155,9 @@ private class ShapedIconDrawable(
     private val path = Path()
     private val strokePath = Path()
     private val pathRect = RectF()
+    // Scratch for rebuilding the cached paths; only touched when the bounds change, never per frame.
+    private val shapeRect = RectF()
+    private val cut = Path()
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.BLACK
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
@@ -164,14 +172,15 @@ private class ShapedIconDrawable(
         val b = bounds
         if (b.isEmpty) return
         updatePath(b)
+        val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
         if (shape != IconStyle.SHAPE_ORIGINAL) {
-            val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
             drawArtwork(canvas, b)
-            canvas.drawPath(path, maskPaint)
-            canvas.restoreToCount(layer)
         } else {
+            // The system mask is left as drawn; the cached path (that mask, chamfered) cuts the corner.
             selfMasked?.let { it.setBounds(b); it.draw(canvas) }
         }
+        canvas.drawPath(path, maskPaint)
+        canvas.restoreToCount(layer)
         if (framed) {
             framePaint.color = frameColor
             framePaint.strokeWidth = strokeWidth
@@ -206,7 +215,7 @@ private class ShapedIconDrawable(
     }
 
     private fun addShape(bounds: RectF, out: Path, inset: Float) {
-        val r = RectF(bounds)
+        val r = shapeRect.apply { set(bounds) }
         if (inset > 0f) r.inset(inset, inset)
         when (shape) {
             IconStyle.SHAPE_CIRCLE -> out.addOval(r, Path.Direction.CW)
@@ -218,7 +227,13 @@ private class ShapedIconDrawable(
             IconStyle.SHAPE_ORIGINAL -> addOriginalPath(r, out)
             else -> squircle(r, out)
         }
+        // The chamfer is sized on the outer bounds; an inset rect gets the cut that keeps its edge
+        // parallel to the outer one, so the frame and the mask stay concentric along the cut too.
+        val c = IconChamfer.insetCut(chamferPx, inset)
+        if (c > 0f) out.op(IconChamfer.path(cut, r, c, rtl()), Path.Op.INTERSECT)
     }
+
+    private fun rtl() = layoutDirection == android.util.LayoutDirection.RTL
 
     private fun addOriginalPath(r: RectF, out: Path) {
         val src = selfMasked
@@ -251,6 +266,13 @@ private class ShapedIconDrawable(
     override fun onBoundsChange(bounds: Rect) {
         lastPathRect.setEmpty()
         path.reset()
+    }
+
+    override fun onLayoutDirectionChanged(layoutDirection: Int): Boolean {
+        // The chamfer is top-start: rebuild the cached paths for the other corner.
+        lastPathRect.setEmpty()
+        path.reset()
+        return true
     }
 
     override fun setAlpha(alpha: Int) {
@@ -287,5 +309,33 @@ private class ShapedIconDrawable(
 
         private fun copy(d: Drawable?): Drawable? =
             d?.constantState?.newDrawable()?.mutate() ?: d?.mutate()
+    }
+}
+
+/**
+ * The cybrcore 1.1 chamfer for app icons: [r] with one 45° cut of [c] px at the top-start corner
+ * (top-left, or top-right in RTL). [corners] is the geometry, kept pure so it is unit tested.
+ */
+internal object IconChamfer {
+    /** The polygon as x,y pairs, clockwise from the end of the cut on the top edge. */
+    fun corners(l: Float, t: Float, r: Float, b: Float, c: Float, rtl: Boolean): FloatArray {
+        val k = c.coerceIn(0f, min(r - l, b - t) / 2f)
+        return if (!rtl) floatArrayOf(l + k, t, r, t, r, b, l, b, l, t + k)
+        else floatArrayOf(l, t, r - k, t, r, t + k, r, b, l, b)
+    }
+
+    /** Cut for a rect inset by [inset] inside bounds cut by [c], with the cut line moved by [inset] too. */
+    fun insetCut(c: Float, inset: Float): Float = (c - (2f - SQRT2) * inset).coerceAtLeast(0f)
+
+    private const val SQRT2 = 1.4142135f
+
+    fun path(out: Path, r: RectF, c: Float, rtl: Boolean): Path {
+        val p = corners(r.left, r.top, r.right, r.bottom, c, rtl)
+        out.reset()
+        out.moveTo(p[0], p[1])
+        var i = 2
+        while (i < p.size) { out.lineTo(p[i], p[i + 1]); i += 2 }
+        out.close()
+        return out
     }
 }
