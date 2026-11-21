@@ -128,26 +128,43 @@ class HudPressDrawable(
                 val w = px(Tokens.Glow.STROKES_DP[i])
                 stroke.pathEffect = null
                 stroke.strokeWidth = w
-                stroke.color = ColorUtils.setAlphaComponent(Tokens.Color.RED, (Tokens.Glow.ALPHA[i] * 255).toInt())
+                stroke.color = withAlpha(ColorUtils.setAlphaComponent(Tokens.Color.RED, (Tokens.Glow.ALPHA[i] * 255).toInt()), drawAlpha)
                 canvas.drawRect(rect.left - w / 2, rect.top - w / 2, rect.right + w / 2, rect.bottom + w / 2, stroke)
             }
         }
         if (fillColor != android.graphics.Color.TRANSPARENT) {
-            fill.color = fillColor
+            fill.color = withAlpha(fillColor, drawAlpha)
             canvas.drawRect(rect, fill)
         }
         if (style == Style.BUTTON && frameColor != null) {
             stroke.strokeWidth = border
-            stroke.color = frameColor
+            stroke.color = withAlpha(frameColor, drawAlpha)
             stroke.pathEffect = if (!enabledState) DashPathEffect(floatArrayOf(px(Tokens.Shape.DISABLED_DASH_DP[0]), px(Tokens.Shape.DISABLED_DASH_DP[1])), 0f) else null
             canvas.drawRect(rect, stroke)
         }
     }
 
-    override fun setAlpha(alpha: Int) { fill.alpha = alpha; stroke.alpha = alpha }
+    // Setting a Paint's colour resets its alpha, so the framework alpha is kept here and multiplied
+    // into every colour in draw()
+    private var drawAlpha = 255
+
+    override fun setAlpha(alpha: Int) {
+        val a = alpha.coerceIn(0, 255)
+        if (a != drawAlpha) { drawAlpha = a; invalidateSelf() }
+    }
+
+    override fun getAlpha(): Int = drawAlpha
     override fun setColorFilter(colorFilter: ColorFilter?) { fill.colorFilter = colorFilter; stroke.colorFilter = colorFilter }
     @Deprecated("Deprecated in Java")
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    override fun getOpacity(): Int = if (drawAlpha == 0) PixelFormat.TRANSPARENT else PixelFormat.TRANSLUCENT
+
+    companion object {
+        /** [color] with its alpha multiplied by [alpha] (0-255). Pure int maths, so it is unit-tested. */
+        fun withAlpha(color: Int, alpha: Int): Int {
+            val a = (color ushr 24) * alpha.coerceIn(0, 255) / 255
+            return (a shl 24) or (color and 0xFFFFFF) // alpha mask, not a colour
+        }
+    }
 }
 
 /** Attaches the cybrcore press state to existing views (list rows, menu rows, icon buttons). */

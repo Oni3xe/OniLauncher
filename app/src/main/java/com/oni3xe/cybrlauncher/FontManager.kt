@@ -40,7 +40,6 @@ object FontManager {
     private var cachedStyle: String = ""
 
     fun getTypeface(ctx: Context): Typeface {
-        appContext = ctx.applicationContext
         val bold = Prefs.fontBold(ctx)
         val style = Prefs.fontStyle(ctx) + if (bold) "+bold" else ""
         cachedTypeface?.let { if (cachedStyle == style) return it }
@@ -52,9 +51,9 @@ object FontManager {
             else -> {
                 val base = when {
                     chosen == "clean" -> systemFont("RobotoStatic-Regular.ttf", "Roboto-Regular.ttf") ?: Typeface.SANS_SERIF
-                    chosen == "custom" -> loadCustomFont(ctx) ?: mono()
-                    isBundled(chosen) -> loadBundled(ctx, chosen) ?: mono()
-                    else -> mono()
+                    chosen == "custom" -> loadCustomFont(ctx) ?: mono(ctx)
+                    isBundled(chosen) -> loadBundled(ctx, chosen) ?: mono(ctx)
+                    else -> mono(ctx)
                 }
                 // Single-weight fonts (imported/downloaded/bundled) get a synthetic bold
                 if (bold) Typeface.create(base, Typeface.BOLD) else base
@@ -75,9 +74,8 @@ object FontManager {
     private fun loadCustomFont(ctx: Context): Typeface? = buildTypeface(File(ctx.filesDir, FONT_FILE))
 
     // cybrcore data font: bundled JetBrains Mono (OFL), so "mono" looks the same on every phone
-    private var appContext: Context? = null
-    private fun mono(): Typeface =
-        appContext?.let { ctx -> try { ctx.resources.getFont(R.font.jetbrains_mono_regular) } catch (_: Exception) { null } }
+    private fun mono(ctx: Context): Typeface =
+        try { ctx.resources.getFont(R.font.jetbrains_mono_regular) } catch (_: Exception) { null }
             ?: systemFont("DroidSansMono.ttf", "CutiveMono.ttf") ?: Typeface.MONOSPACE
 
     /**
