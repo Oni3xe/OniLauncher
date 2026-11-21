@@ -34,7 +34,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
                 if (c.moveToFirst()) c.getString(0) to (c.getString(1) ?: c.getString(0)) else null
             }
         } catch (_: Exception) { null }
-        if (picked == null) { toast("couldn't read that contact"); return@registerForActivityResult }
+        if (picked == null) { toast("couldn't read that contact", error = true); return@registerForActivityResult }
         save(g, GestureActions.call(picked.first, picked.second.lowercase()))
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             CyberDialog.confirm(this, title = "call directly?",
@@ -122,7 +122,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private fun pickContact() {
         try { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
-        catch (_: Exception) { toast("no contacts app found") }
+        catch (_: Exception) { toast("no contacts app found", error = true) }
     }
 
     private fun pickAppShortcut(g: Prefs.Gesture) {
@@ -206,5 +206,6 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) })
     }
 
-    private fun toast(message: String) = HudToast.show(this, message, above = findViewById(R.id.gesturesBar))
+    private fun toast(message: String, error: Boolean = false) =
+        HudToast.show(this, message, error, findViewById(R.id.gesturesBar))
 }
