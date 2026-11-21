@@ -11,6 +11,7 @@ cybr-launcher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_La
 - Dialogs: black fill, red frame with one chamfered corner, `// TITLE` header, one row of `[ BUTTONS ]`; destructive confirms read `[ ! LABEL ]`, input errors read `!!` in magenta
 - No white anywhere: theme controls are red, the text cursor is a cyan block, selection is cyan
 - App icons get the cybrcore 1.1 chamfer: one 45° 6dp cut at the top-start corner, on every app and every icon shape; the icon frame follows the cut
+- Settings follows cybrcore 1.1: `// SETTINGS` header with the page in cyan, rows grouped in chamfered panels with section labels, 64dp list rows (text titles, cyan values, `[x]` / `[ ]` toggles), and one bottom bar `[ BACK ] [ ... ]` whose menu jumps to the other pages, gestures and the source links. Settings uses token colours only, in Rajdhani and JetBrains Mono; the font row previews your chosen font. Every setting and its stored value is unchanged
 - JetBrains Mono is bundled as the data font and the "mono" option; important todos read `! ` in red
 - Renamed the app from CyberLauncher to cybr-launcher: package ID `com.oni3xe.cybrlauncher`, repository [Oni3xe/cybr-launcher](https://github.com/Oni3xe/cybr-launcher). It installs as a separate app, so uninstall the old CyberLauncher first; its settings don't carry over
 - Version 2.0.0 (versionCode 9). The new application id cannot upgrade 1.3.2 in place, so this is a major version and the version code is one higher than 8

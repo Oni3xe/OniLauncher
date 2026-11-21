@@ -8,7 +8,9 @@ Fails on:
   - fontFamily="monospace" (the data font is the bundled JetBrains Mono);
   - buttons that wrap or scroll sideways (HorizontalScrollView, flexbox/flow layouts);
   - shadow glows (setShadowLayer, shadowColor): glows are drawn strokes;
-  - ellipsize on the shared Hud components (labels are never truncated).
+  - ellipsize on the shared Hud components (labels are never truncated);
+  - palette sentinel colours (@color/grey_*, search_bg, palette_option) in the tokens-only Settings
+    layouts, which are never repainted, so a sentinel would render as-is (grey or near-white).
 The tokens copy is checked separately by tools/cybrcore/gen_tokens.py --check.
 
 The Compose-only rules of the standard (indication = null, shadow(), FlowRow, TextOverflow) have
@@ -53,6 +55,14 @@ RULES = [
 ]
 
 
+# Layouts that are not repainted by Palette.applyTo (Settings, cybrcore 1.1): token colours only.
+TOKENS_ONLY = [
+    "app/src/main/res/layout/activity_settings.xml",
+    "app/src/main/res/layout/item_hud_row.xml",
+]
+SENTINEL = re.compile(r"@color/(grey_\w+|search_bg|palette_option)\b")
+
+
 def excepted(rel: str, line: str) -> bool:
     return any(re.search(p, rel) and re.search(l, line) for p, l, _ in EXCEPTIONS)
 
@@ -81,6 +91,10 @@ def main() -> int:
         for n, line in enumerate(path.read_text().splitlines(), 1):
             if "ellipsize" in line and "= null" not in line:
                 problems.append(f"{path.relative_to(ROOT)}:{n}: Hud labels are never truncated")
+    for rel in TOKENS_ONLY:
+        for n, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), 1):
+            if SENTINEL.search(line):
+                problems.append(f"{rel}:{n}: tokens-only layout uses a palette sentinel; use @color/cybr_*: {line.strip()}")
     if problems:
         print("cybrcore standard check failed:")
         print("\n".join("  " + p for p in problems))

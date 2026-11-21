@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cybrcore 1.1 list row: 64dp minimum, title in text (Rajdhani 16sp), value on the right in cyan
+     JetBrains Mono 13sp; the whole row takes the press (SettingsActivity attaches HudPress).
+     GesturesActivity still uses the older item_setting_row. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="64dp"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/cybr_gutter" android:paddingVertical="8dp"
+    android:clickable="true" android:focusable="true">
+    <TextView android:id="@+id/rowLabel" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/cybr_text" android:textSize="16sp" android:fontFamily="@font/rajdhani_medium" />
+    <TextView android:id="@+id/rowState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="end" android:paddingStart="@dimen/cybr_gutter" android:singleLine="true" android:ellipsize="end"
+        android:textColor="@color/cybr_cyan" android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" />
+</LinearLayout>

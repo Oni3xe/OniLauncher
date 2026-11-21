@@ -1,70 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Used for the main settings menu and each of its pages; SettingsActivity adds the rows. -->
-<ScrollView
+<!--
+  cybrcore 1.1 settings screen, used for the main menu and each of its pages; SettingsActivity adds
+  the rows in chamfered panels. Header (// SETTINGS, page status in cyan, red.deep rule), the rows,
+  and one action bar at the bottom ([ BACK ] [ ... ]). Colours are tokens only: this screen is not
+  repainted from the user palette.
+-->
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cybr_bg"
-    android:fillViewport="true"
     android:fitsSystemWindows="true">
 
+<!-- Screen frame (1dp red.dim, 6dp top-start chamfer) is drawn by SettingsActivity -->
 <LinearLayout
-    android:id="@+id/settingsRoot"
+    android:id="@+id/settingsScreen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Header -->
+    <!-- Header: 48dp, // SETTINGS in red header type, page status in cyan caps -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="16dp">
-
-        <TextView
-            android:id="@+id/backBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="← back"
-            android:textColor="@color/grey_dim"
-            android:textSize="13sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="@drawable/ripple_borderless"
-            android:paddingVertical="8dp"
-            android:paddingEnd="16dp" />
+        android:paddingHorizontal="@dimen/cybr_gutter">
 
         <TextView
             android:id="@+id/settingsTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="// SETTINGS"
+            android:textColor="@color/cybr_red"
+            android:textSize="16sp"
+            android:letterSpacing="0.094"
+            android:fontFamily="@font/rajdhani_semibold" />
+
+        <TextView
+            android:id="@+id/settingsStatus"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="settings"
-            android:textColor="@color/cybr_red"
-            android:textSize="16sp"
-            android:fontFamily="@font/jetbrains_mono_regular">
-            <!-- Explicit role, so Palette never has to guess from a white sentinel -->
-            <tag android:id="@id/tag_color_text" android:value="fg" />
-        </TextView>
+            android:gravity="end"
+            android:paddingStart="@dimen/cybr_gutter"
+            android:maxLines="2"
+            android:textColor="@color/cybr_cyan"
+            android:textSize="14sp"
+            android:letterSpacing="0.071"
+            android:fontFamily="@font/rajdhani_semibold" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/grey_border" />
+    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_deep" />
 
+    <ScrollView
+        android:id="@+id/settingsScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/settingsRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/cybr_gutter"
+        android:paddingBottom="@dimen/cybr_gutter">
+
+    <!-- Section labels and chamfered row panels -->
     <LinearLayout
         android:id="@+id/settingsRows"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />
-
-    <!-- Takes the free space, so the credits sit at the bottom of the screen (and scroll if it's short) -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
 
     <!-- Credits, on the main menu only -->
     <LinearLayout
@@ -80,8 +89,8 @@
             android:gravity="center"
             android:paddingTop="24dp"
             android:text="Original app:"
-            android:textColor="@color/grey_mid"
-            android:textSize="11sp"
+            android:textColor="@color/cybr_text_muted"
+            android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
@@ -91,7 +100,7 @@
             android:gravity="center"
             android:paddingTop="6dp"
             android:text="MinimalSF"
-            android:textColor="@color/grey_dim"
+            android:textColor="@color/cybr_text"
             android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
@@ -102,7 +111,7 @@
             android:gravity="center"
             android:paddingTop="4dp"
             android:text="By THE.404GUY ;)"
-            android:textColor="@color/grey_dim"
+            android:textColor="@color/cybr_text"
             android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
@@ -110,14 +119,14 @@
         <!-- Opens the original repo in the browser (the app itself has no internet permission) -->
         <ImageView
             android:id="@+id/githubBtn"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="6dp"
-            android:padding="11dp"
+            android:padding="12dp"
             android:src="@drawable/ic_github"
-            app:tint="@color/grey_dim"
-            android:background="@drawable/ripple_borderless"
+            app:tint="@color/cybr_cyan"
+            android:background="@drawable/ripple_item"
             android:contentDescription="source code on github"
             android:clickable="true"
             android:focusable="true" />
@@ -128,8 +137,8 @@
             android:gravity="center"
             android:paddingTop="16dp"
             android:text="Built on top:"
-            android:textColor="@color/grey_mid"
-            android:textSize="11sp"
+            android:textColor="@color/cybr_text_muted"
+            android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
@@ -139,7 +148,7 @@
             android:gravity="center"
             android:paddingTop="6dp"
             android:text="cybr-launcher"
-            android:textColor="@color/grey_dim"
+            android:textColor="@color/cybr_text"
             android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
@@ -150,21 +159,21 @@
             android:gravity="center"
             android:paddingTop="4dp"
             android:text="Oni3xe"
-            android:textColor="@color/grey_dim"
+            android:textColor="@color/cybr_text"
             android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.06" />
 
         <ImageView
             android:id="@+id/cybrlauncherGithubBtn"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="6dp"
-            android:padding="11dp"
+            android:padding="12dp"
             android:src="@drawable/ic_github"
-            app:tint="@color/grey_dim"
-            android:background="@drawable/ripple_borderless"
+            app:tint="@color/cybr_cyan"
+            android:background="@drawable/ripple_item"
             android:contentDescription="cybr-launcher source on github"
             android:clickable="true"
             android:focusable="true" />
@@ -175,8 +184,8 @@
             android:gravity="center"
             android:paddingTop="8dp"
             android:text="100% Open Source"
-            android:textColor="@color/grey_mid"
-            android:textSize="11sp"
+            android:textColor="@color/cybr_text_muted"
+            android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
 
@@ -186,13 +195,24 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:paddingTop="4dp"
-            android:paddingBottom="30dp"
+            android:paddingBottom="16dp"
             android:text="cybr-launcher"
-            android:textColor="@color/grey_text"
-            android:textSize="10sp"
+            android:textColor="@color/cybr_text_muted"
+            android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"
             android:letterSpacing="0.04" />
     </LinearLayout>
 
 </LinearLayout>
-</ScrollView>
+    </ScrollView>
+
+    <!-- One row, never wraps or scrolls: [ BACK ] [ ... ] -->
+    <com.oni3xe.cybrlauncher.cybrcore.HudActionBar
+        android:id="@+id/settingsBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/cybr_gutter"
+        android:paddingTop="@dimen/cybr_gutter"
+        android:paddingBottom="16dp" />
+</LinearLayout>
+</FrameLayout>

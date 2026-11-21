@@ -21,14 +21,20 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.oni3xe.cybrlauncher.cybrcore.HudAction
+import com.oni3xe.cybrlauncher.cybrcore.HudActionBar
+import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.cybrcore.Tokens
 
 class SettingsActivity : AppCompatActivity() {
 
     private val delaySteps = longArrayOf(0, 100, 200, 300, 404, 500, 600)
     private val sizes = arrayOf("small", "default", "large")
 
-    private lateinit var settingsRoot: View
     private lateinit var rows: LinearLayout
+    /** The chamfered panel that [row] adds to; [section] starts a new one. */
+    private var panel: LinearLayout? = null
+    private val screenFrame = ChamferedFrame()
     // Run on every refresh, to show the current values
     private val updaters = mutableListOf<() -> Unit>()
 
@@ -69,16 +75,23 @@ class SettingsActivity : AppCompatActivity() {
         Palette.applyWindow(this)
         setContentView(R.layout.activity_settings)
 
-        settingsRoot = findViewById(R.id.settingsRoot)
         rows = findViewById(R.id.settingsRows)
+        val dp = resources.displayMetrics.density
+        screenFrame.chamferPx = Tokens.Shape.CHAMFER_DP * dp
+        screenFrame.strokePx = Tokens.Shape.BORDER_DP * dp
+        screenFrame.borderColor = Tokens.Role.BORDER
+        findViewById<View>(R.id.settingsScreen).apply {
+            background = screenFrame
+            val b = (Tokens.Shape.BORDER_DP * dp).toInt().coerceAtLeast(1)
+            setPadding(b, b, b, b)
+        }
 
         // Settings can be opened before the launcher loaded apps (e.g. process restart)
         AppRepository.init(this)
 
-        findViewById<TextView>(R.id.backBtn).setOnClickListener { finish() }
-
         val page = intent.getStringExtra(EXTRA_PAGE)
-        findViewById<TextView>(R.id.settingsTitle).text = page ?: "settings"
+        findViewById<TextView>(R.id.settingsStatus).text = page?.uppercase() ?: ""
+        setUpBar(page)
         when (page) {
             PAGE_SEARCH -> addSearchRows()
             PAGE_HOME -> { addHomeRows(); addButtonRows() }
@@ -95,22 +108,83 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun refresh() {
         updaters.forEach { it() }
-        Palette.applyToActivity(this)
-        // Preview the chosen font right here
-        FontManager.applyTo(settingsRoot, FontManager.getTypeface(this), FontManager.sizeMultiplier(this))
+        // cybrcore 1.1: Settings chrome is tokens only (never the user palette, so never white);
+        // the window keeps the background image / colour, and the screen fills surface.1 without one.
+        Palette.applyWindow(this)
+        screenFrame.fillColor = if (Wallpaper.isVisible(this)) android.graphics.Color.TRANSPARENT else Tokens.Color.SURFACE_1
+    }
+
+    /** One action bar row: [ BACK ] [ ... ]. The menu jumps to the other pages and the source links. */
+    private fun setUpBar(page: String?) {
+        fun open(p: String) = HudAction(p) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
+        }
+        val menu = listOf(PAGE_SEARCH, PAGE_HOME, PAGE_APPEARANCE).filter { it != page }.map { open(it) } +
+            HudAction("gestures") { startActivity(Intent(this, GesturesActivity::class.java)) } +
+            HudAction("minimalsf source") { openUrl(REPO_URL) } +
+            HudAction("cybr-launcher source") { openUrl(FORK_URL) }
+        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }), menu)
+    }
+
+    private fun openUrl(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
+    }
+
+    /** Starts a new chamfered panel, with a section label above it when [title] is given. */
+    private fun section(title: String?): LinearLayout {
+        val dp = resources.displayMetrics.density
+        if (title != null) rows.addView(TextView(this).apply {
+            text = title.uppercase()
+            setTextColor(Tokens.Color.TEXT_MUTED)
+            textSize = Tokens.Type.CAPTION_SP
+            letterSpacing = Tokens.Type.SECTION_TRACKING_SP / Tokens.Type.CAPTION_SP
+            try { typeface = resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) {}
+            setPadding(0, (Tokens.Space.S16 * dp).toInt(), 0, (Tokens.Space.S8 * dp).toInt())
+        })
+        val p = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        framePanel(p)
+        rows.addView(p, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (title == null) topMargin = (Tokens.Space.S12 * dp).toInt()
+        })
+        panel = p
+        return p
+    }
+
+    /** cybrcore panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
+    private fun framePanel(v: View) {
+        ChamferedFrame.attach(v, Tokens.Shape.CHAMFER_DP, 0f, Tokens.Role.BORDER, fill = Tokens.Color.SCRIM, contentPadDp = Tokens.Shape.BORDER_DP)
+        val b = (Tokens.Shape.BORDER_DP * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        v.setPadding(b, (Tokens.Shape.CHAMFER_DP * resources.displayMetrics.density).toInt(), b, b)
+    }
+
+    private fun addRow(v: View) {
+        val p = panel ?: section(null)
+        if (p.childCount > 0) p.addView(divider())
+        p.addView(v)
+    }
+
+    /** Value colours: toggles read [x] in cyan or [ ] in red.dim; links (→) are red; values cyan. */
+    private fun paintState(stateView: TextView) {
+        val t = stateView.text.toString()
+        stateView.setTextColor(when {
+            t.startsWith(OFF) -> Tokens.Color.RED_DIM
+            t == "→" -> Tokens.Role.COMMAND
+            else -> Tokens.Role.READOUT
+        })
     }
 
     // --- Rows ---
 
     private fun row(label: String, state: () -> String, onClick: () -> Unit): View {
-        val v = LayoutInflater.from(this).inflate(R.layout.item_setting_row, rows, false)
+        val v = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false)
         val stateView = v.findViewById<TextView>(R.id.rowState)
+        stateView.maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
         v.findViewById<TextView>(R.id.rowLabel).text = label
-        updaters += { stateView.text = state() }
+        updaters += { stateView.text = state(); paintState(stateView) }
         v.setOnClickListener { onClick() }
-        com.oni3xe.cybrlauncher.cybrcore.HudPress.row(v)
-        rows.addView(v)
-        rows.addView(divider())
+        HudPress.row(v)
+        addRow(v)
         return v
     }
 
@@ -131,13 +205,13 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun divider() = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (resources.displayMetrics.density).toInt().coerceAtLeast(1)).apply {
-            val m = (20 * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
+            val m = (Tokens.Space.GUTTER * resources.displayMetrics.density).toInt(); marginStart = m; marginEnd = m
         }
-        setBackgroundColor(Palette.of(this@SettingsActivity).border)
+        setBackgroundColor(Tokens.Role.DIVIDER)
     }
 
     private fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit) =
-        row(label, { if (get()) "[on]" else "[off]" }) { set(!get()); refresh() }
+        row(label, { if (get()) ON else OFF }) { set(!get()); refresh() }
 
     /** A row that opens one of the pages below. */
     private fun pageRow(page: String) = row(page, { "→" }) {
@@ -147,6 +221,7 @@ class SettingsActivity : AppCompatActivity() {
     // --- Pages ---
 
     private fun addMainRows() {
+        section("launcher")
         // One row: sets default when we aren't, lets you switch away when we are
         val defaultRow = row("default launcher", { if (isDefaultLauncher()) "[set]" else "→" }) {
             if (isDefaultLauncher()) {
@@ -165,6 +240,7 @@ class SettingsActivity : AppCompatActivity() {
 
         pageRow(PAGE_SEARCH)
         pageRow(PAGE_HOME)
+        section("app icons")
         // All apps view and font open a dialog rather than a page
         row("all apps view", {
             when {
@@ -235,7 +311,8 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
         toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
-        row("font", {
+        section("font")
+        val fontRow = row("font", {
             val name = when (val style = Prefs.fontStyle(this)) {
                 "custom" -> Prefs.customFontName(this).lowercase().ifEmpty { "custom" }
                 else -> FontManager.styleLabel(style)
@@ -243,6 +320,13 @@ class SettingsActivity : AppCompatActivity() {
             val size = Prefs.fontSize(this).takeIf { it != "default" }
             "[" + listOfNotNull(name, "bold".takeIf { Prefs.fontBold(this) }, size).joinToString(" · ") + "]"
         }) { showFontMenu() }
+        // The only place Settings previews the chosen font: its own value
+        updaters += {
+            fontRow.findViewById<TextView>(R.id.rowState).apply {
+                typeface = FontManager.getTypeface(this@SettingsActivity)
+                textSize = Tokens.Type.DATA_SP * FontManager.sizeMultiplier(this@SettingsActivity)
+            }
+        }
         row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
             if (Prefs.fontIsDefault(this)) return@row
             CyberDialog.confirm(
@@ -258,24 +342,24 @@ class SettingsActivity : AppCompatActivity() {
                 },
             )
         }
+        section("more")
         pageRow(PAGE_APPEARANCE)
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
 
-        findViewById<View>(R.id.creditsGroup).visibility = View.VISIBLE
+        findViewById<View>(R.id.creditsGroup).apply {
+            visibility = View.VISIBLE
+            framePanel(this)
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = (Tokens.Space.S24 * resources.displayMetrics.density).toInt()
+        }
         findViewById<TextView>(R.id.versionText).text = getString(R.string.app_name) + " v" + try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: PackageManager.NameNotFoundException) { "?" }
-        findViewById<View>(R.id.githubBtn).setOnClickListener {
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))) }
-            catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
-        }
-        findViewById<View>(R.id.cybrlauncherGithubBtn).setOnClickListener {
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FORK_URL))) }
-            catch (_: Exception) { Toast.makeText(this, "no browser found", Toast.LENGTH_SHORT).show() }
-        }
+        findViewById<View>(R.id.githubBtn).apply { HudPress.row(this); setOnClickListener { openUrl(REPO_URL) } }
+        findViewById<View>(R.id.cybrlauncherGithubBtn).apply { HudPress.row(this); setOnClickListener { openUrl(FORK_URL) } }
     }
 
     private fun addSearchRows() {
+        section(null)
         row("auto-launch delay", { "[${Prefs.autoDelay(this)}ms]" }) {
             CyberDialog.stepSlider(this, title = "auto-launch delay", steps = delaySteps,
                 currentValue = Prefs.autoDelay(this),
@@ -293,6 +377,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun addHomeRows() {
+        section("home screen")
         toggle("show clock", { Prefs.showClock(this) }) { Prefs.setShowClock(this, it) }
         row("clock format", { if (Prefs.use24hClock(this)) "[24h]" else "[12h]" }) {
             Prefs.setUse24hClock(this, !Prefs.use24hClock(this)); refresh()
@@ -306,9 +391,9 @@ class SettingsActivity : AppCompatActivity() {
         toggle("show ram", { Prefs.showRam(this) }) { Prefs.setShowRam(this, it) }
         row("show screen time", {
             when {
-                !Prefs.showScreenTime(this) -> "[off]"
-                !ScreenTime.hasAccess(this) -> "[on · needs access]"
-                else -> "[on]"
+                !Prefs.showScreenTime(this) -> OFF
+                !ScreenTime.hasAccess(this) -> "$ON needs access"
+                else -> ON
             }
         }) {
             val enabling = !Prefs.showScreenTime(this)
@@ -338,8 +423,9 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun addButtonRows() {
+        section("buttons")
         toggle("show all apps button", { Prefs.showAllAppsButton(this) }) { Prefs.setShowAllAppsButton(this, it) }
-        row("show settings button", { if (Prefs.showSettingsButton(this)) "[on]" else "[off]" }) { toggleSettingsButton() }
+        row("show settings button", { if (Prefs.showSettingsButton(this)) ON else OFF }) { toggleSettingsButton() }
 
         val styles = arrayOf("both", "icon", "text")
         val styleNames = arrayOf("icon + text", "icon only", "text only")
@@ -500,7 +586,9 @@ class SettingsActivity : AppCompatActivity() {
     // --- Appearance: palette colours, typed as hex ---
 
     private fun addAppearanceRows() {
+        section("colours")
         Palette.SLOTS.forEach { colorRow(it) }
+        section("background image")
         row("background image", { "[${Wallpaper.modeLabel(this)}]" }) {
             CyberDialog.options(
                 this,
@@ -551,7 +639,8 @@ class SettingsActivity : AppCompatActivity() {
                 onDone = { refresh() },
             )
         }
-        row("show sound bar", { if (Prefs.showSoundBar(this)) "[on]" else "[off]" }) {
+        section("sound bar")
+        row("show sound bar", { if (Prefs.showSoundBar(this)) ON else OFF }) {
             if (Prefs.showSoundBar(this)) {
                 Prefs.setShowSoundBar(this, false)
                 refresh()
@@ -579,6 +668,7 @@ class SettingsActivity : AppCompatActivity() {
                 onDone = { refresh() },
             )
         }
+        section(null)
         row("reset to default", {
             if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) "[default]" else "→"
         }) {
@@ -600,7 +690,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun colorRow(slot: String) {
-        val v = LayoutInflater.from(this).inflate(R.layout.item_setting_row, rows, false) as LinearLayout
+        val v = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false) as LinearLayout
         val stateView = v.findViewById<TextView>(R.id.rowState)
         v.findViewById<TextView>(R.id.rowLabel).text = Palette.slotLabel(slot)
         val swatch = View(this).apply {
@@ -617,10 +707,10 @@ class SettingsActivity : AppCompatActivity() {
             stateView.text = Prefs.colorHex(this, slot).lowercase()
             swatch.background = GradientDrawable().apply {
                 setColor(color)
-                setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Palette.of(this@SettingsActivity).dialogBorder)
+                setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Tokens.Role.BORDER)
             }
         }
-        com.oni3xe.cybrlauncher.cybrcore.HudPress.row(v)
+        HudPress.row(v)
         v.setOnClickListener {
             CyberDialog.colorInput(
                 this,
@@ -629,11 +719,13 @@ class SettingsActivity : AppCompatActivity() {
                 Palette.defaultHex(slot)
             ) { hex -> Prefs.setColor(this, slot, hex); refresh() }
         }
-        rows.addView(v)
-        rows.addView(divider())
+        addRow(v)
     }
 
     companion object {
+        /** Toggle values, display only (the stored booleans are unchanged). */
+        private const val ON = "[x]"
+        private const val OFF = "[ ]"
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
         private const val FORK_URL = "https://github.com/Oni3xe/cybr-launcher"
         private const val EXTRA_PAGE = "page"
