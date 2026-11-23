@@ -1,0 +1,64 @@
+{
+  "tokens": {
+    "kotlin": "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/Tokens.kt",
+    "package": "com.oni3xe.cybrlauncher.cybrcore",
+    "colorType": "int",
+    "hex": true,
+    "xml": "app/src/main/res/values/cybrcore_tokens.xml"
+  },
+  "check": {
+    "profile": "views",
+    "sources": [
+      "app/src/main"
+    ],
+    "generated": [
+      "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/Tokens.kt",
+      "app/src/main/res/values/cybrcore_tokens.xml"
+    ],
+    "exceptions": [
+      [
+        "res/drawable/ic_[a-z_]+\\.xml$",
+        "#(FFFFFFFF|00000000)\\b",
+        "icon source art stays white and is tinted by a token at runtime"
+      ],
+      [
+        "res/drawable/ic_launcher_(background|foreground)\\.xml$",
+        ".",
+        "launcher icon art"
+      ],
+      [
+        "res/values/colors\\.xml$",
+        "<color name=",
+        "Palette role sentinels: recognised and repainted, never rendered"
+      ],
+      [
+        "java/com/oni3xe/cybrlauncher/Palette\\.kt$",
+        "private (val|const val) (XML_[A-Z_]+|IMPORTANT) = 0x",
+        "Palette role sentinels matching res/values/colors.xml"
+      ],
+      [
+        "java/com/oni3xe/cybrlauncher/Palette\\.kt$",
+        "XML_FG, Color\\.WHITE -> ROLE_FG",
+        "recognises the legacy white sentinel so it is repainted"
+      ],
+      [
+        "java/com/oni3xe/cybrlauncher/(Wallpaper|SoundBarView|Palette)\\.kt$",
+        "(and|or) 0xFF000000\\.toInt\\(\\)|0xFF000000\\.toInt\\(\\)\\) or|c and 0xFF000000",
+        "alpha bit mask, not a colour"
+      ],
+      [
+        "java/com/oni3xe/cybrlauncher/SoundBarView\\.kt$",
+        "blendARGB\\(c, Color\\.WHITE, 0\\.12f\\)",
+        "sound bar tip highlight blended from the user's bar colour (a graphic, not text)"
+      ]
+    ],
+    "hudDirs": [
+      "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore"
+    ],
+    "tokensOnlyLayouts": [
+      "app/src/main/res/layout/activity_settings.xml",
+      "app/src/main/res/layout/item_hud_row.xml",
+      "app/src/main/res/layout/activity_gestures.xml"
+    ]
+  }
+}

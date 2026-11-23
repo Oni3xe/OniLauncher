@@ -16,20 +16,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # chromekit: the generated tokens files must match chromekit's tokens at
+  # the pinned cybrcore.version, and the standard's Views rules (no raw hex, no white text, bundled
+  # mono, no wrapping buttons) must hold. Config: chromekit.json.
+  cybrcore:
+    uses: Oni3xe/cybr-chromekit/.github/workflows/cybrcore-check.yml@1b54277219b73797ce45d2da2374aaada17bebc0 # cybr-chromekit #1 head; moves to v1.0
+    permissions:
+      contents: read
+
   build:
     name: Build, lint, and test
     runs-on: ubuntu-latest
     steps:
+      # chromekit is a submodule (the bundled fonts); see README "chromekit".
       - name: Checkout
-        uses: actions/checkout@v7
-
-      # cybrcore UI standard: the tokens copy must match its pinned version, and the
-      # standard's rules (no raw hex, no white text, bundled mono, no wrapping buttons) must hold.
-      - name: cybrcore tokens in sync
-        run: python3 tools/cybrcore/gen_tokens.py --check
-
-      - name: cybrcore standard checks
-        run: python3 tools/cybrcore/check_standard.py
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -55,3 +58,4 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14

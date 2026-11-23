@@ -1,4 +1,4 @@
-# cybr-launcher
+# Cybr-Launcher
 
 A ready-made, cyberpunk-inspired Android launcher. Built on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) by Dhiraj, and heavily inspired by the folks at [cybrcore](https://github.com/cybrcore), who make insane Hyprland stuff.
 
@@ -28,10 +28,10 @@ Both fonts are bundled unmodified under the [SIL Open Font License 1.1](https://
 
 ## UI standard
 
-cybr-launcher follows the cybrcore UI standard, version pinned in [`cybrcore.version`](cybrcore.version) (1.1.0): dark only, red commands, cyan selection and readouts, `#B8B3B6` body text, `red.dim` frames, square HUD controls with a latched press. Colours stay user-pickable in Settings; the standard sets the defaults, and the app list stays red.
+Cybr-Launcher follows chromekit, version pinned in [`cybrcore.version`](cybrcore.version) (1.1.0): dark only, red commands, cyan selection and readouts, `#B8B3B6` body text, `red.dim` frames, square HUD controls with a latched press. Colours stay user-pickable in Settings; the standard sets the defaults, and the app list stays red.
 
-- [`cybrcore/tokens.json`](cybrcore/tokens.json) is the approved tokens file. `python3 tools/cybrcore/gen_tokens.py` regenerates `cybrcore/Tokens.kt` and `res/values/cybrcore_tokens.xml` from it; never edit those by hand.
-- CI runs `gen_tokens.py --check` (generated files match the pinned tokens) and `tools/cybrcore/check_standard.py` (no raw colour hex outside the tokens, no white text, bundled mono, no wrapping buttons, no shadow glows).
+- The tokens, generator, checker and bundled fonts come from [chromekit](https://github.com/Oni3xe/cybr-chromekit), a git submodule at `chromekit/` pinned to a tag (`git submodule update --init` once per clone). `chromekit/tokens/tokens.json` is the approved tokens file; `python3 chromekit/tools/gen_tokens.py` regenerates `cybrcore/Tokens.kt` and `res/values/cybrcore_tokens.xml` from it per `chromekit.json`; never edit those by hand. The fonts merge in from `chromekit/fonts` (see `app/build.gradle`).
+- CI runs chromekit's reusable `cybrcore-check` workflow: `gen_tokens.py --check` (generated files match the pinned tokens) and `chromekit/tools/check_standard.py` (no raw colour hex outside the tokens, no white text, bundled mono, no wrapping buttons, no shadow glows).
 - Shared components live in `app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/`: `HudButton`, `HudActionRow` and the `HudPress` press state (140 ms latch, phosphor step-off, `KEYBOARD_TAP` haptic, which needs no vibrate permission).
 
 ## Philosophy

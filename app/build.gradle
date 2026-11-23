@@ -43,6 +43,15 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
+
+    // Bundled fonts from chromekit (git submodule at chromekit/): Rajdhani Regular/Medium/SemiBold/
+    // Bold/Light and JetBrains Mono Regular, merged in as R.font.* exactly as when they sat in res/font.
+    sourceSets {
+        main {
+            res.srcDir rootProject.file('chromekit/fonts/res-core')
+            res.srcDir rootProject.file('chromekit/fonts/res-rajdhani-light')
+        }
+    }
 }
 
 dependencies {

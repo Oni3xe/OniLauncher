@@ -1,11 +1,11 @@
 name: Feature request
-description: Suggest an idea for CyberLauncher
+description: Suggest an idea for Cybr-Launcher
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        CyberLauncher is a ready-made, cyberpunk-inspired launcher, inspired by [cybrcore](https://github.com/cybrcore).
+        Cybr-Launcher is a ready-made, cyberpunk-inspired launcher, inspired by [cybrcore](https://github.com/cybrcore).
         New ideas should fit that: customization options and extra features on top of MinimalSF, without giving up the original's speed or restraint.
   - type: textarea
     id: problem
