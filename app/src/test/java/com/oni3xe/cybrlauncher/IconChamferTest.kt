@@ -1,6 +1,6 @@
 package com.oni3xe.cybrlauncher
 
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -10,11 +10,11 @@ import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
 import androidx.core.graphics.ColorUtils
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 import kotlin.math.min
 
 /**
- * A cybrcore panel frame: 1dp border with one 45-degree chamfer at the top-start corner
+ * A chromekit panel frame: 1dp border with one 45-degree chamfer at the top-start corner
  * (6dp by default), a scrim fill and an optional faint outer glow. Used for the now-playing
  * panel and every dialog.
  */
@@ -90,7 +90,7 @@ class ChamferedFrame : Drawable() {
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
     companion object {
-        // cybrcore scrim: 85% black, so a wallpaper can show through behind text
+        // chromekit scrim: 85% black, so a wallpaper can show through behind text
         const val FILL = Tokens.Color.SCRIM
 
         fun attach(

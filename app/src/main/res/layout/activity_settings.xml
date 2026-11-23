@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  cybrcore 1.1 settings screen, used for the main menu and each of its pages; SettingsActivity adds
+  chromekit 1.1 settings screen, used for the main menu and each of its pages; SettingsActivity adds
   the rows in chamfered panels. Header (// SETTINGS, page status in cyan, red.deep rule), the rows,
   and one action bar at the bottom ([ BACK ] [ ... ]). Colours are tokens only: this screen is not
   repainted from the user palette.
@@ -207,7 +207,7 @@
     </ScrollView>
 
     <!-- One row, never wraps or scrolls: [ BACK ] [ ... ] -->
-    <com.oni3xe.cybrlauncher.cybrcore.HudActionBar
+    <com.oni3xe.cybrlauncher.chromekit.HudActionBar
         android:id="@+id/settingsBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

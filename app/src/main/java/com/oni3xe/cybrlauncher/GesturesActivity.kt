@@ -11,10 +11,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.oni3xe.cybrlauncher.cybrcore.HudAction
-import com.oni3xe.cybrlauncher.cybrcore.HudActionBar
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
-import com.oni3xe.cybrlauncher.cybrcore.HudToast
+import com.oni3xe.cybrlauncher.chromekit.HudAction
+import com.oni3xe.cybrlauncher.chromekit.HudActionBar
+import com.oni3xe.cybrlauncher.chromekit.HudPress
+import com.oni3xe.cybrlauncher.chromekit.HudToast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
@@ -83,7 +83,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
                 else -> "[${GestureActions.label(this, code).lowercase()}]"
             }
         }
-        // cybrcore 1.1: tokens only (never the user palette or font), like Settings
+        // chromekit 1.1: tokens only (never the user palette or font), like Settings
         HudScreen.refresh(this, screenFrame)
     }
 

@@ -1,7 +1,7 @@
 {
   "tokens": {
-    "kotlin": "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/Tokens.kt",
-    "package": "com.oni3xe.cybrlauncher.cybrcore",
+    "kotlin": "app/src/main/java/com/oni3xe/cybrlauncher/chromekit/Tokens.kt",
+    "package": "com.oni3xe.cybrlauncher.chromekit",
     "colorType": "int",
     "hex": true,
     "xml": "app/src/main/res/values/chromekit_tokens.xml"
@@ -12,7 +12,7 @@
       "app/src/main"
     ],
     "generated": [
-      "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/Tokens.kt",
+      "app/src/main/java/com/oni3xe/cybrlauncher/chromekit/Tokens.kt",
       "app/src/main/res/values/chromekit_tokens.xml"
     ],
     "exceptions": [
@@ -53,7 +53,7 @@
       ]
     ],
     "hudDirs": [
-      "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore"
+      "app/src/main/java/com/oni3xe/cybrlauncher/chromekit"
     ],
     "tokensOnlyLayouts": [
       "app/src/main/res/layout/activity_settings.xml",

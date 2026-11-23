@@ -1,6 +1,6 @@
 package com.oni3xe.cybrlauncher
 
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.chromekit.HudPress
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -1180,7 +1180,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             val item = todos[position]
             holder.todoText.typeface = typeface
             holder.todoText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f * mult)
-            // cybrcore warning marker: important todos read "! " in red
+            // chromekit warning marker: important todos read "! " in red
             holder.todoText.text = if (item.important && !item.done) "! ${item.text}" else item.text
             holder.checkBox.setImageResource(if (item.done) R.drawable.ic_check_on else R.drawable.ic_check_off)
             holder.checkBox.alpha = if (item.done) 0.4f else 1f
@@ -1199,7 +1199,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             holder.checkBox.imageTintList = ColorStateList.valueOf(color)
             holder.importantBtn.imageTintList = ColorStateList.valueOf(if (item.important) pal.important else pal.muted)
             holder.removeBtn.imageTintList = ColorStateList.valueOf(pal.muted)
-            // Palette.applyTo skips RecyclerView rows: paint the cybrcore press here
+            // Palette.applyTo skips RecyclerView rows: paint the chromekit press here
             HudPress.row(holder.checkBox); HudPress.row(holder.importantBtn); HudPress.row(holder.removeBtn)
         }
     }
@@ -1708,7 +1708,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         // Same inset as the search slot / todo field; the panel's 1dp stroke lines up with those boxes
         private const val FRAME_INSET_DP = 20f
         private const val PANEL_GLOW_DP = 6f
-        private const val PANEL_CHAMFER_DP = com.oni3xe.cybrlauncher.cybrcore.Tokens.Shape.CHAMFER_DP
+        private const val PANEL_CHAMFER_DP = com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP
         private const val PANEL_ANIM_MS = 220L
     }
 }

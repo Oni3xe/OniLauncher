@@ -20,7 +20,7 @@ jobs:
   # the pinned chromekit.version, and the standard's Views rules (no raw hex, no white text, bundled
   # mono, no wrapping buttons) must hold. Config: chromekit.json.
   chromekit:
-    uses: Oni3xe/cybr-chromekit/.github/workflows/chromekit-check.yml@6f959b2095dc2dd40816c1a006875f51a55d24b9 # cybr-chromekit #2 head; move to the merge commit (or v1.1) after #2 merges
+    uses: Oni3xe/cybr-chromekit/.github/workflows/chromekit-check.yml@dad3928142c48f403c74dc4ec10c0347681a0e4a # v1.1
     permissions:
       contents: read
 

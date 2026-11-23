@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  cybrcore 1.1 gestures screen, same chrome as activity_settings.xml: // SETTINGS header with the
+  chromekit 1.1 gestures screen, same chrome as activity_settings.xml: // SETTINGS header with the
   page in cyan, the gesture rows in one chamfered panel, a note, and one action bar ([ BACK ] [ ... ]).
   Colours are tokens only: this screen is not repainted from the user palette.
 -->
@@ -48,7 +48,7 @@
     </ScrollView>
 
     <!-- One row, never wraps or scrolls: [ BACK ] [ ... ] -->
-    <com.oni3xe.cybrlauncher.cybrcore.HudActionBar
+    <com.oni3xe.cybrlauncher.chromekit.HudActionBar
         android:id="@+id/gesturesBar"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingHorizontal="@dimen/cybr_gutter" android:paddingTop="@dimen/cybr_gutter"

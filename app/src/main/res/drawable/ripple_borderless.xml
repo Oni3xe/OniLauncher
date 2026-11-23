@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Press marker for small text and icon buttons. Palette swaps it for the cybrcore press
+<!-- Press marker for small text and icon buttons. Palette swaps it for the chromekit press
      (HudPressDrawable: solid red, black label, 140ms latch, phosphor step-off, KEYBOARD_TAP haptic);
      the colour here is only a non-white fallback. No mask/content = borderless. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"

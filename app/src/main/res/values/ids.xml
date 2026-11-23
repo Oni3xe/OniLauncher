@@ -12,7 +12,7 @@
     <item name="tag_color_bg" type="id" />
     <item name="tag_color_tint" type="id" />
     <item name="tag_color_skip" type="id" />
-    <!-- cybrcore HudPress: label colour and icon tint saved while a row shows the pressed state -->
+    <!-- chromekit HudPress: label colour and icon tint saved while a row shows the pressed state -->
     <item name="tag_press_text" type="id" />
     <item name="tag_press_tint" type="id" />
 </resources>

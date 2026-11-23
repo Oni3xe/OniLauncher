@@ -16,7 +16,7 @@ import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 import kotlin.math.min
 
 /**
@@ -30,7 +30,7 @@ import kotlin.math.min
  *
  * Colour follows the icon colour setting (original, tint, or grayscale). Shape is applied either way.
  *
- * cybrcore 1.1: every icon, whatever its shape, also gets the standard's one 45° chamfer at the
+ * chromekit 1.1: every icon, whatever its shape, also gets the standard's one 45° chamfer at the
  * top-start corner ([Tokens.Shape.CHAMFER_DP], 6dp), and the frame follows the cut. On circle and
  * squircle shapes the curve already clears that corner, so the cut only shows on corner-reaching
  * shapes (square, rounded, original masks and legacy square bitmaps).
@@ -47,7 +47,7 @@ object IconStyle {
     const val SHAPE_ROUNDED = "rounded"
     const val SHAPE_SQUARE = "square"
 
-    const val DEFAULT_TINT = com.oni3xe.cybrlauncher.cybrcore.Tokens.Hex.RED
+    const val DEFAULT_TINT = com.oni3xe.cybrlauncher.chromekit.Tokens.Hex.RED
     const val DEFAULT_FRAME = DEFAULT_TINT
     const val DEFAULT_FRAME_ON = true
 
@@ -83,7 +83,7 @@ object IconStyle {
     fun colorFilter(ctx: Context): ColorFilter? {
         return when (Prefs.iconColorMode(ctx)) {
             COLOR_ORIGINAL -> null
-            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED)
+            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED)
             else -> GRAYSCALE
         }
     }
@@ -139,7 +139,7 @@ private class ShapedIconDrawable(
     val source: Drawable,
     private val shape: String,
     private val framed: Boolean = false,
-    private val frameColor: Int = com.oni3xe.cybrlauncher.cybrcore.Tokens.Color.RED,
+    private val frameColor: Int = com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED,
     private val strokeWidth: Float = 0f,
     private val chamferPx: Float = 0f,
 ) : Drawable() {
@@ -313,7 +313,7 @@ private class ShapedIconDrawable(
 }
 
 /**
- * The cybrcore 1.1 chamfer for app icons: [r] with one 45° cut of [c] px at the top-start corner
+ * The chromekit 1.1 chamfer for app icons: [r] with one 45° cut of [c] px at the top-start corner
  * (top-left, or top-right in RTL). [corners] is the geometry, kept pure so it is unit tested.
  */
 internal object IconChamfer {

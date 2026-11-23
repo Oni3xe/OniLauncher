@@ -1,4 +1,4 @@
-package com.oni3xe.cybrlauncher.cybrcore
+package com.oni3xe.cybrlauncher.chromekit
 
 import android.content.res.ColorStateList
 import android.graphics.Canvas
@@ -19,7 +19,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 
 /**
- * The cybrcore press state for Views, as one background drawable.
+ * The chromekit press state for Views, as one background drawable.
  *
  * Press-down snaps to a solid red fill with a `red.bright` frame (buttons) and fires a
  * KEYBOARD_TAP haptic through [View.performHapticFeedback] (no VIBRATE permission). The pressed
@@ -167,7 +167,7 @@ class HudPressDrawable(
     }
 }
 
-/** Attaches the cybrcore press state to existing views (list rows, menu rows, icon buttons). */
+/** Attaches the chromekit press state to existing views (list rows, menu rows, icon buttons). */
 object HudPress {
 
     /**

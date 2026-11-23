@@ -24,14 +24,14 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.oni3xe.cybrlauncher.cybrcore.HudActionRow
-import com.oni3xe.cybrlauncher.cybrcore.HudButton
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
-import com.oni3xe.cybrlauncher.cybrcore.HudPressDrawable
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.HudActionRow
+import com.oni3xe.cybrlauncher.chromekit.HudButton
+import com.oni3xe.cybrlauncher.chromekit.HudPress
+import com.oni3xe.cybrlauncher.chromekit.HudPressDrawable
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 
 /**
- * Every dialog in the app. All share the cybrcore dialog chrome: black fill, 1dp red frame with
+ * Every dialog in the app. All share the chromekit dialog chrome: black fill, 1dp red frame with
  * the top-start chamfer, `// TITLE` header, body in `text`, red.deep dividers, one end-aligned
  * row of [HudButton]s, and the shared press state on every row.
  */
@@ -52,7 +52,7 @@ object CyberDialog {
     private fun dp(ctx: Context, v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
 
-    /** The user's font, except in [TokensOnlyScreen] dialogs: bundled Rajdhani SemiBold (cybrcore UI font). */
+    /** The user's font, except in [TokensOnlyScreen] dialogs: bundled Rajdhani SemiBold (chromekit UI font). */
     private fun tf(ctx: Context): Typeface =
         if (tokensOnly(ctx)) (try { ctx.resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) { null } ?: FontManager.getTypeface(ctx))
         else FontManager.getTypeface(ctx)
@@ -145,7 +145,7 @@ object CyberDialog {
                 if (isOn == null) return
                 val on = isOn()
                 (view.getChildAt(view.childCount - 1) as TextView).apply {
-                    // cybrcore toggle: [x] in cyan when on, [ ] in red.dim when off
+                    // chromekit toggle: [x] in cyan when on, [ ] in red.dim when off
                     text = if (on) "[x]" else "[ ]"
                     HudPress.setRestingTextColor(this, if (on) Tokens.Role.SELECTED else Tokens.Color.RED_DIM)
                 }
@@ -615,7 +615,7 @@ object CyberDialog {
 
     private fun title(ctx: Context, t: String, subtitle: String? = null): View {
         val titleView = TextView(ctx).apply {
-            // cybrcore header: "// TITLE" in red caps
+            // chromekit header: "// TITLE" in red caps
             text = "// " + t.uppercase(); setTextColor(pal(ctx).foreground); font(ctx, 14f)
             letterSpacing = Tokens.Type.HEADER_TRACKING_SP / Tokens.Type.HEADER_SP
             setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, if (subtitle == null) 12 else 2))
@@ -815,7 +815,7 @@ object CyberDialog {
         label()
     }
 
-    /** Old dialog sizes (mono, 9-14sp) mapped onto the cybrcore type scale for Rajdhani. */
+    /** Old dialog sizes (mono, 9-14sp) mapped onto the chromekit type scale for Rajdhani. */
     private fun tokenSp(sp: Float): Float = when {
         sp >= 14f -> Tokens.Type.HEADER_SP
         sp >= 13f -> Tokens.Type.BODY_SP

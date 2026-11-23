@@ -5,16 +5,16 @@ import android.content.Context
 import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 
 /**
- * Marks a screen whose chrome is cybrcore tokens only (Settings and Gestures): it is not repainted
+ * Marks a screen whose chrome is chromekit tokens only (Settings and Gestures): it is not repainted
  * from the user palette, and [CyberDialog]s opened from it use token colours and the bundled
  * Rajdhani instead of the user's palette and font, so nothing there can render white.
  */
 interface TokensOnlyScreen
 
-/** Shared chrome for the tokens-only settings screens (cybrcore 1.1). */
+/** Shared chrome for the tokens-only settings screens (chromekit 1.1). */
 object HudScreen {
     private fun px(ctx: Context, dp: Float) = dp * ctx.resources.displayMetrics.density
 
@@ -35,7 +35,7 @@ object HudScreen {
         frame.fillColor = if (Wallpaper.isVisible(activity)) Color.TRANSPARENT else Tokens.Color.SURFACE_1
     }
 
-    /** cybrcore panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
+    /** chromekit panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
     fun panel(v: View) {
         ChamferedFrame.attach(v, Tokens.Shape.CHAMFER_DP, 0f, Tokens.Role.BORDER, fill = Tokens.Color.SCRIM, contentPadDp = Tokens.Shape.BORDER_DP)
         val b = px(v.context, Tokens.Shape.BORDER_DP).toInt().coerceAtLeast(1)

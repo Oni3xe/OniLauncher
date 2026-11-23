@@ -1,4 +1,4 @@
-package com.oni3xe.cybrlauncher.cybrcore
+package com.oni3xe.cybrlauncher.chromekit
 
 import android.app.Activity
 import android.graphics.Rect
@@ -15,7 +15,7 @@ import com.oni3xe.cybrlauncher.ChamferedFrame
 import com.oni3xe.cybrlauncher.R
 
 /**
- * cybrcore toast, in the activity's own window (not a system toast, which draws its own bubble):
+ * chromekit toast, in the activity's own window (not a system toast, which draws its own bubble):
  * bottom, just above [above] (the action bar) or the bottom gutter; `scrim` fill, 1dp `red.dim`
  * frame with the 6dp top-start chamfer, cyan `> ` prefix and `text` body. Error toasts get a
  * magenta frame and a magenta `!! ` prefix. Shown for [Tokens.Motion.TOAST_MS]; reveals and hides
@@ -70,5 +70,5 @@ object HudToast {
         tv.postDelayed({ content.removeView(tv) }, closeAt + if (reduce) 0 else Tokens.Motion.PANEL_CLOSE_MS)
     }
 
-    private const val TAG = "cybrcore.toast"
+    private const val TAG = "chromekit.toast"
 }

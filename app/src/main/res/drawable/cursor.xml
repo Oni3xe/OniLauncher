@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- cybrcore field cursor: a cyan block (text draws on top of it) -->
+<!-- chromekit field cursor: a cyan block (text draws on top of it) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <size android:width="8dp" />

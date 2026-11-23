@@ -312,7 +312,7 @@ object Prefs {
     }
 
     // --- Sound bar (now-playing visualizer) ---
-    const val DEFAULT_SOUND_BAR_COLOR = com.oni3xe.cybrlauncher.cybrcore.Tokens.Hex.RED
+    const val DEFAULT_SOUND_BAR_COLOR = com.oni3xe.cybrlauncher.chromekit.Tokens.Hex.RED
     const val DEFAULT_SOUND_BAR_HEIGHT = 48
     const val MIN_SOUND_BAR_HEIGHT = 24
     const val MAX_SOUND_BAR_HEIGHT = 120

@@ -20,11 +20,11 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.oni3xe.cybrlauncher.cybrcore.HudAction
-import com.oni3xe.cybrlauncher.cybrcore.HudActionBar
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
-import com.oni3xe.cybrlauncher.cybrcore.HudToast
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.HudAction
+import com.oni3xe.cybrlauncher.chromekit.HudActionBar
+import com.oni3xe.cybrlauncher.chromekit.HudPress
+import com.oni3xe.cybrlauncher.chromekit.HudToast
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 
 class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
@@ -100,7 +100,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private fun refresh() {
         updaters.forEach { it() }
-        // cybrcore 1.1: Settings chrome is tokens only (never the user palette, so never white);
+        // chromekit 1.1: Settings chrome is tokens only (never the user palette, so never white);
         // the window keeps the background image / colour, and the screen fills surface.1 without one.
         HudScreen.refresh(this, screenFrame)
     }
@@ -135,7 +135,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         return p
     }
 
-    /** cybrcore panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
+    /** chromekit panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
     private fun framePanel(v: View) = HudScreen.panel(v)
 
     private fun addRow(v: View) {

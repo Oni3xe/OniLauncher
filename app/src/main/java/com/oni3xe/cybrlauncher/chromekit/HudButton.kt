@@ -1,4 +1,4 @@
-package com.oni3xe.cybrlauncher.cybrcore
+package com.oni3xe.cybrlauncher.chromekit
 
 import android.content.Context
 import android.util.AttributeSet
@@ -8,7 +8,7 @@ import androidx.appcompat.widget.AppCompatTextView
 import com.oni3xe.cybrlauncher.R
 
 /**
- * cybrcore button: `[ LABEL ]` in caps, label type, square, 40dp visual inside a 48dp touch
+ * chromekit button: `[ LABEL ]` in caps, label type, square, 40dp visual inside a 48dp touch
  * target, with the full state model from [HudPressDrawable] (pressed latch, phosphor step-off,
  * KEYBOARD_TAP haptic, glow, selected, dashed disabled). Labels are never truncated.
  *

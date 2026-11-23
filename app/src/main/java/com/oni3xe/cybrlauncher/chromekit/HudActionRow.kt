@@ -1,4 +1,4 @@
-package com.oni3xe.cybrlauncher.cybrcore
+package com.oni3xe.cybrlauncher.chromekit
 
 import android.content.Context
 import android.util.TypedValue

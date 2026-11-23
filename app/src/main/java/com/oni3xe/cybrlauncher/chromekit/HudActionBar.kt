@@ -1,4 +1,4 @@
-package com.oni3xe.cybrlauncher.cybrcore
+package com.oni3xe.cybrlauncher.chromekit
 
 import android.content.Context
 import android.graphics.Color
@@ -21,7 +21,7 @@ import com.oni3xe.cybrlauncher.R
 class HudAction(val label: String, val onClick: () -> Unit)
 
 /**
- * cybrcore action bar for Views: one start-aligned row of [HudButton]s that never wraps, never
+ * chromekit action bar for Views: one start-aligned row of [HudButton]s that never wraps, never
  * scrolls and never truncates. Actions sit in 104dp slots (wider only if a label needs it) with
  * 8dp gaps. Actions that don't fit, and every [menu] item, go to a final `[ ... ]` button (72dp
  * slot) that opens a [HudMenuPanel] above it. Side gutters come from the view's padding.
@@ -110,7 +110,7 @@ class HudActionBar @JvmOverloads constructor(
 }
 
 /**
- * cybrcore menu panel: anchored above the `[ ... ]` button with its end edge aligned to it, at
+ * chromekit menu panel: anchored above the `[ ... ]` button with its end edge aligned to it, at
  * least 160dp wide, 6dp top-start chamfer, `bg` fill, 1dp `red` frame, 48dp rows with full names
  * in red caps, `red.deep` dividers and a full-row press. Closes on selection, an outside tap or
  * back. Opens in 4 discrete steps over 120ms and closes over 90ms (none under reduce motion).

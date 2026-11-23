@@ -73,7 +73,7 @@ object FontManager {
 
     private fun loadCustomFont(ctx: Context): Typeface? = buildTypeface(File(ctx.filesDir, FONT_FILE))
 
-    // cybrcore data font: bundled JetBrains Mono (OFL), so "mono" looks the same on every phone
+    // chromekit data font: bundled JetBrains Mono (OFL), so "mono" looks the same on every phone
     private fun mono(ctx: Context): Typeface =
         try { ctx.resources.getFont(R.font.jetbrains_mono_regular) } catch (_: Exception) { null }
             ?: systemFont("DroidSansMono.ttf", "CutiveMono.ttf") ?: Typeface.MONOSPACE

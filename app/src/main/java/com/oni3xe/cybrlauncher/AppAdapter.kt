@@ -15,7 +15,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
+import com.oni3xe.cybrlauncher.chromekit.HudPress
 
 class AppAdapter(
     private val onClick: (AppInfo, View) -> Unit,

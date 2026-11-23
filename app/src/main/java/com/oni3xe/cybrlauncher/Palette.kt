@@ -17,14 +17,14 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.oni3xe.cybrlauncher.cybrcore.HudPress
-import com.oni3xe.cybrlauncher.cybrcore.Tokens
+import com.oni3xe.cybrlauncher.chromekit.HudPress
+import com.oni3xe.cybrlauncher.chromekit.Tokens
 
 /**
  * One runtime palette for the whole UI. User-facing colours (background, text, muted, accent,
- * border, options, clock, task, completed task) are stored in [Prefs] and default to the cybrcore
+ * border, options, clock, task, completed task) are stored in [Prefs] and default to the chromekit
  * 1.1 tokens ([Tokens]); body text, secondary text, readouts, fields, dividers and press states are
- * fixed cybrcore tokens.
+ * fixed chromekit tokens.
  */
 object Palette {
 
@@ -46,7 +46,7 @@ object Palette {
         else -> slot
     }
 
-    // cybrcore 1.1 defaults. The app list (foreground) stays red: every row is a command.
+    // chromekit 1.1 defaults. The app list (foreground) stays red: every row is a command.
     const val HEX_BACKGROUND = Tokens.Hex.BG
     const val HEX_FOREGROUND = Tokens.Hex.RED
     const val HEX_MUTED = Tokens.Hex.CYAN
@@ -166,7 +166,7 @@ object Palette {
             muted = muted,
             accent = accent,
             border = border,
-            // cybrcore 1.1: fixed tokens instead of lerps of the user colours
+            // chromekit 1.1: fixed tokens instead of lerps of the user colours
             text = Tokens.Color.TEXT,
             textSoft = Tokens.Color.TEXT_MUTED,
             mid = Tokens.Color.CYAN_DIM,
@@ -308,7 +308,7 @@ object Palette {
             if (v is EditText) {
                 if (v.getTag(R.id.tag_color_hint) == null) roleOf(v.currentHintTextColor)?.let { v.setTag(R.id.tag_color_hint, it) }
                 (v.getTag(R.id.tag_color_hint) as? Int)?.let { v.setHintTextColor(colorOf(c, it, v.context)) }
-                // cybrcore: cyan block cursor
+                // chromekit: cyan block cursor
                 if (Build.VERSION.SDK_INT >= 29) v.setTextCursorDrawable(R.drawable.cursor)
             }
         }
@@ -348,7 +348,7 @@ object Palette {
                     }
                 }
             }
-            // ripple_item / ripple_borderless: replaced by the cybrcore press (solid red, black label,
+            // ripple_item / ripple_borderless: replaced by the chromekit press (solid red, black label,
             // 140ms latch, phosphor step-off, KEYBOARD_TAP haptic)
             is RippleDrawable -> HudPress.row(v)
         }
