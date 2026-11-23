@@ -4,7 +4,7 @@
     "package": "com.oni3xe.cybrlauncher.cybrcore",
     "colorType": "int",
     "hex": true,
-    "xml": "app/src/main/res/values/cybrcore_tokens.xml"
+    "xml": "app/src/main/res/values/chromekit_tokens.xml"
   },
   "check": {
     "profile": "views",
@@ -13,7 +13,7 @@
     ],
     "generated": [
       "app/src/main/java/com/oni3xe/cybrlauncher/cybrcore/Tokens.kt",
-      "app/src/main/res/values/cybrcore_tokens.xml"
+      "app/src/main/res/values/chromekit_tokens.xml"
     ],
     "exceptions": [
       [

@@ -17,10 +17,10 @@ concurrency:
 
 jobs:
   # chromekit: the generated tokens files must match chromekit's tokens at
-  # the pinned cybrcore.version, and the standard's Views rules (no raw hex, no white text, bundled
+  # the pinned chromekit.version, and the standard's Views rules (no raw hex, no white text, bundled
   # mono, no wrapping buttons) must hold. Config: chromekit.json.
-  cybrcore:
-    uses: Oni3xe/cybr-chromekit/.github/workflows/cybrcore-check.yml@1b54277219b73797ce45d2da2374aaada17bebc0 # cybr-chromekit #1 head; moves to v1.0
+  chromekit:
+    uses: Oni3xe/cybr-chromekit/.github/workflows/chromekit-check.yml@6f959b2095dc2dd40816c1a006875f51a55d24b9 # cybr-chromekit #2 head; move to the merge commit (or v1.1) after #2 merges
     permissions:
       contents: read
 

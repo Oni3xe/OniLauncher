@@ -5,7 +5,7 @@ Thanks for helping out! A few things to know first.
 ## Before you start
 
 - **Open an issue first** for anything bigger than a small fix, so we can agree on it before you spend time on it.
-- **cybr-launcher is a ready-made, cyberpunk-inspired launcher**, inspired by [cybrcore](https://github.com/cybrcore). New work should fit that: customization options and extra features on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher), without giving up the original's speed or restraint.
+- **Cybr-Launcher is a ready-made, cyberpunk-inspired launcher**, inspired by [cybrcore](https://github.com/cybrcore). New work should fit that: customization options and extra features on top of [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher), without giving up the original's speed or restraint.
 - **No internet, no trackers.** The app has no internet permission, ads, analytics or non-free libraries, and should stay that way.
 
 ## Reporting bugs

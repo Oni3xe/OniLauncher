@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- cybrcore 1.1: dark only, no white. Controls use the token colours (res/values/cybrcore_tokens.xml). -->
+    <!-- chromekit 1.1: dark only, no white. Controls use the token colours (res/values/chromekit_tokens.xml). -->
     <style name="LauncherTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/cybr_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
