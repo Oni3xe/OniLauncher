@@ -1,5 +1,7 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -29,8 +31,8 @@ class SoundBarView @JvmOverloads constructor(
     private val targets = FloatArray(BAR_COUNT)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var shader: Shader? = null
-    private var userColor = com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED
-    private var topColor = com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED
+    private var userColor = ThemeColor.RED
+    private var topColor = ThemeColor.RED
     private var running = false
     private var fallback = false
     private var visualizer: Visualizer? = null

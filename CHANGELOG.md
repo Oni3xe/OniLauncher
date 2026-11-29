@@ -6,6 +6,23 @@ cybr-launcher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_La
 
 ## Unreleased
 
+- Todo: a chevron at the right of the todo header (the count sits just left of it) collapses and expands the list (remembered); the + reads [ add task ]. The add-task popup opens straight above the keyboard without moving, over a strong blur (a stronger dim below Android 12). While the keyboard is up, the todo and bottom bar hide
+- "Open keyboard on home" is off by default; installs still on the old default switch to off, an explicit choice is kept
+- Settings: the item slates have no shadow; the screen frame keeps its inward glow (now the chromekit screen-frame shadow)
+- Todo: tasks are added from a `+` under the list, in a centred popup with an "important" checkbox; the home todo no longer moves up with the keyboard
+- Background image: none (pure black), theme colour, default wallpaper or import; every theme's background is a very dark tint of its colour (CHOPPER: a slate with darker panels). Existing installs keep an imported photo, otherwise get the default wallpaper. Shared with the other cybr apps along with the theme
+- Media controls position (Appearance): below apps (default), below the search bar in the same frame, or a popup from the music button
+- Shadow: no bright edge line, a brighter start and a slightly wider fade; the search bar and the settings screen frame glow too, and the settings panels glow on the sides as well. The todo, media and search panels use the theme surface in normal mode, never black
+- chromekit 1.2: pick one of 11 themes by code name in Settings > appearance (KATANA, PHANTOM, EMBER, ICEBREAKER, SAKURA, MATRIX, NEON, SODIUM, GHOST, NOMAD, CHOPPER), with a Glass toggle (frosted, see-through panels with a light hairline) and a Shadow toggle (a glow in the theme colour). The per-colour palette pickers are gone; existing installs move to KATANA once
+- Each theme has a bundled default wallpaper, a glass and a regular version, used unless you chose your own photo. Blur, opacity and noise stay; noise is gentler (100% is about a fifth of the old strength, default 10%)
+- Every cut corner comes in a pair, top-start and bottom-end (mirrored in RTL): 6dp on dialogs, menus, toasts, the search bar, the todo + nav frame and square icons; 10dp on the settings screen frame, the settings panels and the media panel
+- Home: the todo panel and the bottom nav share one frame with a separator line, as wide as the search bar and the media panel; with todo off the frame holds the nav alone. Frosted glass in glass mode
+- Shadow is smooth (no visible steps), narrower and subtler (chromekit). With Shadow off nothing is drawn around panels, glass or not. Glass no longer turns frames and separators grey; panels sit at the same distance from the edges in every theme and mode
+- Settings: no `[ ... ]` menu; the source links are in a new ABOUT section, side by side. Icons, the app list and the font moved to Appearance. Panels use the theme surface in normal mode; the list has a cut line at the top and the bottom; in glass mode the main panel has its own lighter, less blurred background
+- The search bar is always at the top: the bottom position option is gone (the old setting is cleared)
+- Icon shapes are rounded square, circle and square (square takes the panel cut). Original and squircle move to rounded square. Icon artwork no longer spills past round frames
+- Icon tint, icon frame and sound bar colours follow the theme unless you set one
+- "apply this theme to other cybr apps" shares the theme, Glass, Shadow and wallpaper with the other cybr apps through a read-only provider (no new permission, no writes)
 - cybrcore UI standard 1.1: new defaults for task text (`#B8B3B6`) and border (`red.dim` `#B34A51`); the app list stays red. Body, secondary text, fields, dividers and press states use fixed tokens. Colours you picked yourself are kept
 - Every press uses the cybrcore press state: solid red with a black label, held at least 140 ms, then a short phosphor fade, with a keyboard-tap haptic (no new permission). App list rows now follow it too
 - Dialogs: black fill, red frame with one chamfered corner, `// TITLE` header, one row of `[ BUTTONS ]`; destructive confirms read `[ ! LABEL ]`, input errors read `!!` in magenta

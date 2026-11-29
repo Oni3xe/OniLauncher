@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   chromekit 1.1 gestures screen, same chrome as activity_settings.xml: // SETTINGS header with the
-  page in cyan, the gesture rows in one chamfered panel, a note, and one action bar ([ BACK ] [ ... ]).
+  page in cyan, the gesture rows in one chamfered panel, a note, and one action bar ([ BACK ]).
   Colours are tokens only: this screen is not repainted from the user palette.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -24,7 +24,8 @@
             android:letterSpacing="0.071" android:fontFamily="@font/rajdhani_semibold" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_deep" />
+    <!-- List cut lines, top and bottom, in the frame colour (red.dim in the active theme) -->
+    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_dim" />
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:fillViewport="true">
@@ -47,7 +48,9 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- One row, never wraps or scrolls: [ BACK ] [ ... ] -->
+    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_dim" />
+
+    <!-- One row, never wraps or scrolls: [ BACK ] -->
     <com.oni3xe.cybrlauncher.chromekit.HudActionBar
         android:id="@+id/gesturesBar"
         android:layout_width="match_parent" android:layout_height="wrap_content"

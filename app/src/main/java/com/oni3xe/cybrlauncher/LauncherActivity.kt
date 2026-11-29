@@ -1,5 +1,9 @@
 package com.oni3xe.cybrlauncher
 
+import android.graphics.Color
+import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import com.oni3xe.cybrlauncher.chromekit.HudPress
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -68,10 +72,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var ramText: TextView
     private lateinit var dateText: TextView
     private lateinit var searchInput: EditText
+    /** The search bar's frame; holds the media panel with media controls "below search bar". */
+    private lateinit var searchPanel: LinearLayout
+    private lateinit var searchMediaDivider: View
+    /** Media controls "popup": the open popup holding [mediaPanel], or null. */
+    private var mediaPopup: android.app.Dialog? = null
     private lateinit var clearBtn: View
     private lateinit var screenTimeText: TextView
     private lateinit var searchTopSlot: FrameLayout
-    private lateinit var searchBottomSlot: FrameLayout
     private lateinit var favoritesBox: LinearLayout
     private lateinit var favoritesRow: LinearLayout
     private lateinit var homeDock: LinearLayout
@@ -104,11 +112,14 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private var paneDivider: View? = null
     private var dockedIme = false
     private var floatingIme = false
+    /** A keyboard is up (docked; a floating one leaves the bottom free): the todo + bottom bar hide. */
+    private var imeUp = false
+    private lateinit var todoTab: ImageView
+    private lateinit var addTaskRow: View
 
     private lateinit var todoList: MaxHeightRecyclerView
     private lateinit var todoDivider: View
     private lateinit var todoSection: View
-    private lateinit var todoInput: EditText
     private lateinit var todoCount: TextView
     private lateinit var todoUndo: TextView
     private lateinit var appListFrame: View
@@ -128,7 +139,11 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     // Set when any setting changes; UI is re-applied on next resume instead of every resume
     private var uiDirty = true
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> uiDirty = true }
-    private val appsListener: () -> Unit = { onAppsChanged() }
+    // App list changes while stopped are applied on the next start (no view work in the background)
+    private val appsListener: () -> Unit = { if (started) onAppsChanged() else appsDirty = true }
+    /** Between onStart and onStop. While stopped the launcher does no background work at all. */
+    private var started = false
+    private var appsDirty = false
 
     // Media - event driven via session listener + controller callback (no polling)
     private var sessionsListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
@@ -186,13 +201,15 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
         setContentView(R.layout.activity_launcher)
+        // Glitch overlay on top of everything (Appearance; off by default). Idle between bursts.
+        glitchOverlay = com.oni3xe.chromekit.views.GlitchOverlayView(this)
+        addContentView(glitchOverlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         rootLayout = findViewById(R.id.rootLayout)
         clockText = findViewById(R.id.clockText)
         ramText = findViewById(R.id.ramText)
         dateText = findViewById(R.id.dateText)
         searchTopSlot = findViewById(R.id.searchTopSlot)
-        searchBottomSlot = findViewById(R.id.searchBottomSlot)
         favoritesBox = findViewById(R.id.favoritesBox)
         favoritesRow = findViewById(R.id.favoritesRow)
         homeDock = findViewById(R.id.homeDock)
@@ -204,6 +221,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         mediaPlay = findViewById(R.id.mediaPlay)
         mediaNext = findViewById(R.id.mediaNext)
         searchInput = findViewById(R.id.searchInput)
+        searchPanel = findViewById(R.id.searchPanel)
+        searchMediaDivider = findViewById(R.id.searchMediaDivider)
         clearBtn = findViewById(R.id.clearBtn)
         screenTimeText = findViewById(R.id.screenTimeText)
         appList = findViewById(R.id.appList)
@@ -219,7 +238,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         todoList = findViewById(R.id.todoList)
         todoDivider = findViewById(R.id.todoDivider)
         todoSection = findViewById(R.id.todoSection)
-        todoInput = findViewById(R.id.todoInput)
+        todoTab = findViewById(R.id.todoTab)
+        addTaskRow = findViewById(R.id.addTaskRow)
+        todoTab.setOnClickListener {
+            Prefs.setTodoCollapsed(this, !Prefs.todoCollapsed(this))
+            applyTodoCollapsed()
+        }
+        applyTodoCollapsed()
         todoCount = findViewById(R.id.todoCount)
         todoUndo = findViewById(R.id.todoUndo)
         appListFrame = findViewById(R.id.appListFrame)
@@ -227,12 +252,15 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         scrubber.onJump = { pos -> (appList.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(pos, 0) }
         headerGroup = findViewById(R.id.headerGroup)
         resultsGroup = findViewById(R.id.resultsGroup)
+        // Footer shows / hides (todo while searching) move the results' bottom edge: re-fit the keyboard room
+        resultsGroup.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (top != oldTop || bottom != oldBottom) resultsGroup.post { updateResultsImePadding() }
+        }
         footerGroup = findViewById(R.id.footerGroup)
         navGroup = findViewById(R.id.navGroup)
 
         applyOrientation()
         setupInsets()
-        todoInput.setOnFocusChangeListener { _, _ -> updateCompact() }
 
         IconStyle.apply(autoLaunchIcon)
 
@@ -291,19 +319,10 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             supportsChangeAnimations = false
             addDuration = 140; removeDuration = 140; moveDuration = 160
         }
-        todoInput.setOnEditorActionListener { _, actionId, event ->
-            when {
-                actionId == EditorInfo.IME_ACTION_DONE -> { addTodo(); true }
-                // A hardware Enter arrives as key events; handling both stops Android moving focus
-                // down to the results list (which shows as a grey block)
-                event?.keyCode == KeyEvent.KEYCODE_ENTER -> { if (event.action == KeyEvent.ACTION_DOWN) addTodo(); true }
-                else -> false
-            }
-        }
-        findViewById<View>(R.id.addTodoBtn).setOnClickListener { addTodo() }
+        findViewById<View>(R.id.addTodoBtn).setOnClickListener { showAddTodo() }
         screenTimeText.setOnClickListener { onScreenTimeClick() }
         settingsBtn.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            openSettingsTask()
         }
         updateTodoCount()
 
@@ -371,12 +390,18 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             val reserve = if (floatingIme) minOf(dp(FLOATING_KEYBOARD_DP), v.width * 0.4f).toInt() else 0
             val onLeft = Prefs.floatingKeyboardLeft(this)
             v.setPadding(bars.left + (if (onLeft) reserve else 0), bars.top, bars.right + (if (onLeft) 0 else reserve), v.paddingBottom)
-            todoList.maxHeightPx = if (imeVisible || landscape) dp(72f).toInt() else todoList.xmlMaxHeightPx
-            // While the keyboard animates, onProgress drives the bottom padding frame-by-frame
-            if (!imeAnimating) {
-                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, max(bars.bottom, imeBottom))
-            }
-            if (docked != dockedIme) { dockedIme = docked; updateCompact() }
+            // The home todo (and the bottom bar in its frame) stays put under the keyboard: tasks are
+            // typed in the "add task" popup, which handles the keyboard itself. Only the results
+            // list makes room for the keyboard ([updateResultsImePadding]).
+            todoList.maxHeightPx = if (landscape) dp(72f).toInt() else todoList.xmlMaxHeightPx
+            if (v.paddingBottom != bars.bottom) v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom)
+            // While the keyboard animates, onProgress drives the results padding frame-by-frame
+            if (!imeAnimating) { imeBottomPx = if (imeVisible) imeBottom else 0; updateResultsImePadding() }
+            // Remember the keyboard height, so the add-task popup opens straight at its final place
+            if (imeVisible && imeBottom > 0) Prefs.setImeHeight(this, landscape, imeBottom)
+            // The keyboard may be see-through: the todo and bottom bar hide while it's up
+            val up = imeVisible && !floatingIme && imeBottom > bars.bottom
+            if (docked != dockedIme || up != imeUp) { dockedIme = docked; imeUp = up; updateCompact() }
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.setWindowInsetsAnimationCallback(rootLayout,
@@ -385,9 +410,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                     if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) imeAnimating = true
                 }
                 override fun onProgress(insets: WindowInsetsCompat, running: MutableList<WindowInsetsAnimationCompat>): WindowInsetsCompat {
-                    val bottom = max(navBottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
-                    if (rootLayout.paddingBottom != bottom)
-                        rootLayout.setPadding(rootLayout.paddingLeft, rootLayout.paddingTop, rootLayout.paddingRight, bottom)
+                    imeBottomPx = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    updateResultsImePadding()
                     return insets
                 }
                 override fun onEnd(animation: WindowInsetsAnimationCompat) {
@@ -397,6 +421,36 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                     }
                 }
             })
+    }
+
+    /** The keyboard's height from the window bottom (0 when hidden). */
+    private var imeBottomPx = 0
+    private val imeLoc = IntArray(2)
+
+    /**
+     * Keeps the search results above the keyboard without moving anything else: [resultsGroup]
+     * gets bottom padding for the part of the keyboard that overlaps it. Its bounds don't change, so
+     * the todo / bottom bar frame below it stays where it is (under the keyboard).
+     */
+    private fun updateResultsImePadding() {
+        if (!::resultsGroup.isInitialized) return
+        val pad = if (imeBottomPx <= 0 || resultsGroup.height == 0) 0 else {
+            resultsGroup.getLocationInWindow(imeLoc)
+            val below = resultsGroup.rootView.height - (imeLoc[1] + resultsGroup.height)
+            (imeBottomPx - below).coerceAtLeast(0)
+        }
+        if (resultsGroup.paddingBottom != pad) resultsGroup.setPadding(resultsGroup.paddingLeft, resultsGroup.paddingTop, resultsGroup.paddingRight, pad)
+    }
+
+    /**
+     * Settings run in their own task (manifest taskAffinity), never on top of this home task: an app
+     * screen inside the home task confuses recents/overview (the home task is never a recents card,
+     * so overview had no current card and jumped to the far end, and "home" landed back on settings).
+     * Each open starts settings fresh at its main page.
+     */
+    private fun openSettingsTask() {
+        startActivity(Intent(this, SettingsActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -455,18 +509,115 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             rootLayout.addView(headerGroup, rows(wrap))
             rootLayout.addView(resultsGroup, rows(0, 1f))
             rootLayout.addView(footerGroup, rows(wrap))
-            rootLayout.addView(navGroup, rows(wrap))
+            // Portrait: the nav shares the todo frame, under the separator
+            footerGroup.addView(navGroup, rows(wrap))
         }
         // There's less height in landscape
         (clockText.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dp(if (land) 16f else 32f).toInt()
+        // New layout params drop the panel margins
+        if (::todoAdapter.isInitialized) applyPanelFrames()
         focused?.requestFocus()
+    }
+
+    /**
+     * Home frames. Portrait: the todo panel and the bottom nav share ONE frame (6dp cuts on the
+     * top-start and bottom-end corners) with a separator line in the frame colour; with todo off
+     * (or stepping aside for search / all apps) the frame holds the nav alone. Landscape: the nav
+     * sits in the apps pane, so todo and nav get a frame each. Frosted glass in glass mode. The
+     * 1dp stroke lines up with the search bar and the media panel ([FRAME_INSET_DP] from the edge,
+     * the same in every theme and mode). The search bar gets the 6dp cuts too.
+     */
+    private fun applyPanelFrames() {
+        val pal = Palette.of(this)
+        // Never black: the theme surface like the settings items (the scrim in glass mode)
+        val fill = HudScreen.panelFill()
+        val footer = ChamferedFrame.attach(footerGroup, FOOTER_CHAMFER_DP, 0f, pal.border, fill = fill,
+            contentPadDp = 0f, backdrop = true)
+        setFrameMargins(footerGroup, footer)
+        todoDivider.setBackgroundColor(pal.border)
+        val h = dp(8f).toInt(); val v = dp(4f).toInt()
+        if (navGroup.parent === footerGroup) {
+            // Inside the shared frame: plain nav, no frame of its own
+            if (navGroup.background != null) navGroup.background = null
+            if (navGroup.paddingLeft != h || navGroup.paddingTop != v) navGroup.setPadding(h, v, h, v)
+            clearMargins(navGroup)
+        } else {
+            val nav = ChamferedFrame.attach(navGroup, FOOTER_CHAMFER_DP, 0f, pal.border, fill = fill,
+                contentPadDp = 0f, backdrop = true)
+            val o = nav.outerPx().toInt()
+            if (navGroup.paddingLeft != h + o || navGroup.paddingTop != v + o) navGroup.setPadding(h + o, v + o, h + o, v + o)
+            setFrameMargins(navGroup, nav)
+        }
+        updateFooterVisibility()
+        applySearchFrame()
+    }
+
+    /** The separator shows only between a visible todo and the nav; an empty frame hides. */
+    private fun updateFooterVisibility() {
+        val todo = todoSection.visibility == View.VISIBLE
+        val navInside = navGroup.parent === footerGroup && navGroup.visibility == View.VISIBLE
+        todoDivider.visibility = if (todo && navInside) View.VISIBLE else View.GONE
+        footerGroup.visibility = if ((todo || navInside) && !imeUp) View.VISIBLE else View.GONE
+    }
+
+    /** The header's chevron collapses the todo to its header line (list and add-task row hidden); remembered. */
+    private fun applyTodoCollapsed() {
+        val collapsed = Prefs.todoCollapsed(this)
+        val v = if (collapsed) View.GONE else View.VISIBLE
+        todoList.visibility = v
+        addTaskRow.visibility = v
+        // The chevron points down to collapse, up to expand
+        todoTab.rotation = if (collapsed) 180f else 0f
+        todoTab.contentDescription = if (collapsed) "expand todo" else "collapse todo"
+    }
+
+    /**
+     * Search bar: 1dp border, 6dp cuts on the top-start and bottom-end corners, the panel fill
+     * (surface.1; frosted in glass mode), on [searchPanel], which keeps the field's size. Shadow
+     * glows outside it into the 20dp side margins and the space above and below
+     * ([ShadowMode.OUTSIDE]), so the containers up the tree must not clip it. With media controls
+     * "below search bar" the now-playing panel sits in the same frame under a separator.
+     */
+    private fun applySearchFrame() {
+        val f = (searchPanel.background as? ChamferedFrame) ?: ChamferedFrame()
+        f.density = resources.displayMetrics.density
+        f.chamferPx = dp(com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP)
+        f.strokePx = dp(1f)
+        f.borderColor = Palette.of(this).border
+        f.fillColor = HudScreen.panelFill()
+        f.allowShadow = true
+        f.shadowMode = ShadowMode.OUTSIDE
+        f.backdrop = true
+        f.hook(searchPanel)
+        if (searchPanel.background !== f) searchPanel.background = f else f.invalidateSelf()
+        searchMediaDivider.setBackgroundColor(Palette.of(this).border)
+        ChamferedFrame.unclip(searchPanel, levels = 4)
+    }
+
+    /** Stroke [FRAME_INSET_DP] from the sides (like the search bar), the glow room taken from it. */
+    private fun setFrameMargins(view: View, frame: ChamferedFrame) {
+        // The fade's faint tail may reach past the reserved room
+        ChamferedFrame.unclip(view)
+        val side = (dp(FRAME_INSET_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
+        val bottom = (dp(FRAME_BOTTOM_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.marginStart != side || lp.marginEnd != side || lp.bottomMargin != bottom) {
+            lp.marginStart = side; lp.marginEnd = side; lp.bottomMargin = bottom
+            view.layoutParams = lp
+        }
+    }
+
+    private fun clearMargins(view: View) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.marginStart != 0 || lp.marginEnd != 0 || lp.bottomMargin != 0) {
+            lp.marginStart = 0; lp.marginEnd = 0; lp.bottomMargin = 0
+            view.layoutParams = lp
+        }
     }
 
     private fun resetHomeState() {
         cancelAutoLaunch()
         launchCooldown = false
-        // Otherwise the keyboard stays closed on return and typing goes into the todo box
-        if (todoInput.hasFocus()) searchInput.requestFocus()
         if (keepAllAppsOpen) {
             // Returning from app info - keep all apps open
             keepAllAppsOpen = false
@@ -504,7 +655,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     /** Not on anything you can tap: the clock, search, todo, music bar, buttons or an app row. */
     private fun isEmptySpace(e: MotionEvent): Boolean {
-        if (startsIn(e, clockText, screenTimeText, searchTopSlot, searchBottomSlot, homeDock,
+        if (startsIn(e, clockText, screenTimeText, searchTopSlot, homeDock,
                 autoLaunchBar, todoSection, navGroup)) return false
         if (!appList.isShown || !appList.getGlobalVisibleRect(hitRect)) return true
         if (!hitRect.contains(e.rawX.toInt(), e.rawY.toInt())) return true
@@ -559,12 +710,29 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     // --- Settings-driven UI ---
 
+    private lateinit var glitchOverlay: com.oni3xe.chromekit.views.GlitchOverlayView
+
+    private fun pauseGlitch() {
+        glitchOverlay.spec = null
+        glitchOverlay.visibility = View.GONE
+    }
+
+    private fun applyGlitch() {
+        // Theme main + accent; the spec's tint switches it to the main colour only, at a higher alpha
+        glitchOverlay.primary = ThemeColor.RED
+        glitchOverlay.secondary = ThemeColor.CYAN
+        // Visible BEFORE the spec: setting the spec (re)starts the timer only if the view is shown
+        val spec = Prefs.glitch(this)
+        glitchOverlay.visibility = if (spec == null) View.GONE else View.VISIBLE
+        glitchOverlay.spec = spec
+    }
+
     private fun applyUi() {
         uiDirty = false
+        applyGlitch()
         applyPalette()
         IconStyle.apply(autoLaunchIcon)
         @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
-        applySearchPosition()
         applyHomeVisibility()
         applyFont()
         updateMusicBarVisibility()
@@ -583,33 +751,9 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         paneDivider?.setBackgroundColor(Palette.of(this).border)
         if (::soundBar.isInitialized) soundBar.setBarColor(Prefs.soundBarColor(this))
         if (::mediaPanel.isInitialized) applyMediaFrames()
+        applyPanelFrames()
         todoAdapter.notifyDataSetChanged()
         adapter.notifyDataSetChanged()
-    }
-
-    private fun applySearchPosition() {
-        val target = if (Prefs.searchAtBottom(this)) searchBottomSlot else searchTopSlot
-        val other = if (target === searchTopSlot) searchBottomSlot else searchTopSlot
-        // Move the search views into the right slot (works in both directions)
-        if (searchInput.parent !== target) {
-            val hadFocus = searchInput.hasFocus()
-            (searchInput.parent as? ViewGroup)?.removeView(searchInput)
-            (clearBtn.parent as? ViewGroup)?.removeView(clearBtn)
-            target.addView(searchInput)
-            target.addView(clearBtn)
-            if (hadFocus) searchInput.requestFocus()
-        }
-        target.visibility = View.VISIBLE
-        other.visibility = View.GONE
-        // Favorites + media dock: directly under the search field at the top, or just above it
-        // when search sits at the bottom, so the panel has room to open without covering todo.
-        val slotParent = target.parent as ViewGroup
-        val want = if (Prefs.searchAtBottom(this)) slotParent.indexOfChild(target)
-            else slotParent.indexOfChild(target) + 1
-        if (homeDock.parent !== slotParent || slotParent.indexOfChild(homeDock) != want) {
-            (homeDock.parent as? ViewGroup)?.removeView(homeDock)
-            slotParent.addView(homeDock, want.coerceIn(0, slotParent.childCount))
-        }
     }
 
     private fun applyFont() {
@@ -648,16 +792,42 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     // it, a dialog-style activity), and the bar would read "no music playing" during that
     override fun onStart() {
         super.onStart()
+        started = true
         startMusic()
         updateSoundBar()
+        applyGlitch()
+        Wallpaper.prepare(this)
+        if (appsDirty) { appsDirty = false; onAppsChanged() }
     }
 
+    /**
+     * Stopped (another app, recents or the screen off on top): everything that runs on its own
+     * stops here and nothing touches views, focus, the keyboard, windows or tasks until onStart.
+     * With a 3rd-party home, the system's fallback recents reloads (and snaps back to its hidden
+     * home tile) on every task-stack change, so the home task must stay completely still.
+     */
     override fun onStop() {
         super.onStop()
+        started = false
+        handler.removeCallbacks(clockRunnable)
+        handler.removeCallbacks(ramRunnable)
+        cancelAutoLaunch()
+        pauseGlitch()
         stopSoundBar()
         stopMusic()
-        // Reset while hidden, so returning home shows a clean screen without a visible flicker
+    }
+
+    // Reset just before showing again (not while stopped), so returning home shows a clean screen
+    override fun onRestart() {
+        super.onRestart()
         resetHomeState()
+    }
+
+    /** Under memory pressure in the background, drop the wallpaper caches (rebuilt on the next start). */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !started) Wallpaper.trim()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -675,7 +845,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         // On first launch the welcome prompt is about to open (once apps load); showing the keyboard
         // now would make it flash open and shut. It opens normally once the prompts are dismissed.
         if (Prefs.isFirstLaunch(this)) return
-        if (hasFocus && !showingAllApps && !todoInput.hasFocus() && Prefs.autoKeyboard(this)) showKeyboard()
+        if (hasFocus && !showingAllApps && Prefs.autoKeyboard(this)) showKeyboard()
     }
 
     // --- First launch ---
@@ -686,7 +856,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
      */
     private fun showFirstLaunchSetup() {
         val isDefault = isDefaultLauncher()
-        val openSettings = { startActivity(Intent(this, SettingsActivity::class.java)) }
+        val openSettings = { openSettingsTask() }
         val message = "type to launch any app - one match opens on its own.\n\n" +
             "tip: long press an app to give it a keyword, like \"wa\" for whatsapp.\n\n" +
             "fonts, gestures, the now playing bar and more are in settings." +
@@ -711,18 +881,44 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     // --- Swipes (down / up / left / right) on the home screen ---
 
+    /**
+     * True when [ev] starts in the system gesture area (gesture nav's bottom home/recents strip and
+     * the side back edges). Those touches belong to the system: the launcher's own swipes, double tap
+     * and long press must not also fire there, or they race the home/overview transition.
+     */
+    private fun inSystemGestureArea(ev: MotionEvent): Boolean {
+        val root = window.decorView
+        val insets = ViewCompat.getRootWindowInsets(root) ?: return false
+        val g = insets.getInsets(WindowInsetsCompat.Type.systemGestures() or WindowInsetsCompat.Type.mandatorySystemGestures())
+        root.getLocationOnScreen(edgeLoc)
+        val x = ev.rawX - edgeLoc[0]
+        val y = ev.rawY - edgeLoc[1]
+        return x < g.left || x > root.width - g.right || y < g.top || y > root.height - g.bottom
+    }
+    private val edgeLoc = IntArray(2)
+    private var edgeTouch = false
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Watches every touch for double tap / long press; it never consumes them
-        homeGestureDetector.onTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) edgeTouch = inSystemGestureArea(ev)
+        // Watches every touch for double tap / long press; it never consumes them. Not for touches
+        // that start in the system gesture area (they're the system's home/back/recents gestures).
+        if (!edgeTouch) homeGestureDetector.onTouchEvent(ev)
+        else if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            // Drop any half-seen double tap / long press so it can't fire under a system gesture
+            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+            homeGestureDetector.onTouchEvent(cancel)
+            cancel.recycle()
+        }
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 pullStartX = ev.rawX; pullStartY = ev.rawY; pullTriggered = false
                 // Only watch directions that have an action, and never steal a scroll from a list
-                // that can still move that way, or a horizontal drag inside the music bar / text boxes
-                val home = gesturesAllowed()
+                // that can still move that way, or a horizontal drag inside the music bar / text boxes.
+                // Never from the system gesture area.
+                val home = gesturesAllowed() && !edgeTouch
                 swipeDown = home && Prefs.gesture(this, Prefs.Gesture.SWIPE_DOWN).isNotEmpty() && !startsInList(ev, -1)
                 swipeUp = home && Prefs.gesture(this, Prefs.Gesture.SWIPE_UP).isNotEmpty() && !startsInList(ev, 1)
-                val sideways = home && !startsIn(ev, homeDock, searchInput, todoInput)
+                val sideways = home && !startsIn(ev, homeDock, searchPanel)
                 swipeLeft = sideways && Prefs.gesture(this, Prefs.Gesture.SWIPE_LEFT).isNotEmpty()
                 swipeRight = sideways && Prefs.gesture(this, Prefs.Gesture.SWIPE_RIGHT).isNotEmpty()
             }
@@ -870,16 +1066,16 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
      */
     private fun updateCompact() {
         // Landscape results have their own pane, so only a docked keyboard's lost height matters there.
-        // The clock and music fit beside it; typing a task swaps them for the todo section.
+        // Tasks are typed in a popup, so the header and todo never have to make room for one.
         val compact = if (landscape) dockedIme else showingAllApps || searchInput.text.isNotBlank()
-        val editingTodo = landscape && dockedIme && todoInput.hasFocus()
-        headerGroup.visibility = if (editingTodo) View.GONE else View.VISIBLE
-        val todo = if ((compact && !editingTodo) || !Prefs.showTodo(this)) View.GONE else View.VISIBLE
-        if (todoSection.visibility != todo) { todoSection.visibility = todo; todoDivider.visibility = todo }
-        homeDock.visibility = if (showingAllApps || editingTodo) View.GONE else View.VISIBLE
+        headerGroup.visibility = View.VISIBLE
+        val todo = if (compact || !Prefs.showTodo(this)) View.GONE else View.VISIBLE
+        if (todoSection.visibility != todo) todoSection.visibility = todo
+        homeDock.visibility = if (showingAllApps) View.GONE else View.VISIBLE
         applyMediaPanel(animate = false)
         // Beside a docked keyboard the results only have room for a row or two without these buttons
-        navGroup.visibility = if (landscape && dockedIme && searchInput.text.isNotBlank()) View.GONE else View.VISIBLE
+        navGroup.visibility = if (imeUp || (landscape && dockedIme && searchInput.text.isNotBlank())) View.GONE else View.VISIBLE
+        updateFooterVisibility()
         // Stays visible in all apps even if hidden, as it's the way to close it
         allAppsBtn.visibility = if (Prefs.showAllAppsButton(this) || showingAllApps) View.VISIBLE else View.GONE
         settingsBtn.visibility = if (Prefs.showSettingsButton(this)) View.VISIBLE else View.GONE
@@ -907,6 +1103,11 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun searchingHome() = !showingAllApps && searchInput.text.isNotBlank() && !landscape
 
     private fun toggleMediaPanel() {
+        // Popup: the music button opens the media console as a centred popup over home
+        if (Prefs.mediaPosition(this) == Prefs.MEDIA_POPUP) {
+            if (mediaPopup == null) openMediaPopup() else mediaPopup?.dismiss()
+            return
+        }
         // The toggle lives in the nav bar and stays visible in all apps; opening it returns home first
         if (showingAllApps) {
             Prefs.setMediaPanelExpanded(this, true)
@@ -919,37 +1120,79 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     }
 
     /**
-     * The music-note toggle sits in the bottom nav. The panel still opens under the favorites /
-     * search field. Frame width matches the search box: 20dp inset, 1dp stroke; the glow sits in
-     * that 20dp margin so the border lines up.
+     * The music-note toggle sits in the bottom nav. Where the panel opens follows Appearance >
+     * media controls position: below the pinned apps (default; its own frame, 20dp inset like the
+     * search bar), below the search bar (inside the search bar's frame, under a separator), or as a
+     * popup ([openMediaPopup]). Inline, it collapses while searching and hides in all apps.
      */
     private fun applyMediaPanel(animate: Boolean) {
         if (!::mediaPanel.isInitialized) return
+        val pos = Prefs.mediaPosition(this)
+        if (pos != Prefs.MEDIA_POPUP) mediaPopup?.dismiss()
         applyMediaFrames()
+        if (pos == Prefs.MEDIA_POPUP) {
+            setMediaPanelVisible(mediaPopup != null, animate = false)
+            return
+        }
         val wantOpen = Prefs.mediaPanelExpanded(this) &&
-            homeDock.visibility == View.VISIBLE &&
+            (pos == Prefs.MEDIA_BELOW_SEARCH || homeDock.visibility == View.VISIBLE) &&
             !showingAllApps &&
             !searchingHome()
         setMediaPanelVisible(wantOpen, animate)
     }
 
+    /** Moves [mediaPanel] into [parent] (at the end) if it isn't there yet. */
+    private fun moveMediaPanel(parent: ViewGroup) {
+        if (mediaPanel.parent === parent) return
+        mediaPanelAnimator?.cancel()
+        (mediaPanel.parent as? ViewGroup)?.removeView(mediaPanel)
+        parent.addView(mediaPanel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun setMargins(view: View, side: Int, top: Int) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        if (lp.marginStart != side || lp.marginEnd != side || lp.topMargin != top) {
+            lp.marginStart = side; lp.marginEnd = side; lp.topMargin = top
+            view.layoutParams = lp
+        }
+    }
+
     private fun applyMediaFrames() {
         val pal = Palette.of(this)
-        ChamferedFrame.attach(
-            mediaPanel,
-            chamferDp = PANEL_CHAMFER_DP,
-            glowDp = PANEL_GLOW_DP,
-            border = pal.border,
-            contentPadDp = PANEL_GLOW_DP + PANEL_CHAMFER_DP,
-        )
-        // 20dp inset like the search slot; subtract the glow so the 1dp stroke lines up with search_bg
-        val margin = dp(FRAME_INSET_DP - PANEL_GLOW_DP).toInt().coerceAtLeast(0)
-        val lp = mediaPanel.layoutParams as ViewGroup.MarginLayoutParams
-        if (lp.marginStart != margin || lp.marginEnd != margin) {
-            lp.marginStart = margin
-            lp.marginEnd = margin
-            mediaPanel.layoutParams = lp
+        when (Prefs.mediaPosition(this)) {
+            Prefs.MEDIA_BELOW_SEARCH -> {
+                // Same frame as the search bar: no frame of its own
+                moveMediaPanel(searchPanel)
+                if (mediaPanel.background != null) mediaPanel.background = null
+                if (mediaPanel.paddingLeft != 0 || mediaPanel.paddingTop != 0) mediaPanel.setPadding(0, 0, 0, 0)
+                setMargins(mediaPanel, 0, 0)
+            }
+            Prefs.MEDIA_POPUP -> {
+                // Lives in the popup while it's open; parked (hidden) in the dock otherwise
+                if (mediaPopup == null) moveMediaPanel(homeDock)
+                if (mediaPanel.background != null) mediaPanel.background = null
+                val pad = dp(4f).toInt()
+                if (mediaPanel.paddingLeft != pad) mediaPanel.setPadding(pad, 0, pad, 0)
+                setMargins(mediaPanel, 0, 0)
+            }
+            else -> {
+                moveMediaPanel(homeDock)
+                val f = ChamferedFrame.attach(
+                    mediaPanel,
+                    chamferDp = PANEL_CHAMFER_DP,
+                    glowDp = 0f,
+                    border = pal.border,
+                    // Never black: the theme surface like the settings items (the scrim in glass mode)
+                    fill = HudScreen.panelFill(),
+                    contentPadDp = PANEL_CHAMFER_DP,
+                    backdrop = true,
+                )
+                // 20dp inset like the search bar; the glow room comes out of it so the 1dp strokes line up
+                setMargins(mediaPanel, (dp(FRAME_INSET_DP) - f.outerPx()).toInt().coerceAtLeast(0), dp(MEDIA_TOP_DP).toInt())
+                ChamferedFrame.unclip(mediaPanel)
+            }
         }
+        updateSearchMediaDivider()
         mediaDivider.setBackgroundColor(pal.border)
         val icon = ColorStateList.valueOf(pal.option)
         mediaPrev.imageTintList = icon
@@ -958,11 +1201,36 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         applyNavButtons()
     }
 
+    /** The separator between the search field and the media panel shows only while they share the frame. */
+    private fun updateSearchMediaDivider() {
+        val show = mediaPanel.parent === searchPanel && mediaPanel.visibility == View.VISIBLE
+        searchMediaDivider.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    /** Media controls "popup": the now-playing console in a centred chromekit popup over home. */
+    private fun openMediaPopup() {
+        if (mediaPopup != null) return
+        val host = FrameLayout(this)
+        mediaPanelAnimator?.cancel()
+        (mediaPanel.parent as? ViewGroup)?.removeView(mediaPanel)
+        host.addView(mediaPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Popup only: a media volume slider beside the close button (not in the inline positions)
+        mediaPopup = CyberDialog.popup(this, "now playing", host, footerStart = CyberDialog.mediaVolumeSlider(this)) {
+            mediaPopup = null
+            (mediaPanel.parent as? ViewGroup)?.removeView(mediaPanel)
+            setMediaPanelVisible(false, animate = false)
+            applyMediaPanel(animate = false)
+        }
+        applyMediaFrames()
+        setMediaPanelVisible(true, animate = false)
+    }
+
     private fun setMediaPanelVisible(show: Boolean, animate: Boolean) {
         applyNavButtons()
         mediaPanelAnimator?.cancel()
         if (show) {
             mediaPanel.visibility = View.VISIBLE
+            updateSearchMediaDivider()
             updateSoundBar()
             if (!animate) {
                 mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -990,11 +1258,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             if (!animate) {
                 mediaPanel.visibility = View.GONE
                 mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                updateSearchMediaDivider()
                 return
             }
             animatePanelHeight(mediaPanel.height, 0) {
                 mediaPanel.visibility = View.GONE
                 mediaPanel.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                updateSearchMediaDivider()
             }
         }
     }
@@ -1086,14 +1356,17 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     // --- Todo ---
 
-    private fun addTodo() {
-        val text = todoInput.text.toString().trim(); if (text.isEmpty()) return
-        todos.add(TodoItem(System.currentTimeMillis(), text, false, false))
+    /** The + under the tasks: a centred chromekit popup with the task text and an "important" box. */
+    private fun showAddTodo() {
+        CyberDialog.addTask(this, Prefs.imeHeight(this, landscape)) { text, important -> addTodo(text, important) }
+    }
+
+    private fun addTodo(text: String, important: Boolean) {
+        val t = text.trim(); if (t.isEmpty()) return
+        todos.add(TodoItem(System.currentTimeMillis(), t, false, important))
         saveTodos()
         todoAdapter.notifyItemInserted(todos.size - 1)
         todoList.scrollToPosition(todos.size - 1)
-        todoInput.text.clear()
-        searchInput.requestFocus()
     }
 
     private fun saveTodos() { TodoStore.save(this, todos); updateTodoCount() }
@@ -1423,10 +1696,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         } else {
             val lm = (current as? LinearLayoutManager)?.takeIf { it !is GridLayoutManager }
                 ?: LinearLayoutManager(this).also { appList.layoutManager = it }
-            // With the search bar at the bottom, results start right above it (closest to the thumb).
-            // Positions don't change, so the number badges still read 1, 2, 3 from the best match.
-            val reverse = Prefs.searchAtBottom(this) && !showingAllApps
-            if (lm.reverseLayout != reverse) lm.reverseLayout = reverse
+            if (lm.reverseLayout) lm.reverseLayout = false
         }
         adapter.setGrid(columns > 0)
         adapter.setShowIcons(Prefs.showAppIcons(this))
@@ -1617,7 +1887,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         cancelAutoLaunch()
         if (launchCooldown) return
         // Our own entry in the list, shown when the settings button is hidden
-        if (app.packageName == packageName) { startActivity(Intent(this, SettingsActivity::class.java)); return }
+        if (app.packageName == packageName) { openSettingsTask(); return }
         keepAllAppsOpen = false
         // Reveal the app from the icon that was tapped
         val opts = source?.takeIf { it.isShown && it.width > 0 }?.let {
@@ -1640,13 +1910,19 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     // --- All apps ---
 
+    /** The home layout root (not the glitch overlay): All Apps is a mode of it, so it slides as one screen. */
+    private val homeRoot: View? get() = findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0)
+
     override fun openAllApps() {
+        val wasShowing = showingAllApps
         setAllAppsMode(true)
         if (searchInput.text.isNotEmpty()) searchInput.text.clear()
         adapter.update(AppRepository.apps, "", Prefs.getHiddenApps(this))
         appList.scrollToPosition(0)
         updateScrubber()
         hideKeyboard()
+        // The settings slide (same system spec, duration, easing and reduced-motion rule)
+        if (!wasShowing && started) homeRoot?.let { SlideTransition.play(it, SlideTransition.Kind.OPEN) }
     }
 
     /** The list and its frame go together, so a hidden list doesn't keep its share of the space. */
@@ -1667,6 +1943,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         setAllAppsMode(false)
         if (searchInput.text.isNotEmpty()) searchInput.text.clear() else showResults(Results.IDLE)
         if (Prefs.autoKeyboard(this)) showKeyboard()
+        // Slides back like leaving a settings page; not while stopped (onRestart's reset happens off screen)
+        if (started) homeRoot?.let { SlideTransition.play(it, SlideTransition.Kind.CLOSE) }
     }
 
     private fun setAllAppsMode(on: Boolean) {
@@ -1707,8 +1985,13 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         private const val FLOATING_KEYBOARD_DP = 345f
         // Same inset as the search slot / todo field; the panel's 1dp stroke lines up with those boxes
         private const val FRAME_INSET_DP = 20f
-        private const val PANEL_GLOW_DP = 6f
-        private const val PANEL_CHAMFER_DP = com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP
+        private const val PANEL_CHAMFER_DP = LauncherThemes.PANEL_CHAMFER_DP
+        // The shared todo + nav frame (and the nav's own frame in landscape): the 6dp double cut
+        private const val FOOTER_CHAMFER_DP = com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP
+        // Its stroke distance from the bottom
+        private const val FRAME_BOTTOM_DP = 8f
+        /** Gap above the now-playing panel below the pinned apps (as in the layout). */
+        private const val MEDIA_TOP_DP = 6f
         private const val PANEL_ANIM_MS = 220L
     }
 }

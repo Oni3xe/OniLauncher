@@ -4,7 +4,9 @@
     "package": "com.oni3xe.cybrlauncher.chromekit",
     "colorType": "int",
     "hex": true,
-    "xml": "app/src/main/res/values/chromekit_tokens.xml"
+    "xml": "app/src/main/res/values/chromekit_tokens.xml",
+    "themes": "app/src/main/java/com/oni3xe/cybrlauncher/chromekit/theme/Themes.kt",
+    "themesPackage": "com.oni3xe.cybrlauncher.chromekit.theme"
   },
   "check": {
     "profile": "views",
@@ -13,7 +15,8 @@
     ],
     "generated": [
       "app/src/main/java/com/oni3xe/cybrlauncher/chromekit/Tokens.kt",
-      "app/src/main/res/values/chromekit_tokens.xml"
+      "app/src/main/res/values/chromekit_tokens.xml",
+      "app/src/main/java/com/oni3xe/cybrlauncher/chromekit/theme/Themes.kt"
     ],
     "exceptions": [
       [
@@ -59,6 +62,10 @@
       "app/src/main/res/layout/activity_settings.xml",
       "app/src/main/res/layout/item_hud_row.xml",
       "app/src/main/res/layout/activity_gestures.xml"
+    ],
+    "outlines": [
+      "app/src/main/java/com/oni3xe/cybrlauncher/ChamferedFrame.kt",
+      "app/src/main/java/com/oni3xe/cybrlauncher/IconStyle.kt"
     ]
   }
 }

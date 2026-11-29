@@ -1,5 +1,7 @@
 package com.oni3xe.cybrlauncher.chromekit
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -116,11 +118,11 @@ class HudPressDrawable(
         val fillColor: Int
         val frameColor: Int?
         when {
-            !enabledState -> { fillColor = android.graphics.Color.TRANSPARENT; frameColor = Tokens.Color.DISABLED }
-            visual == Visual.PRESSED -> { fillColor = Tokens.Color.RED; frameColor = Tokens.Color.RED_BRIGHT }
-            visual == Visual.DECAY -> { fillColor = Tokens.Color.RED_DEEP; frameColor = Tokens.Color.RED_DIM }
-            selected -> { fillColor = Tokens.Color.CYAN_DEEP; frameColor = Tokens.Color.CYAN }
-            else -> { fillColor = normalFill; frameColor = Tokens.Color.RED_DIM }
+            !enabledState -> { fillColor = android.graphics.Color.TRANSPARENT; frameColor = ThemeColor.DISABLED }
+            visual == Visual.PRESSED -> { fillColor = ThemeColor.RED; frameColor = ThemeColor.RED_BRIGHT }
+            visual == Visual.DECAY -> { fillColor = ThemeColor.RED_DEEP; frameColor = ThemeColor.RED_DIM }
+            selected -> { fillColor = ThemeColor.CYAN_DEEP; frameColor = ThemeColor.CYAN }
+            else -> { fillColor = normalFill; frameColor = ThemeColor.RED_DIM }
         }
         if (style == Style.BUTTON && visual == Visual.PRESSED && enabledState) {
             // Layered glow behind the frame (drawBehind strokes, never shadow())
@@ -128,7 +130,7 @@ class HudPressDrawable(
                 val w = px(Tokens.Glow.STROKES_DP[i])
                 stroke.pathEffect = null
                 stroke.strokeWidth = w
-                stroke.color = withAlpha(ColorUtils.setAlphaComponent(Tokens.Color.RED, (Tokens.Glow.ALPHA[i] * 255).toInt()), drawAlpha)
+                stroke.color = withAlpha(ColorUtils.setAlphaComponent(ThemeColor.RED, (Tokens.Glow.ALPHA[i] * 255).toInt()), drawAlpha)
                 canvas.drawRect(rect.left - w / 2, rect.top - w / 2, rect.right + w / 2, rect.bottom + w / 2, stroke)
             }
         }
@@ -185,13 +187,13 @@ object HudPress {
 
     private fun recolor(v: View, pressed: Boolean) {
         if (v is TextView) {
-            if (pressed) memo(v).press(v.textColors, ColorStateList.valueOf(Tokens.Role.ON_FILL))
+            if (pressed) memo(v).press(v.textColors, ColorStateList.valueOf(ThemeRole.ON_FILL))
             else (v.getTag(KEY_TEXT) as? PressMemo<*>)?.release()
         }
         if (v is ImageView && (v.imageTintList != null || v.getTag(KEY_TINT) != null)) {
             if (pressed) {
                 if (v.getTag(KEY_TINT) == null) v.setTag(KEY_TINT, v.imageTintList)
-                v.imageTintList = ColorStateList.valueOf(Tokens.Role.ON_FILL)
+                v.imageTintList = ColorStateList.valueOf(ThemeRole.ON_FILL)
             } else (v.getTag(KEY_TINT) as? ColorStateList)?.let { v.imageTintList = it; v.setTag(KEY_TINT, null) }
         }
         if (v is ViewGroup) for (i in 0 until v.childCount) recolor(v.getChildAt(i), pressed)

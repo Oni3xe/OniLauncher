@@ -28,10 +28,11 @@ Both fonts are bundled unmodified under the [SIL Open Font License 1.1](https://
 
 ## UI standard
 
-Cybr-Launcher follows chromekit, version pinned in [`chromekit.version`](chromekit.version) (1.1.0): dark only, red commands, cyan selection and readouts, `#B8B3B6` body text, `red.dim` frames, square HUD controls with a latched press. Colours stay user-pickable in Settings; the standard sets the defaults, and the app list stays red.
+Cybr-Launcher follows chromekit, version pinned in [`chromekit.version`](chromekit.version) (1.2.0): dark only, one of chromekit's 11 themes (KATANA by default), with optional Glass and Shadow; primary-colour commands, secondary-colour selection and readouts, `red.dim` frames, every cut on two opposite corners (top-start and bottom-end; 6dp controls, 10dp panels), square HUD controls with a latched press. Colours come from the theme, not per-colour pickers.
 
-- The tokens, generator, checker and bundled fonts come from [chromekit](https://github.com/Oni3xe/cybr-chromekit), a git submodule at `chromekit/` pinned to a tag (`git submodule update --init` once per clone). `chromekit/tokens/tokens.json` is the approved tokens file; `python3 chromekit/tools/gen_tokens.py` regenerates `chromekit/Tokens.kt` and `res/values/chromekit_tokens.xml` from it per `chromekit.json`; never edit those by hand. The fonts merge in from `chromekit/fonts` (see `app/build.gradle`).
+- The tokens, generator, checker and bundled fonts come from [chromekit](https://github.com/Oni3xe/cybr-chromekit), a git submodule at `chromekit/` pinned to a tag (`git submodule update --init` once per clone). `chromekit/tokens/tokens.json` is the approved tokens file; `python3 chromekit/tools/gen_tokens.py` regenerates `chromekit/Tokens.kt`, `chromekit/theme/Themes.kt` (from `chromekit/tokens/themes.json`) and `res/values/chromekit_tokens.xml` from it per `chromekit.json`; never edit those by hand. The fonts merge in from `chromekit/fonts` (see `app/build.gradle`).
 - CI runs chromekit's reusable `chromekit-check` workflow: `gen_tokens.py --check` (generated files match the pinned tokens) and `chromekit/tools/check_standard.py` (no raw colour hex outside the tokens, no white text, bundled mono, no wrapping buttons, no shadow glows).
+- Theme sync: with "apply this theme to other cybr apps" on, the read-only `ThemeProvider` (authority `com.oni3xe.cybrlauncher.chromekit.theme`, chromekit's `LauncherThemeContract`) shares the theme, Glass, Shadow and wallpaper. It adds no permission and refuses every write; your own photo is only served to apps signed with the same key.
 - Shared components live in `app/src/main/java/com/oni3xe/cybrlauncher/chromekit/`: `HudButton`, `HudActionRow` and the `HudPress` press state (140 ms latch, phosphor step-off, `KEYBOARD_TAP` haptic, which needs no vibrate permission).
 
 ## Philosophy
@@ -40,10 +41,10 @@ Make a ready-made cyberpunk-inspired launcher, inspired by cybrcore. Add customi
 
 ## Added features
 
-- Hex colour pickers for the palette, including an options colour
-- Icon shape, tint, and a coloured frame
-- Background image, with opacity, blur, and noise, plus a bundled default wallpaper
-- Bundled Rajdhani and JetBrains Mono fonts, and the chromekit 1.1 colour / type defaults
+- chromekit themes: 11 code-named themes (KATANA, PHANTOM, EMBER, ICEBREAKER, SAKURA, MATRIX, NEON, SODIUM, GHOST, NOMAD, CHOPPER), Glass (frosted panels over the wallpaper) and Shadow (a neon glow drawn in strokes)
+- Icon shape (rounded square, circle, or square with the panel cut), tint, and a coloured frame
+- Background image, with opacity, blur, and noise, plus a bundled default wallpaper per theme (a glass and a regular version)
+- Bundled Rajdhani and JetBrains Mono fonts, and the chromekit 1.2 type defaults
 - Pinned favourites: long-press to pin or unpin, up to five, with a label toggle
 - Sound bar visualizer: show/hide, colour, and height. Audio is analysed on the device only and is never recorded, stored, or sent
 - Hyprland-style media pop-up: a chamfered panel with transport controls, opened from a music button in the bottom nav

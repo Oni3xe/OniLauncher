@@ -19,56 +19,19 @@ import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.oni3xe.cybrlauncher.chromekit.HudPress
 import com.oni3xe.cybrlauncher.chromekit.Tokens
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 
 /**
- * One runtime palette for the whole UI. User-facing colours (background, text, muted, accent,
- * border, options, clock, task, completed task) are stored in [Prefs] and default to the chromekit
- * 1.1 tokens ([Tokens]); body text, secondary text, readouts, fields, dividers and press states are
- * fixed chromekit tokens.
+ * One runtime palette for the whole UI, from the active chromekit theme ([ActiveTheme]: one of the
+ * 11 themes, plus glass). There are no user colour slots any more (chromekit 1.2); the old
+ * `color_<slot>` prefs are cleared once by [Prefs.migrateToChromekit12].
+ *
+ * Views painted from XML are recognised by role: the old palette sentinels (res/values/colors.xml)
+ * and the chromekit token colours (@color/cybr_*, which are KATANA), and repainted in the active
+ * theme's colour for that role.
  */
 object Palette {
-
-    const val BACKGROUND = "background"
-    const val FOREGROUND = "foreground"
-    const val MUTED = "muted"
-    const val ACCENT = "accent"
-    const val BORDER = "border"
-    const val OPTIONS = "options"
-    const val CLOCK = "clock"
-    const val TASK = "task"
-    const val TASK_DONE = "completed_task"
-
-    val SLOTS = listOf(BACKGROUND, FOREGROUND, MUTED, ACCENT, BORDER, OPTIONS, CLOCK, TASK, TASK_DONE)
-
-    fun slotLabel(slot: String) = when (slot) {
-        FOREGROUND -> "text"
-        TASK_DONE -> "completed task"
-        else -> slot
-    }
-
-    // chromekit 1.1 defaults. The app list (foreground) stays red: every row is a command.
-    const val HEX_BACKGROUND = Tokens.Hex.BG
-    const val HEX_FOREGROUND = Tokens.Hex.RED
-    const val HEX_MUTED = Tokens.Hex.CYAN
-    const val HEX_ACCENT = Tokens.Hex.RED
-    const val HEX_BORDER = Tokens.Hex.RED_DIM
-    const val HEX_OPTIONS = Tokens.Hex.CYAN
-    const val HEX_CLOCK = Tokens.Hex.RED
-    const val HEX_TASK = Tokens.Hex.TEXT
-    const val HEX_TASK_DONE = Tokens.Hex.CYAN
-
-    fun defaultHex(slot: String) = when (slot) {
-        BACKGROUND -> HEX_BACKGROUND
-        FOREGROUND -> HEX_FOREGROUND
-        MUTED -> HEX_MUTED
-        ACCENT -> HEX_ACCENT
-        BORDER -> HEX_BORDER
-        OPTIONS -> HEX_OPTIONS
-        CLOCK -> HEX_CLOCK
-        TASK -> HEX_TASK
-        TASK_DONE -> HEX_TASK_DONE
-        else -> HEX_FOREGROUND
-    }
 
     data class Colors(
         val background: Int,
@@ -93,18 +56,6 @@ object Palette {
         val taskDone: Int,
     ) {
         val faint: Int get() = muted
-        fun forSlot(slot: String) = when (slot) {
-            BACKGROUND -> background
-            FOREGROUND -> foreground
-            MUTED -> muted
-            ACCENT -> accent
-            BORDER -> border
-            OPTIONS -> option
-            CLOCK -> clock
-            TASK -> task
-            TASK_DONE -> taskDone
-            else -> foreground
-        }
     }
 
     // Role sentinels baked into the XML layouts (res/values/colors.xml), used only to recognise which
@@ -132,60 +83,59 @@ object Palette {
     )
 
     private var cached: Colors? = null
-    private var cachedKey: String = ""
+    private var cachedKey: Int = -1
 
     fun of(ctx: Context): Colors {
-        val key = SLOTS.joinToString("|") { Prefs.colorHex(ctx, it) }
+        ensureLoaded(ctx)
+        val key = ActiveTheme.version
         cached?.let { if (cachedKey == key) return it }
-        val bg = Prefs.color(ctx, BACKGROUND)
-        val fg = Prefs.color(ctx, FOREGROUND)
-        val muted = Prefs.color(ctx, MUTED)
-        val accent = Prefs.color(ctx, ACCENT)
-        val border = Prefs.color(ctx, BORDER)
-        val options = Prefs.color(ctx, OPTIONS)
-        val clock = Prefs.color(ctx, CLOCK)
-        val task = Prefs.color(ctx, TASK)
-        val taskDone = Prefs.color(ctx, TASK_DONE)
-        val colors = derive(bg, fg, muted, accent, border, options, clock, task, taskDone)
+        val colors = derive()
         cached = colors
         cachedKey = key
         return colors
     }
 
-    fun clearCache() { cached = null; cachedKey = "" }
+    fun clearCache() { cached = null; cachedKey = -1 }
+
+    @Volatile private var loaded = false
+
+    /** Runs the one-time chromekit 1.2 migration and loads the theme, once per process. */
+    fun ensureLoaded(ctx: Context) {
+        if (loaded) return
+        Prefs.applyFreshInstallDefaults(ctx)
+        Prefs.migrateToChromekit12(ctx)
+        ActiveTheme.load(ctx)
+        loaded = true
+    }
 
     /**
-     * Derive the secondary colours from the shared slots so a custom palette stays internally consistent.
-     * Clock, task and options colours are user-picked and passed through unchanged.
+     * The roles the old colour slots had, now from the theme: the app list, accent, clock and
+     * nav options in the primary, muted and completed tasks in the secondary, frames in red.dim.
      */
-    private fun derive(bg: Int, fg: Int, muted: Int, accent: Int, border: Int,
-                       options: Int, clock: Int, task: Int, taskDone: Int): Colors {
-        return Colors(
-            background = bg,
-            foreground = fg,
-            muted = muted,
-            accent = accent,
-            border = border,
-            // chromekit 1.1: fixed tokens instead of lerps of the user colours
-            text = Tokens.Color.TEXT,
-            textSoft = Tokens.Color.TEXT_MUTED,
-            mid = Tokens.Color.CYAN_DIM,
-            dim = Tokens.Color.CYAN,
-            dialogBorder = Tokens.Color.RED,
-            searchBg = Tokens.Color.SURFACE_1,
-            // Pressed: solid red (black label, latched); selected: cyan on cyan.deep; decay: red.deep
-            press = Tokens.Color.RED,
-            highlight = Tokens.Color.CYAN_DEEP,
-            ripple = Tokens.Color.RED_DEEP,
-            edge = Tokens.Color.RED_DEEP,
-            // Important todos are warnings: red with a "! " prefix, not a colour of their own
-            important = Tokens.Color.RED,
-            option = options,
-            clock = clock,
-            task = task,
-            taskDone = taskDone,
-        )
-    }
+    private fun derive(): Colors = Colors(
+        background = ThemeColor.BG,
+        foreground = ThemeColor.RED,
+        muted = ThemeColor.CYAN,
+        accent = ThemeColor.RED,
+        border = ThemeColor.RED_DIM,
+        text = ThemeColor.TEXT,
+        textSoft = ThemeColor.TEXT_MUTED,
+        mid = ThemeColor.CYAN_DIM,
+        dim = ThemeColor.CYAN,
+        dialogBorder = ThemeColor.RED,
+        searchBg = ThemeColor.SURFACE_1,
+        // Pressed: solid primary (bg label, latched); selected: secondary on its deep; decay: primary deep
+        press = ThemeColor.RED,
+        highlight = ThemeColor.CYAN_DEEP,
+        ripple = ThemeColor.RED_DEEP,
+        edge = ThemeColor.RED_DEEP,
+        // Important todos are warnings: the primary with a "! " prefix, not a colour of their own
+        important = ThemeColor.RED,
+        option = ThemeColor.CYAN,
+        clock = ThemeColor.RED,
+        task = ThemeColor.TEXT,
+        taskDone = ThemeColor.CYAN,
+    )
 
     // --- Hex ---
 
@@ -211,12 +161,14 @@ object Palette {
     // --- Apply ---
 
     fun applyWindow(activity: Activity) {
+        ActiveTheme.load(activity)
         val c = of(activity)
         val w = activity.window
-        w.navigationBarColor = c.background
+        val base = Wallpaper.baseColor(activity)
+        w.navigationBarColor = base
         w.setBackgroundDrawable(WallpaperDrawable(activity))
         Wallpaper.prepare(activity)
-        val light = ColorUtils.calculateLuminance(c.background) > 0.5
+        val light = ColorUtils.calculateLuminance(base) > 0.5
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightStatusBars = light
         WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = light
     }
@@ -239,6 +191,31 @@ object Palette {
         if (root is ViewGroup) for (i in 0 until root.childCount) applyTo(root.getChildAt(i), c)
     }
 
+    /**
+     * Tokens-only screens (Settings, Gestures): repaints only the chromekit token colours their
+     * layouts use (@color/cybr_*) in the active theme. No sentinels, presses or wallpaper rules.
+     */
+    fun applyTokens(root: View) {
+        if (root is RecyclerView) return
+        if (root.getTag(R.id.tag_color_skip) == null) {
+            if (root is TextView) {
+                val role = (root.getTag(R.id.tag_color_text) as? Int) ?: TOKEN_ROLES[root.currentTextColor]?.also { root.setTag(R.id.tag_color_text, it) }
+                if (role != null) root.setTextColor(colorOf(of(root.context), role))
+            }
+            if (root is ImageView) {
+                val tint = root.imageTintList?.defaultColor
+                val role = (root.getTag(R.id.tag_color_tint) as? Int) ?: tint?.let { TOKEN_ROLES[it] }?.also { root.setTag(R.id.tag_color_tint, it) }
+                if (role != null) root.imageTintList = ColorStateList.valueOf(colorOf(of(root.context), role))
+            }
+            val bg = root.background
+            if (bg is ColorDrawable) {
+                val role = (root.getTag(R.id.tag_color_bg) as? Int) ?: TOKEN_ROLES[bg.color]?.also { root.setTag(R.id.tag_color_bg, it) }
+                if (role != null) (bg.mutate() as ColorDrawable).color = colorOf(of(root.context), role)
+            }
+        }
+        if (root is ViewGroup) for (i in 0 until root.childCount) applyTokens(root.getChildAt(i))
+    }
+
     private const val ROLE_BG = 0
     private const val ROLE_FG = 1
     private const val ROLE_MUTED = 2
@@ -254,6 +231,33 @@ object Palette {
     private const val ROLE_IMPORTANT = 12
     private const val ROLE_TRANSPARENT = 13
     private const val ROLE_CLOCK = 14
+    // chromekit token colours (@color/cybr_*, the KATANA values), repainted from the theme
+    private const val ROLE_T_SURFACE_1 = 20
+    private const val ROLE_T_SURFACE_2 = 21
+    private const val ROLE_T_RED_BRIGHT = 22
+    private const val ROLE_T_RED = 23
+    private const val ROLE_T_RED_DIM = 24
+    private const val ROLE_T_RED_DEEP = 25
+    private const val ROLE_T_CYAN_BRIGHT = 26
+    private const val ROLE_T_CYAN = 27
+    private const val ROLE_T_CYAN_DIM = 28
+    private const val ROLE_T_CYAN_DEEP = 29
+    private const val ROLE_T_TEXT = 30
+    private const val ROLE_T_TEXT_MUTED = 31
+    private const val ROLE_T_DISABLED = 32
+    private const val ROLE_T_ERROR = 33
+    private const val ROLE_T_SCRIM = 34
+
+    private val TOKEN_ROLES = mapOf(
+        Tokens.Color.SURFACE_1 to ROLE_T_SURFACE_1, Tokens.Color.SURFACE_2 to ROLE_T_SURFACE_2,
+        Tokens.Color.RED_BRIGHT to ROLE_T_RED_BRIGHT, Tokens.Color.RED to ROLE_T_RED,
+        Tokens.Color.RED_DIM to ROLE_T_RED_DIM, Tokens.Color.RED_DEEP to ROLE_T_RED_DEEP,
+        Tokens.Color.CYAN_BRIGHT to ROLE_T_CYAN_BRIGHT, Tokens.Color.CYAN to ROLE_T_CYAN,
+        Tokens.Color.CYAN_DIM to ROLE_T_CYAN_DIM, Tokens.Color.CYAN_DEEP to ROLE_T_CYAN_DEEP,
+        Tokens.Color.TEXT to ROLE_T_TEXT, Tokens.Color.TEXT_MUTED to ROLE_T_TEXT_MUTED,
+        Tokens.Color.DISABLED to ROLE_T_DISABLED, Tokens.Color.ERROR to ROLE_T_ERROR,
+        Tokens.Color.SCRIM to ROLE_T_SCRIM,
+    )
 
     private fun colorOf(c: Colors, role: Int, ctx: Context? = null): Int {
         if (role == ROLE_BG && ctx != null && Wallpaper.isVisible(ctx)) return Color.TRANSPARENT
@@ -272,6 +276,21 @@ object Palette {
         ROLE_OPTION -> c.option
         ROLE_IMPORTANT -> c.important
         ROLE_CLOCK -> c.clock
+        ROLE_T_SURFACE_1 -> ThemeColor.SURFACE_1
+        ROLE_T_SURFACE_2 -> ThemeColor.SURFACE_2
+        ROLE_T_RED_BRIGHT -> ThemeColor.RED_BRIGHT
+        ROLE_T_RED -> ThemeColor.RED
+        ROLE_T_RED_DIM -> ThemeColor.RED_DIM
+        ROLE_T_RED_DEEP -> ThemeColor.RED_DEEP
+        ROLE_T_CYAN_BRIGHT -> ThemeColor.CYAN_BRIGHT
+        ROLE_T_CYAN -> ThemeColor.CYAN
+        ROLE_T_CYAN_DIM -> ThemeColor.CYAN_DIM
+        ROLE_T_CYAN_DEEP -> ThemeColor.CYAN_DEEP
+        ROLE_T_TEXT -> ThemeColor.TEXT
+        ROLE_T_TEXT_MUTED -> ThemeColor.TEXT_MUTED
+        ROLE_T_DISABLED -> ThemeColor.DISABLED
+        ROLE_T_ERROR -> ThemeColor.ERROR
+        ROLE_T_SCRIM -> ThemeColor.SCRIM
         else -> Color.TRANSPARENT
         }
     }
@@ -294,7 +313,7 @@ object Palette {
             XML_SEARCH -> ROLE_SEARCH
             XML_OPTION -> ROLE_OPTION
             IMPORTANT -> ROLE_IMPORTANT
-            else -> null
+            else -> TOKEN_ROLES[color] ?: TOKEN_ROLES[n]
         }
     }
 

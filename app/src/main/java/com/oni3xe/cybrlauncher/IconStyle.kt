@@ -20,8 +20,8 @@ import com.oni3xe.cybrlauncher.chromekit.Tokens
 import kotlin.math.min
 
 /**
- * App icon colour and shape, applied to list/grid rows, the auto-launch icon, and any other
- * [AppAdapter] (e.g. the "choose app" dialog).
+ * App icon colour and shape, applied to list/grid rows, favourites, the auto-launch icon, and any
+ * other [AppAdapter] (e.g. the "choose app" dialog).
  *
  * Shape is applied by redrawing the icon through a mask. [ImageView.clipToOutline] is not enough:
  * most modern icons are [AdaptiveIconDrawable]s, which already clip themselves to the phone's
@@ -30,10 +30,10 @@ import kotlin.math.min
  *
  * Colour follows the icon colour setting (original, tint, or grayscale). Shape is applied either way.
  *
- * chromekit 1.1: every icon, whatever its shape, also gets the standard's one 45° chamfer at the
- * top-start corner ([Tokens.Shape.CHAMFER_DP], 6dp), and the frame follows the cut. On circle and
- * squircle shapes the curve already clears that corner, so the cut only shows on corner-reaching
- * shapes (square, rounded, original masks and legacy square bitmaps).
+ * chromekit 1.2 shapes: rounded square, circle, or square. Square gets the panel cut, straight 45°
+ * cuts on the top-start and bottom-end corners ([Tokens.Shape.CHAMFER_DP], mirrored in RTL); the
+ * rounded square and circle are the only curves (an icon shape, never a panel). The artwork is
+ * scaled into the area inside the frame and masked to the shape, so nothing reaches the frame.
  */
 object IconStyle {
 
@@ -41,14 +41,13 @@ object IconStyle {
     const val COLOR_ORIGINAL = "original"
     const val COLOR_TINT = "tint"
 
-    const val SHAPE_ORIGINAL = "original"
-    const val SHAPE_CIRCLE = "circle"
-    const val SHAPE_SQUIRCLE = "squircle"
     const val SHAPE_ROUNDED = "rounded"
+    const val SHAPE_CIRCLE = "circle"
     const val SHAPE_SQUARE = "square"
 
-    const val DEFAULT_TINT = com.oni3xe.cybrlauncher.chromekit.Tokens.Hex.RED
-    const val DEFAULT_FRAME = DEFAULT_TINT
+    /** The shapes on offer, in picker order. (original and squircle were removed in 1.2.) */
+    val SHAPES = listOf(SHAPE_ROUNDED, SHAPE_CIRCLE, SHAPE_SQUARE)
+
     const val DEFAULT_FRAME_ON = true
 
     fun colorLabel(mode: String) = when (mode) {
@@ -59,10 +58,8 @@ object IconStyle {
 
     fun shapeLabel(shape: String) = when (shape) {
         SHAPE_CIRCLE -> "circle"
-        SHAPE_SQUIRCLE -> "squircle"
-        SHAPE_ROUNDED -> "rounded square"
         SHAPE_SQUARE -> "square"
-        else -> "original"
+        else -> "rounded square"
     }
 
     fun apply(icon: ImageView, ctx: Context = icon.context) {
@@ -70,10 +67,9 @@ object IconStyle {
         val shape = Prefs.iconShape(ctx)
         val framed = Prefs.iconFrameEnabled(ctx)
         val density = ctx.resources.displayMetrics.density
-        // Always wrapped (even "original" without a frame) so every app gets the chamfer.
-        val color = parseHex(Prefs.iconFrameHex(ctx)) ?: parseHex(DEFAULT_FRAME) ?: Color.parseColor(DEFAULT_FRAME)
         val stroke = 2f * density
-        val drawable = ShapedIconDrawable(src, shape, framed, color, stroke, Tokens.Shape.CHAMFER_DP * density)
+        val chamfer = if (shape == SHAPE_SQUARE) Tokens.Shape.CHAMFER_DP * density else 0f
+        val drawable = ShapedIconDrawable(src, shape, framed, Prefs.iconFrame(ctx), stroke, chamfer)
         icon.setImageDrawable(drawable)
         icon.scaleType = ImageView.ScaleType.FIT_CENTER
         icon.clipToOutline = false
@@ -83,7 +79,7 @@ object IconStyle {
     fun colorFilter(ctx: Context): ColorFilter? {
         return when (Prefs.iconColorMode(ctx)) {
             COLOR_ORIGINAL -> null
-            COLOR_TINT -> tintFilter(parseHex(Prefs.iconTintHex(ctx)) ?: parseHex(DEFAULT_TINT) ?: com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED)
+            COLOR_TINT -> tintFilter(Prefs.iconTint(ctx))
             else -> GRAYSCALE
         }
     }
@@ -132,14 +128,15 @@ object IconStyle {
 }
 
 /**
- * Draws [source] clipped to [shape]. Copies of the artwork are used so the cached app icon
- * in [AppRepository] is never mutated (its bounds and colour filter stay as they were).
+ * Draws [source] scaled into the area inside the frame and masked to [shape]. Copies of the artwork
+ * are used so the cached app icon in [AppRepository] is never mutated (its bounds and colour filter
+ * stay as they were).
  */
 private class ShapedIconDrawable(
     val source: Drawable,
     private val shape: String,
     private val framed: Boolean = false,
-    private val frameColor: Int = com.oni3xe.cybrlauncher.chromekit.Tokens.Color.RED,
+    private val frameColor: Int,
     private val strokeWidth: Float = 0f,
     private val chamferPx: Float = 0f,
 ) : Drawable() {
@@ -149,37 +146,36 @@ private class ShapedIconDrawable(
     private val bg = copy(adaptive?.background)
     private val fg = copy(adaptive?.foreground)
     private val plain = if (adaptive != null) null else copy(source)
-    // Full copy used when the shape is "original", so the system mask is left alone
-    private val selfMasked = if (shape == IconStyle.SHAPE_ORIGINAL) copy(source) else null
 
     private val path = Path()
     private val strokePath = Path()
     private val pathRect = RectF()
+    private val inner = RectF()
+    private val artRect = Rect()
     // Scratch for rebuilding the cached paths; only touched when the bounds change, never per frame.
     private val shapeRect = RectF()
     private val cut = Path()
-    private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.BLACK
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-    }
+    private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
+    // The mask is composited as a whole layer, so everything outside the shape is cleared too.
+    // (Drawing the path itself with DST_IN only touches the pixels inside it, which let the square
+    // corners of some artwork spill past round and rounded frames.)
+    private val maskLayerPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.MITER
+        strokeMiter = 8f
     }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
         updatePath(b)
-        val layer = canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
-        if (shape != IconStyle.SHAPE_ORIGINAL) {
-            drawArtwork(canvas, b)
-        } else {
-            // The system mask is left as drawn; the cached path (that mask, chamfered) cuts the corner.
-            selfMasked?.let { it.setBounds(b); it.draw(canvas) }
-        }
+        val l = b.left.toFloat(); val t = b.top.toFloat(); val r = b.right.toFloat(); val bt = b.bottom.toFloat()
+        val layer = canvas.saveLayer(l, t, r, bt, null)
+        drawArtwork(canvas)
+        val mask = canvas.saveLayer(l, t, r, bt, maskLayerPaint)
         canvas.drawPath(path, maskPaint)
+        canvas.restoreToCount(mask)
         canvas.restoreToCount(layer)
         if (framed) {
             framePaint.color = frameColor
@@ -188,16 +184,18 @@ private class ShapedIconDrawable(
         }
     }
 
-    private fun drawArtwork(canvas: Canvas, b: Rect) {
+    /** The artwork fills [inner] (inside the frame), never the frame itself. */
+    private fun drawArtwork(canvas: Canvas) {
+        inner.round(artRect)
         if (bg != null || fg != null) {
             // Adaptive layers are 25% larger than the viewport on each side (the safe zone)
-            val inset = (min(b.width(), b.height()) * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
-            val l = b.left - inset; val t = b.top - inset
-            val r = b.right + inset; val bot = b.bottom + inset
+            val inset = (min(artRect.width(), artRect.height()) * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
+            val l = artRect.left - inset; val t = artRect.top - inset
+            val r = artRect.right + inset; val bot = artRect.bottom + inset
             bg?.let { it.setBounds(l, t, r, bot); it.draw(canvas) }
             fg?.let { it.setBounds(l, t, r, bot); it.draw(canvas) }
         } else {
-            plain?.let { it.setBounds(b); it.draw(canvas) }
+            plain?.let { it.setBounds(artRect); it.draw(canvas) }
         }
     }
 
@@ -210,6 +208,8 @@ private class ShapedIconDrawable(
         val maxInset = (min(r.width(), r.height()) / 2f - 1f).coerceAtLeast(0f)
         val maskInset = if (framed) strokeWidth.coerceAtMost(maxInset) else 0f
         val strokeInset = if (framed) (strokeWidth / 2f).coerceAtMost(maxInset) else 0f
+        inner.set(r)
+        inner.inset(maskInset, maskInset)
         addShape(r, path, maskInset)
         if (framed) addShape(r, strokePath, strokeInset)
     }
@@ -219,49 +219,22 @@ private class ShapedIconDrawable(
         if (inset > 0f) r.inset(inset, inset)
         when (shape) {
             IconStyle.SHAPE_CIRCLE -> out.addOval(r, Path.Direction.CW)
-            IconStyle.SHAPE_ROUNDED -> {
+            IconStyle.SHAPE_SQUARE -> {
+                // The cut is sized on the outer bounds; an inset rect gets the cut that keeps its
+                // edges parallel to the outer ones, so the frame and the mask stay concentric.
+                val c = IconChamfer.insetCut(chamferPx, inset)
+                if (c > 0f) out.set(IconChamfer.path(cut, r, c, rtl())) else out.addRect(r, Path.Direction.CW)
+            }
+            else -> {
                 val rad = min(r.width(), r.height()) * 0.22f
                 out.addRoundRect(r, rad, rad, Path.Direction.CW)
             }
-            IconStyle.SHAPE_SQUARE -> out.addRect(r, Path.Direction.CW)
-            IconStyle.SHAPE_ORIGINAL -> addOriginalPath(r, out)
-            else -> squircle(r, out)
         }
-        // The chamfer is sized on the outer bounds; an inset rect gets the cut that keeps its edge
-        // parallel to the outer one, so the frame and the mask stay concentric along the cut too.
-        val c = IconChamfer.insetCut(chamferPx, inset)
-        if (c > 0f) out.op(IconChamfer.path(cut, r, c, rtl()), Path.Op.INTERSECT)
     }
 
     private fun rtl() = layoutDirection == android.util.LayoutDirection.RTL
 
-    private fun addOriginalPath(r: RectF, out: Path) {
-        val src = selfMasked
-        if (src is AdaptiveIconDrawable) {
-            src.setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
-            out.set(src.iconMask)
-        } else {
-            out.addRect(r, Path.Direction.CW)
-        }
-    }
-
     private val lastPathRect = RectF()
-
-    /**
-     * Four cubic curves through the midpoints of the sides. A handle of 0.55 is a circle;
-     * a higher value stays closer to the box, which reads as a squircle.
-     */
-    private fun squircle(r: RectF, out: Path) {
-        val cx = r.centerX(); val cy = r.centerY()
-        val ax = r.width() / 2f; val ay = r.height() / 2f
-        val k = 0.78f
-        out.moveTo(cx, r.top)
-        out.cubicTo(cx + ax * k, r.top, r.right, cy - ay * k, r.right, cy)
-        out.cubicTo(r.right, cy + ay * k, cx + ax * k, r.bottom, cx, r.bottom)
-        out.cubicTo(cx - ax * k, r.bottom, r.left, cy + ay * k, r.left, cy)
-        out.cubicTo(r.left, cy - ay * k, cx - ax * k, r.top, cx, r.top)
-        out.close()
-    }
 
     override fun onBoundsChange(bounds: Rect) {
         lastPathRect.setEmpty()
@@ -269,7 +242,7 @@ private class ShapedIconDrawable(
     }
 
     override fun onLayoutDirectionChanged(layoutDirection: Int): Boolean {
-        // The chamfer is top-start: rebuild the cached paths for the other corner.
+        // The cuts are top-start and bottom-end: rebuild the cached paths for the other corners.
         lastPathRect.setEmpty()
         path.reset()
         return true
@@ -313,15 +286,16 @@ private class ShapedIconDrawable(
 }
 
 /**
- * The chromekit 1.1 chamfer for app icons: [r] with one 45° cut of [c] px at the top-start corner
- * (top-left, or top-right in RTL). [corners] is the geometry, kept pure so it is unit tested.
+ * The chromekit 1.2 cut for square app icons: [r] with straight 45° cuts of [c] px on the top-start
+ * and bottom-end corners (top-left + bottom-right, or top-right + bottom-left in RTL). [corners] is
+ * the geometry, kept pure so it is unit tested.
  */
 internal object IconChamfer {
-    /** The polygon as x,y pairs, clockwise from the end of the cut on the top edge. */
+    /** The polygon as x,y pairs, clockwise from the end of the top-start cut on the top edge. */
     fun corners(l: Float, t: Float, r: Float, b: Float, c: Float, rtl: Boolean): FloatArray {
         val k = c.coerceIn(0f, min(r - l, b - t) / 2f)
-        return if (!rtl) floatArrayOf(l + k, t, r, t, r, b, l, b, l, t + k)
-        else floatArrayOf(l, t, r - k, t, r, t + k, r, b, l, b)
+        return if (!rtl) floatArrayOf(l + k, t, r, t, r, b - k, r - k, b, l, b, l, t + k)
+        else floatArrayOf(l, t, r - k, t, r, t + k, r, b, l + k, b, l, b - k)
     }
 
     /** Cut for a rect inset by [inset] inside bounds cut by [c], with the cut line moved by [inset] too. */

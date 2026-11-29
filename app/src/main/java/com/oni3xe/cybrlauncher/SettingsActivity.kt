@@ -1,5 +1,9 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,7 +12,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.style.ReplacementSpan
@@ -90,12 +93,41 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             PAGE_APPEARANCE -> addAppearanceRows()
             else -> addMainRows()
         }
+        // Layout colours (@color/cybr_*) in the active theme
+        Palette.applyTokens(findViewById(android.R.id.content))
+        themeVersion = ActiveTheme.version
+        // Appearance: the glitch effect previews here too, over the settings screen
+        if (page == PAGE_APPEARANCE) {
+            glitchPreview = com.oni3xe.chromekit.views.GlitchOverlayView(this).also {
+                addContentView(it, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+        }
     }
+
+    private var glitchPreview: com.oni3xe.chromekit.views.GlitchOverlayView? = null
+
+    /** Shows the current glitch setting over this page; [burst] plays one straight away (after a change). */
+    private fun applyGlitchPreview(burst: Boolean) {
+        val v = glitchPreview ?: return
+        val spec = Prefs.glitch(this)
+        v.primary = ThemeColor.RED
+        v.secondary = ThemeColor.CYAN
+        // Visible first, then the spec, so it can start at once
+        v.visibility = if (spec == null) android.view.View.GONE else android.view.View.VISIBLE
+        v.spec = spec
+        if (burst && spec != null) v.burstNow()
+    }
+
+    /** The theme this screen was drawn in; a change made on another page recreates it on return. */
+    private var themeVersion = -1
 
     override fun onResume() {
         super.onResume()
+        ActiveTheme.load(this)
+        if (themeVersion != -1 && themeVersion != ActiveTheme.version) { recreate(); return }
         // Permissions / default launcher may have changed while we were in system settings
         refresh()
+        applyGlitchPreview(burst = false)
     }
 
     private fun refresh() {
@@ -105,9 +137,10 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         HudScreen.refresh(this, screenFrame)
     }
 
-    /** One action bar row: [ BACK ] [ ... ]. The menu jumps to the other pages and the source links. */
+    /** One action bar row: [ BACK ]. Pages open from the main menu; the source links are in ABOUT. */
+    @Suppress("UNUSED_PARAMETER")
     private fun setUpBar(page: String?) {
-        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }), menuFor(this, page))
+        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }))
     }
 
     private fun openUrl(url: String) = openUrl(this, url)
@@ -115,27 +148,34 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
     private fun toast(message: String, error: Boolean = false) =
         HudToast.show(this, message, error, findViewById(R.id.settingsBar))
 
-    /** Starts a new chamfered panel, with a section label above it when [title] is given. */
-    private fun section(title: String?): LinearLayout {
+    /** A section label (caps, text.muted) at the end of the rows. */
+    private fun sectionLabel(title: String) {
         val dp = resources.displayMetrics.density
-        if (title != null) rows.addView(TextView(this).apply {
+        rows.addView(TextView(this).apply {
             text = title.uppercase()
-            setTextColor(Tokens.Color.TEXT_MUTED)
+            setTextColor(ThemeColor.TEXT_MUTED)
             textSize = Tokens.Type.CAPTION_SP
             letterSpacing = Tokens.Type.SECTION_TRACKING_SP / Tokens.Type.CAPTION_SP
             try { typeface = resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) {}
             setPadding(0, (Tokens.Space.S16 * dp).toInt(), 0, (Tokens.Space.S8 * dp).toInt())
         })
+    }
+
+    /** Starts a new chamfered panel, with a section label above it when [title] is given. */
+    private fun section(title: String?): LinearLayout {
+        val dp = resources.displayMetrics.density
+        if (title != null) sectionLabel(title)
         val p = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        framePanel(p)
         rows.addView(p, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             if (title == null) topMargin = (Tokens.Space.S12 * dp).toInt()
         })
+        // After addView: the panel sets its own side margins
+        framePanel(p)
         panel = p
         return p
     }
 
-    /** chromekit panel: scrim fill, 1dp red.dim frame, 6dp top-start chamfer (rows start below the cut). */
+    /** chromekit panel: scrim fill, 1dp red.dim frame, the panel cut on the top-start and bottom-end corners. */
     private fun framePanel(v: View) = HudScreen.panel(v)
 
     private fun addRow(v: View) {
@@ -149,9 +189,9 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         val t = stateView.text.toString()
         // Resting colour: a tap repaints this while its row is still latched pressed (#21)
         HudPress.setRestingTextColor(stateView, when {
-            t.startsWith(OFF) -> Tokens.Color.RED_DIM
-            t == "→" -> Tokens.Role.COMMAND
-            else -> Tokens.Role.READOUT
+            t.startsWith(OFF) -> ThemeColor.RED_DIM
+            t == "→" -> ThemeRole.COMMAND
+            else -> ThemeRole.READOUT
         })
     }
 
@@ -216,116 +256,15 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
         pageRow(PAGE_SEARCH)
         pageRow(PAGE_HOME)
-        section("app icons")
-        // All apps view and font open a dialog rather than a page
-        row("all apps view", {
-            when {
-                Prefs.allAppsGrid(this) -> "[grid · ${Prefs.allAppsColumns(this)} columns]"
-                !Prefs.showAppIcons(this) -> "[list - without icons]"
-                else -> "[list]"
-            }
-        }) {
-            CyberDialog.gridPicker(this, title = "all apps view", isGrid = Prefs.allAppsGrid(this),
-                icons = Prefs.showAppIcons(this), columns = Prefs.allAppsColumns(this),
-                min = Prefs.MIN_GRID_COLUMNS, max = Prefs.MAX_GRID_COLUMNS
-            ) { grid, icons, columns ->
-                Prefs.setAllAppsGrid(this, grid); Prefs.setShowAppIcons(this, icons)
-                Prefs.setAllAppsColumns(this, columns); refresh()
-            }
-        }
-        row("icon color", {
-            when (val mode = Prefs.iconColorMode(this)) {
-                IconStyle.COLOR_TINT -> "[tint · ${Prefs.iconTintHex(this).lowercase()}]"
-                else -> "[${IconStyle.colorLabel(mode)}]"
-            }
-        }) {
-            val modes = arrayOf(IconStyle.COLOR_GRAYSCALE, IconStyle.COLOR_ORIGINAL, IconStyle.COLOR_TINT)
-            val labels = arrayOf("grayscale", "original colours", "tint to a colour")
-            val checked = modes.indexOf(Prefs.iconColorMode(this)).coerceAtLeast(0)
-            CyberDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
-                val mode = modes[which]
-                if (mode == IconStyle.COLOR_TINT) {
-                    CyberDialog.colorInput(this, "icon tint", Prefs.iconTintHex(this), IconStyle.DEFAULT_TINT) { hex ->
-                        Prefs.setIconTintHex(this, hex)
-                        Prefs.setIconColorMode(this, IconStyle.COLOR_TINT)
-                        refresh()
-                    }
-                } else {
-                    Prefs.setIconColorMode(this, mode)
-                    refresh()
-                }
-            }
-        }
-        row("icon shape", { "[${IconStyle.shapeLabel(Prefs.iconShape(this))}]" }) {
-            val shapes = arrayOf(
-                IconStyle.SHAPE_ORIGINAL, IconStyle.SHAPE_CIRCLE, IconStyle.SHAPE_SQUIRCLE,
-                IconStyle.SHAPE_ROUNDED, IconStyle.SHAPE_SQUARE,
-            )
-            val labels = arrayOf("original", "circle", "squircle", "rounded square", "square")
-            val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
-            CyberDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
-                Prefs.setIconShape(this, shapes[which]); refresh()
-            }
-        }
-        toggle("icon frame", { Prefs.iconFrameEnabled(this) }) { Prefs.setIconFrameEnabled(this, it); refresh() }
-        row("icon frame color", { "[${Prefs.iconFrameHex(this).lowercase()}]" }) {
-            CyberDialog.colorInput(this, "icon frame", Prefs.iconFrameHex(this), IconStyle.DEFAULT_FRAME) { hex ->
-                Prefs.setIconFrameHex(this, hex)
-                Prefs.setIconFrameEnabled(this, true)
-                refresh()
-            }
-        }
-        row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
-            if (Prefs.iconStyleIsDefault(this)) return@row
-            CyberDialog.confirm(
-                this,
-                title = "reset icon style",
-                message = "restore tint ${IconStyle.DEFAULT_TINT.lowercase()}, square icons, and the ${IconStyle.DEFAULT_FRAME.lowercase()} icon frame?",
-                positiveText = "reset",
-                negativeText = "cancel",
-                onPositive = { Prefs.resetIconStyle(this); refresh() },
-            )
-        }
-        toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
-        section("font")
-        val fontRow = row("font", {
-            val name = when (val style = Prefs.fontStyle(this)) {
-                "custom" -> Prefs.customFontName(this).lowercase().ifEmpty { "custom" }
-                else -> FontManager.styleLabel(style)
-            }
-            val size = Prefs.fontSize(this).takeIf { it != "default" }
-            "[" + listOfNotNull(name, "bold".takeIf { Prefs.fontBold(this) }, size).joinToString(" · ") + "]"
-        }) { showFontMenu() }
-        // The only place Settings previews the chosen font: its own value
-        updaters += {
-            fontRow.findViewById<TextView>(R.id.rowState).apply {
-                typeface = FontManager.getTypeface(this@SettingsActivity)
-                textSize = Tokens.Type.DATA_SP * FontManager.sizeMultiplier(this@SettingsActivity)
-            }
-        }
-        row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
-            if (Prefs.fontIsDefault(this)) return@row
-            CyberDialog.confirm(
-                this,
-                title = "reset font",
-                message = "restore rajdhani semibold, large size, and bold off?",
-                positiveText = "reset",
-                negativeText = "cancel",
-                onPositive = {
-                    Prefs.resetFont(this)
-                    FontManager.clearCache()
-                    refresh()
-                },
-            )
-        }
         section("more")
         pageRow(PAGE_APPEARANCE)
         row("gestures", { "→" }) { startActivity(Intent(this, GesturesActivity::class.java)) }
 
+        // ABOUT: the credits and the source links (formerly in the [ ... ] menu)
+        sectionLabel("about")
         findViewById<View>(R.id.creditsGroup).apply {
             visibility = View.VISIBLE
             framePanel(this)
-            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = (Tokens.Space.S24 * resources.displayMetrics.density).toInt()
         }
         findViewById<TextView>(R.id.versionText).text = getString(R.string.app_name) + " v" + try {
             packageManager.getPackageInfo(packageName, 0).versionName
@@ -392,9 +331,6 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             )
         }
         toggle("show todo", { Prefs.showTodo(this) }) { Prefs.setShowTodo(this, it) }
-        row("search bar position", { if (Prefs.searchAtBottom(this)) "[bottom]" else "[top]" }) {
-            Prefs.setSearchAtBottom(this, !Prefs.searchAtBottom(this)); refresh()
-        }
         toggle("show favorite labels", { Prefs.showFavoriteLabels(this) }) { Prefs.setShowFavoriteLabels(this, it) }
     }
 
@@ -559,29 +495,213 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         )
     }
 
-    // --- Appearance: palette colours, typed as hex ---
+    // --- Appearance: chromekit theme, glass and Shadow; background image; sound bar ---
+
+    /** A theme setting changed: repaint this screen (and the launcher, on return) in the new look. */
+    private fun glitchLabel(t: com.oni3xe.chromekit.views.GlitchType) = when (t) {
+        com.oni3xe.chromekit.views.GlitchType.SCANLINES -> "scanlines"
+        com.oni3xe.chromekit.views.GlitchType.RGB_SPLIT -> "rgb split"
+        com.oni3xe.chromekit.views.GlitchType.TEAR -> "flicker / tear"
+        com.oni3xe.chromekit.views.GlitchType.BLOCKS -> "noise blocks"
+    }
+
+    private fun themeChanged() {
+        Palette.clearCache()
+        Wallpaper.prepare(this)
+        recreate()
+    }
+
+    /** App list, icon and font appearance (moved here from the main menu). */
+    private fun addIconAndFontRows() {
+        section("app icons")
+        // All apps view and font open a dialog rather than a page
+        row("all apps view", {
+            when {
+                Prefs.allAppsGrid(this) -> "[grid · ${Prefs.allAppsColumns(this)} columns]"
+                !Prefs.showAppIcons(this) -> "[list - without icons]"
+                else -> "[list]"
+            }
+        }) {
+            CyberDialog.gridPicker(this, title = "all apps view", isGrid = Prefs.allAppsGrid(this),
+                icons = Prefs.showAppIcons(this), columns = Prefs.allAppsColumns(this),
+                min = Prefs.MIN_GRID_COLUMNS, max = Prefs.MAX_GRID_COLUMNS
+            ) { grid, icons, columns ->
+                Prefs.setAllAppsGrid(this, grid); Prefs.setShowAppIcons(this, icons)
+                Prefs.setAllAppsColumns(this, columns); refresh()
+            }
+        }
+        row("icon color", {
+            when (val mode = Prefs.iconColorMode(this)) {
+                IconStyle.COLOR_TINT -> "[tint · ${Prefs.iconTintHex(this)?.lowercase() ?: "theme"}]"
+                else -> "[${IconStyle.colorLabel(mode)}]"
+            }
+        }) {
+            val modes = arrayOf(IconStyle.COLOR_GRAYSCALE, IconStyle.COLOR_ORIGINAL, IconStyle.COLOR_TINT)
+            val labels = arrayOf("grayscale", "original colours", "tint to a colour")
+            val checked = modes.indexOf(Prefs.iconColorMode(this)).coerceAtLeast(0)
+            CyberDialog.singleChoice(this, title = "icon color", items = labels, checkedIndex = checked) { which ->
+                val mode = modes[which]
+                if (mode == IconStyle.COLOR_TINT) {
+                    CyberDialog.colorInput(this, "icon tint", Palette.formatHex(Prefs.iconTint(this)), Palette.formatHex(ThemeColor.RED)) { hex ->
+                        Prefs.setIconTintHex(this, hex)
+                        Prefs.setIconColorMode(this, IconStyle.COLOR_TINT)
+                        refresh()
+                    }
+                } else {
+                    Prefs.setIconColorMode(this, mode)
+                    refresh()
+                }
+            }
+        }
+        row("icon shape", { "[${IconStyle.shapeLabel(Prefs.iconShape(this))}]" }) {
+            val shapes = IconStyle.SHAPES.toTypedArray()
+            val labels = shapes.map { IconStyle.shapeLabel(it) }.toTypedArray()
+            val checked = shapes.indexOf(Prefs.iconShape(this)).coerceAtLeast(0)
+            CyberDialog.singleChoice(this, title = "icon shape", items = labels, checkedIndex = checked) { which ->
+                Prefs.setIconShape(this, shapes[which]); refresh()
+            }
+        }
+        toggle("icon frame", { Prefs.iconFrameEnabled(this) }) { Prefs.setIconFrameEnabled(this, it); refresh() }
+        row("icon frame color", { "[${Prefs.iconFrameHex(this)?.lowercase() ?: "theme"}]" }) {
+            CyberDialog.colorInput(this, "icon frame", Palette.formatHex(Prefs.iconFrame(this)), Palette.formatHex(ThemeColor.RED)) { hex ->
+                Prefs.setIconFrameHex(this, hex)
+                Prefs.setIconFrameEnabled(this, true)
+                refresh()
+            }
+        }
+        row("reset icon style", { if (Prefs.iconStyleIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.iconStyleIsDefault(this)) return@row
+            CyberDialog.confirm(
+                this,
+                title = "reset icon style",
+                message = "restore the theme colour for the tint and the icon frame, and square icons?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = { Prefs.resetIconStyle(this); refresh() },
+            )
+        }
+        toggle("a-z scrubber in all apps", { Prefs.showAlphabetScrubber(this) }) { Prefs.setShowAlphabetScrubber(this, it) }
+        section("font")
+        val fontRow = row("font", {
+            val name = when (val style = Prefs.fontStyle(this)) {
+                "custom" -> Prefs.customFontName(this).lowercase().ifEmpty { "custom" }
+                else -> FontManager.styleLabel(style)
+            }
+            val size = Prefs.fontSize(this).takeIf { it != "default" }
+            "[" + listOfNotNull(name, "bold".takeIf { Prefs.fontBold(this) }, size).joinToString(" · ") + "]"
+        }) { showFontMenu() }
+        // The only place Settings previews the chosen font: its own value
+        updaters += {
+            fontRow.findViewById<TextView>(R.id.rowState).apply {
+                typeface = FontManager.getTypeface(this@SettingsActivity)
+                textSize = Tokens.Type.DATA_SP * FontManager.sizeMultiplier(this@SettingsActivity)
+            }
+        }
+        row("reset font", { if (Prefs.fontIsDefault(this)) "[default]" else "→" }) {
+            if (Prefs.fontIsDefault(this)) return@row
+            CyberDialog.confirm(
+                this,
+                title = "reset font",
+                message = "restore rajdhani semibold, large size, and bold off?",
+                positiveText = "reset",
+                negativeText = "cancel",
+                onPositive = {
+                    Prefs.resetFont(this)
+                    FontManager.clearCache()
+                    refresh()
+                },
+            )
+        }
+    }
+
+    /** below apps (the original place), below search bar (one frame with it), popup (from the music button). */
+    private fun mediaPositionLabel(v: String) = when (v) {
+        Prefs.MEDIA_BELOW_SEARCH -> "below search bar"
+        Prefs.MEDIA_POPUP -> "popup"
+        else -> "below apps"
+    }
 
     private fun addAppearanceRows() {
-        section("colours")
-        Palette.SLOTS.forEach { colorRow(it) }
+        section("theme")
+        toggle("glass", { Prefs.themeGlass(this) }) { Prefs.setThemeGlass(this, it); themeChanged() }
+        row("theme", { "[${ActiveTheme.theme.label}]" }) {
+            val themes = LauncherThemes.all
+            CyberDialog.singleChoice(
+                this, title = "theme", items = themes.map { it.label }.toTypedArray(),
+                checkedIndex = themes.indexOfFirst { it.id == Prefs.themeId(this) }.coerceAtLeast(0),
+            ) { which ->
+                if (themes[which].id != Prefs.themeId(this)) { Prefs.setThemeId(this, themes[which].id); themeChanged() }
+            }
+        }
+        // Glass blur style (used with glass on): plain = the blur alone; glass = blur + bloom,
+        // a slight saturation/tone boost, a light band on panel edges and fine grain (default)
+        row("blur style", { "[${Prefs.blurStyle(this).value}]" }) {
+            val styles = com.oni3xe.chromekit.views.BlurStyle.entries
+            CyberDialog.singleChoice(
+                this, title = "blur style", items = styles.map { it.value }.toTypedArray(),
+                checkedIndex = styles.indexOf(Prefs.blurStyle(this)).coerceAtLeast(0),
+            ) { which ->
+                if (styles[which] != Prefs.blurStyle(this)) { Prefs.setBlurStyle(this, styles[which]); themeChanged() }
+            }
+        }
+        toggle("shadow", { Prefs.themeShadow(this) }) { Prefs.setThemeShadow(this, it); themeChanged() }
+        // Glitch overlay: short, subtle bursts on home; off with reduced motion
+        // Reduced motion (system animator duration scale 0: developer option or "remove animations")
+        // turns it off by design; the row says so
+        toggle(if (com.oni3xe.chromekit.views.GlitchMath.reduceMotion(this)) "glitch effect (off: animations are off)" else "glitch effect",
+            { Prefs.glitchOn(this) }) { Prefs.setGlitchOn(this, it); applyGlitchPreview(burst = true) }
+        row("glitch type", { "[${glitchLabel(Prefs.glitchType(this))}]" }) {
+            val types = com.oni3xe.chromekit.views.GlitchType.entries
+            CyberDialog.singleChoice(
+                this, title = "glitch type", items = types.map { glitchLabel(it) }.toTypedArray(),
+                checkedIndex = types.indexOf(Prefs.glitchType(this)).coerceAtLeast(0),
+            ) { which -> Prefs.setGlitchType(this, types[which]); refresh(); applyGlitchPreview(burst = true) }
+        }
+        row("glitch strength", { "[${Prefs.glitchStrength(this)}]" }) {
+            CyberDialog.intSlider(
+                this, title = "glitch strength",
+                min = com.oni3xe.chromekit.views.GlitchMath.MIN_STRENGTH, max = com.oni3xe.chromekit.views.GlitchMath.MAX_STRENGTH,
+                current = Prefs.glitchStrength(this), suffix = "",
+                onChange = { v -> Prefs.setGlitchStrength(this, v) },
+                onDone = { refresh(); applyGlitchPreview(burst = true) },
+            )
+        }
+        // How often bursts come (separate from strength): 1 = rare (the original), 3 = frequent
+        row("glitch frequency", { "[${Prefs.glitchFrequency(this)}]" }) {
+            CyberDialog.intSlider(
+                this, title = "glitch frequency",
+                min = com.oni3xe.chromekit.views.GlitchMath.MIN_FREQUENCY, max = com.oni3xe.chromekit.views.GlitchMath.MAX_FREQUENCY,
+                current = Prefs.glitchFrequency(this), suffix = "",
+                onChange = { v -> Prefs.setGlitchFrequency(this, v) },
+                onDone = { refresh(); applyGlitchPreview(burst = true) },
+            )
+        }
+        toggle("tint with theme colour", { Prefs.glitchTint(this) }) { Prefs.setGlitchTint(this, it); applyGlitchPreview(burst = true) }
+        toggle("apply this theme to other cybr apps", { Prefs.themeShare(this) }) { Prefs.setThemeShare(this, it) }
         section("background image")
         row("background image", { "[${Wallpaper.modeLabel(this)}]" }) {
-            CyberDialog.options(
+            // none = pure black, theme colour = the theme's dark tint, default wallpaper = the
+            // theme's bundled image, import = a photo of your own
+            CyberDialog.singleChoice(
                 this,
                 title = "background image",
-                items = arrayOf("default wallpaper", "choose photo…", "none"),
+                items = arrayOf("none", "theme colour", "default wallpaper", "import…"),
+                checkedIndex = when (Prefs.wallpaperMode(this)) {
+                    Wallpaper.MODE_NONE -> 0
+                    Wallpaper.MODE_THEME -> 1
+                    Wallpaper.MODE_CUSTOM -> if (Wallpaper.customFile(this).exists()) 3 else 2
+                    else -> 2
+                },
             ) { which ->
                 when (which) {
-                    0 -> {
+                    0 -> { Wallpaper.remove(this, Wallpaper.MODE_NONE); refresh() }
+                    1 -> { Wallpaper.remove(this, Wallpaper.MODE_THEME); refresh() }
+                    2 -> {
                         Prefs.setWallpaperMode(this, Wallpaper.MODE_DEFAULT)
                         Wallpaper.prepare(this)
                         refresh()
                     }
-                    1 -> wallpaperPicker.launch("image/*")
-                    2 -> {
-                        Wallpaper.remove(this)
-                        refresh()
-                    }
+                    3 -> wallpaperPicker.launch("image/*")
                 }
             }
         }
@@ -605,15 +725,15 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
                 onDone = { refresh() },
             )
         }
-        row("image noise", { "[${Prefs.wallpaperNoise(this)}%]" }) {
-            CyberDialog.percentSlider(
-                this, "image noise", Prefs.wallpaperNoise(this),
-                onChange = { v ->
-                    Prefs.setWallpaperNoise(this, v)
-                    Wallpaper.rebuild(this)
-                },
-                onDone = { refresh() },
-            )
+        addIconAndFontRows()
+        section("media controls")
+        row("media controls position", { "[${mediaPositionLabel(Prefs.mediaPosition(this))}]" }) {
+            val positions = Prefs.MEDIA_POSITIONS
+            CyberDialog.singleChoice(
+                this, title = "media controls position",
+                items = positions.map { mediaPositionLabel(it) }.toTypedArray(),
+                checkedIndex = positions.indexOf(Prefs.mediaPosition(this)).coerceAtLeast(0),
+            ) { which -> Prefs.setMediaPosition(this, positions[which]); refresh() }
         }
         section("sound bar")
         row("show sound bar", { if (Prefs.showSoundBar(this)) ON else OFF }) {
@@ -624,12 +744,12 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
                 enableSoundBar()
             }
         }
-        row("sound bar color", { "[${Prefs.soundBarColorHex(this).lowercase()}]" }) {
+        row("sound bar color", { "[${Prefs.soundBarColorHex(this)?.lowercase() ?: "theme"}]" }) {
             CyberDialog.colorInput(
                 this,
                 "sound bar color",
-                Prefs.soundBarColorHex(this),
-                Prefs.DEFAULT_SOUND_BAR_COLOR,
+                Palette.formatHex(Prefs.soundBarColor(this)),
+                Palette.formatHex(ThemeColor.RED),
             ) { hex -> Prefs.setSoundBarColor(this, hex); refresh() }
         }
         row("sound bar height", { "[${Prefs.soundBarHeight(this)}dp]" }) {
@@ -646,56 +766,22 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         }
         section(null)
         row("reset to default", {
-            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) "[default]" else "→"
+            if (Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) "[default]" else "→"
         }) {
-            if (Prefs.colorsAreDefault(this) && Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) return@row
+            if (Prefs.wallpaperIsDefault(this) && Prefs.soundBarAppearanceIsDefault(this)) return@row
             CyberDialog.confirm(
                 this,
                 title = "reset appearance",
-                message = "restore the default colours (black background, ${Palette.HEX_FOREGROUND.lowercase()} app list, ${Palette.HEX_TASK.lowercase()} tasks, ${Palette.HEX_BORDER.lowercase()} border, ${Palette.HEX_MUTED.lowercase()} muted, options and completed tasks), the default background image (100% opacity, 10% blur, 8% noise), and the sound bar colour ${Prefs.DEFAULT_SOUND_BAR_COLOR.lowercase()} at 48dp?",
+                message = "restore the theme wallpaper (${Wallpaper.DEFAULT_OPACITY}% opacity, ${Wallpaper.DEFAULT_BLUR}% blur) and the sound bar in the theme colour at ${Prefs.DEFAULT_SOUND_BAR_HEIGHT}dp? the theme, glass and shadow stay as they are.",
                 positiveText = "reset",
                 negativeText = "cancel",
                 onPositive = {
-                    Prefs.resetColors(this)
                     Wallpaper.reset(this)
                     Prefs.resetSoundBarAppearance(this)
                     refresh()
                 },
             )
         }
-    }
-
-    private fun colorRow(slot: String) {
-        val v = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false) as LinearLayout
-        val stateView = v.findViewById<TextView>(R.id.rowState)
-        v.findViewById<TextView>(R.id.rowLabel).text = Palette.slotLabel(slot)
-        val swatch = View(this).apply {
-            val s = (16 * resources.displayMetrics.density).toInt()
-            layoutParams = LinearLayout.LayoutParams(s, s).apply {
-                marginEnd = (12 * resources.displayMetrics.density).toInt()
-            }
-            setTag(R.id.tag_color_skip, true)
-        }
-        // Label, swatch, then the hex value on the right
-        v.addView(swatch, 1)
-        updaters += {
-            val color = Prefs.color(this, slot)
-            stateView.text = Prefs.colorHex(this, slot).lowercase()
-            swatch.background = GradientDrawable().apply {
-                setColor(color)
-                setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), Tokens.Role.BORDER)
-            }
-        }
-        HudPress.row(v)
-        v.setOnClickListener {
-            CyberDialog.colorInput(
-                this,
-                Palette.slotLabel(slot),
-                Prefs.colorHex(this, slot),
-                Palette.defaultHex(slot)
-            ) { hex -> Prefs.setColor(this, slot, hex); refresh() }
-        }
-        addRow(v)
     }
 
     companion object {
@@ -709,20 +795,6 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         private const val PAGE_SEARCH = "search & keyboard"
         private const val PAGE_HOME = "home screen"
         private const val PAGE_APPEARANCE = "appearance"
-        internal const val PAGE_GESTURES = "gestures"
-
-        /** The `[ ... ]` menu of every settings screen: the other pages, gestures and the source links. */
-        internal fun menuFor(activity: android.app.Activity, page: String?): List<HudAction> {
-            fun open(p: String) = HudAction(p) {
-                activity.startActivity(Intent(activity, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p))
-            }
-            return listOf(PAGE_SEARCH, PAGE_HOME, PAGE_APPEARANCE).filter { it != page }.map { open(it) } +
-                listOfNotNull(HudAction(PAGE_GESTURES) {
-                    activity.startActivity(Intent(activity, GesturesActivity::class.java))
-                }.takeIf { page != PAGE_GESTURES }) +
-                HudAction("minimalsf source") { openUrl(activity, REPO_URL) } +
-                HudAction("cybr-launcher source") { openUrl(activity, FORK_URL) }
-        }
 
         internal fun openUrl(activity: android.app.Activity, url: String) {
             try { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

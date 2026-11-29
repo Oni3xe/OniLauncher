@@ -1,5 +1,6 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -52,7 +53,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
         setContentView(R.layout.activity_gestures)
         HudScreen.frame(findViewById(R.id.gesturesScreen), screenFrame)
         findViewById<HudActionBar>(R.id.gesturesBar).setActions(
-            listOf(HudAction("back") { finish() }), SettingsActivity.menuFor(this, SettingsActivity.PAGE_GESTURES))
+            listOf(HudAction("back") { finish() }))
         AppRepository.init(this)
 
         val rows = findViewById<LinearLayout>(R.id.gestureRows)
@@ -68,10 +69,18 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
             HudPress.row(row)
             rows.addView(row)
         }
+        // Layout colours (@color/cybr_*) in the active theme
+        Palette.applyTokens(findViewById(android.R.id.content))
     }
+
+    /** The theme this screen was drawn in; a change made in Settings recreates it on return. */
+    private var themeVersion = -1
 
     override fun onResume() {
         super.onResume()
+        ActiveTheme.load(this)
+        if (themeVersion != -1 && themeVersion != ActiveTheme.version) { recreate(); return }
+        themeVersion = ActiveTheme.version
         refresh()
     }
 

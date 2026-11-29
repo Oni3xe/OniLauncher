@@ -1,5 +1,7 @@
 package com.oni3xe.cybrlauncher.chromekit
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.app.Activity
 import android.graphics.Rect
 import android.text.SpannableStringBuilder
@@ -17,7 +19,7 @@ import com.oni3xe.cybrlauncher.R
 /**
  * chromekit toast, in the activity's own window (not a system toast, which draws its own bubble):
  * bottom, just above [above] (the action bar) or the bottom gutter; `scrim` fill, 1dp `red.dim`
- * frame with the 6dp top-start chamfer, cyan `> ` prefix and `text` body. Error toasts get a
+ * frame with 6dp cuts on the top-start and bottom-end corners, cyan `> ` prefix and `text` body. Error toasts get a
  * magenta frame and a magenta `!! ` prefix. Shown for [Tokens.Motion.TOAST_MS]; reveals and hides
  * in 4 steps (none under reduce motion). A new toast replaces the one on screen.
  */
@@ -33,14 +35,15 @@ object HudToast {
         val tv = TextView(activity).apply {
             tag = TAG
             text = SpannableStringBuilder(prefix + message).apply {
-                setSpan(ForegroundColorSpan(if (error) Tokens.Role.ERROR else Tokens.Color.CYAN), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(if (error) ThemeRole.ERROR else ThemeColor.CYAN), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            setTextColor(Tokens.Color.TEXT)
+            setTextColor(ThemeColor.TEXT)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, Tokens.Type.LOG_SP + 1f) // JetBrains Mono 13sp (data)
             try { typeface = activity.resources.getFont(R.font.jetbrains_mono_regular) } catch (_: Exception) {}
-            ChamferedFrame.attach(this, Tokens.Shape.CHAMFER_DP, 0f, if (error) Tokens.Role.ERROR else Tokens.Role.BORDER,
-                fill = Tokens.Color.SCRIM, contentPadDp = Tokens.Space.S12.toFloat())
-            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            val f = ChamferedFrame.attach(this, Tokens.Shape.CHAMFER_DP, 0f, if (error) ThemeRole.ERROR else ThemeRole.BORDER,
+                fill = ThemeColor.SCRIM, contentPadDp = Tokens.Space.S12.toFloat(), keepBorder = error)
+            val o = f.outerPx().toInt()
+            setPadding(dp(12f) + o, dp(10f) + o, dp(12f) + o, dp(10f) + o)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         val g = dp(Tokens.Space.GUTTER.toFloat())

@@ -9,19 +9,19 @@ import kotlin.math.sqrt
 class IconChamferTest {
     @Test fun chamferIsTheTokenSize() = assertEquals(6f, Tokens.Shape.CHAMFER_DP)
 
-    @Test fun ltrCutsOnlyTheTopLeftAt45Degrees() {
+    @Test fun ltrCutsTopLeftAndBottomRightAt45Degrees() {
         val p = IconChamfer.corners(0f, 0f, 48f, 48f, 6f, rtl = false)
-        assertArrayEquals(floatArrayOf(6f, 0f, 48f, 0f, 48f, 48f, 0f, 48f, 0f, 6f), p, 0f)
+        assertArrayEquals(floatArrayOf(6f, 0f, 48f, 0f, 48f, 42f, 42f, 48f, 0f, 48f, 0f, 6f), p, 0f)
     }
 
-    @Test fun rtlCutsTheTopRight() {
+    @Test fun rtlCutsTopRightAndBottomLeft() {
         val p = IconChamfer.corners(10f, 20f, 58f, 68f, 6f, rtl = true)
-        assertArrayEquals(floatArrayOf(10f, 20f, 52f, 20f, 58f, 26f, 58f, 68f, 10f, 68f), p, 0f)
+        assertArrayEquals(floatArrayOf(10f, 20f, 52f, 20f, 58f, 26f, 58f, 68f, 16f, 68f, 10f, 62f), p, 0f)
     }
 
     @Test fun cutNeverExceedsHalfTheIcon() {
         val p = IconChamfer.corners(0f, 0f, 8f, 8f, 6f, rtl = false)
-        assertEquals(4f, p[0]); assertEquals(4f, p[9])
+        assertEquals(4f, p[0]); assertEquals(4f, p[11])
     }
 
     @Test fun insetCutKeepsTheCutLineParallelAtTheSameDistance() {

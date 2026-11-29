@@ -34,6 +34,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
+        android:name=".CybrApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -41,6 +42,9 @@
         android:supportsRtl="false"
         android:theme="@style/LauncherTheme">
 
+        <!-- Home: the only activity in the home task (singleTask, no affinity, never a recents card).
+             Settings and gestures run in their own task (below), so overview always has a real
+             current card and home always lands here. -->
         <activity
             android:name=".LauncherActivity"
             android:launchMode="singleTask"
@@ -64,6 +68,7 @@
         <activity
             android:name=".GesturesActivity"
             android:theme="@style/LauncherTheme"
+            android:taskAffinity="com.oni3xe.cybrlauncher.settings"
             android:exported="false" />
 
         <!-- Other apps' "add to home screen" shortcut requests (Chrome, Activity Launcher, …) -->
@@ -71,18 +76,34 @@
             android:name=".PinShortcutActivity"
             android:theme="@style/LauncherTheme.Transparent"
             android:excludeFromRecents="true"
+            android:taskAffinity=""
             android:exported="true">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
             </intent-filter>
         </activity>
 
+        <!-- Settings: own task (opened with NEW_TASK | CLEAR_TASK from home), a normal recents card
+             while open, removed from recents once its last page is closed. Sub-pages stack in it. -->
         <activity
             android:name=".SettingsActivity"
             android:theme="@style/LauncherTheme"
             android:windowSoftInputMode="stateHidden"
+            android:taskAffinity="com.oni3xe.cybrlauncher.settings"
+            android:autoRemoveFromRecents="true"
             android:exported="false" />
 
+
+        <!-- chromekit theme sync: read-only (theme, glass, Shadow, wallpaper) for the other cybr apps,
+             per chromekit's LauncherThemeContract. No permission: the apps pin this package and its
+             signing certificate instead; every write fails, and the user's own photo is only served
+             to apps signed with this app's key. Nothing is shared until "apply this theme to other
+             cybr apps" is on. -->
+        <provider
+            android:name=".ThemeProvider"
+            android:authorities="com.oni3xe.cybrlauncher.chromekit.theme"
+            android:exported="true"
+            android:grantUriPermissions="false" />
 
         <!-- Now playing bar (optional, user-enabled notification access) -->
         <service

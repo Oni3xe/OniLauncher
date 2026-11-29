@@ -2,6 +2,9 @@ package com.oni3xe.cybrlauncher
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,8 +35,6 @@ object Prefs {
     fun setFirstLaunchDone(c: Context) { p(c).edit().putBoolean("first_launch_done", true).apply() }
 
 
-    fun searchAtBottom(c: Context) = p(c).getBoolean("search_bottom", false)
-    fun setSearchAtBottom(c: Context, v: Boolean) { p(c).edit().putBoolean("search_bottom", v).apply() }
 
     // --- What's on the home screen ---
     fun showClock(c: Context) = p(c).getBoolean("show_clock", true)
@@ -47,6 +48,16 @@ object Prefs {
     fun setShowRam(c: Context, v: Boolean) { p(c).edit().putBoolean("show_ram", v).apply() }
 
     fun showTodo(c: Context) = p(c).getBoolean("show_todo", true)
+    /** The todo collapsed to its header line by the tab on its frame. */
+    fun todoCollapsed(c: Context) = p(c).getBoolean("todo_collapsed", false)
+    fun setTodoCollapsed(c: Context, v: Boolean) { p(c).edit().putBoolean("todo_collapsed", v).apply() }
+
+    /** The last keyboard inset (px from the window bottom) per orientation; 0 = not seen yet. */
+    fun imeHeight(c: Context, landscape: Boolean) = p(c).getInt(if (landscape) "ime_height_land" else "ime_height", 0)
+    fun setImeHeight(c: Context, landscape: Boolean, px: Int) {
+        val key = if (landscape) "ime_height_land" else "ime_height"
+        if (px > 0 && p(c).getInt(key, 0) != px) p(c).edit().putInt(key, px).apply()
+    }
     fun setShowTodo(c: Context, v: Boolean) { p(c).edit().putBoolean("show_todo", v).apply() }
 
     // Labels under pinned favorites on the home screen. On by default.
@@ -63,7 +74,10 @@ object Prefs {
     fun navStyle(c: Context): String = p(c).getString("nav_style", "both") ?: "both"
     fun setNavStyle(c: Context, v: String) { p(c).edit().putString("nav_style", v).apply() }
 
-    fun autoKeyboard(c: Context) = p(c).getBoolean("auto_keyboard", true)
+    // "Open keyboard on home": off by default. The pref is only written when someone flips the
+    // toggle, so users still on the old default (on) have no stored value and now read off, while
+    // anyone who set it explicitly keeps their choice. That is the migration.
+    fun autoKeyboard(c: Context) = p(c).getBoolean("auto_keyboard", false)
     fun setAutoKeyboard(c: Context, v: Boolean) { p(c).edit().putBoolean("auto_keyboard", v).apply() }
 
     // All apps view: a list, or a grid (the size is kept while the list is selected)
@@ -230,49 +244,216 @@ object Prefs {
     fun setKeywordReplacesName(c: Context, on: Boolean) { p(c).edit().putBoolean("keyword_replaces_name", on).apply() }
     fun setSearchFromStart(c: Context, v: Boolean) { p(c).edit().putBoolean("search_from_start", v).apply() }
 
-    // --- Colours (hex in [Palette] slots) ---
-    private fun colorKey(slot: String) = "color_$slot"
+    // --- Theme (chromekit 1.2): one of 11 themes, plus the Glass and Shadow toggles ---
+    // The user colour slots (color_<slot>) are gone; [migrateToChromekit12] clears them once.
+    private const val LEGACY_SEARCH_BOTTOM = "search_bottom"
+    private const val THEME_ID = "theme_id"
+    private const val THEME_GLASS = "theme_glass"
+    private const val THEME_SHADOW = "theme_shadow"
+    private const val THEME_SHARE = "theme_share"
 
-    fun colorHex(c: Context, slot: String): String {
-        val stored = p(c).getString(colorKey(slot), null)
-        return if (stored.isNullOrBlank()) Palette.defaultHex(slot) else stored
+    fun themeId(c: Context): String =
+        p(c).getString(THEME_ID, null)?.let { LauncherThemes.find(it)?.id } ?: LauncherThemes.DEFAULT_ID
+    fun setThemeId(c: Context, id: String) {
+        p(c).edit().putString(THEME_ID, LauncherThemes.byId(id).id).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
     }
 
-    fun color(c: Context, slot: String): Int =
-        Palette.parseHex(colorHex(c, slot)) ?: Palette.parseHex(Palette.defaultHex(slot))!!
+    fun themeGlass(c: Context) = p(c).getBoolean(THEME_GLASS, LauncherThemes.GLASS_DEFAULT)
+    fun setThemeGlass(c: Context, on: Boolean) {
+        p(c).edit().putBoolean(THEME_GLASS, on).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
+    }
 
-    fun setColor(c: Context, slot: String, hex: String) {
-        val parsed = Palette.parseHex(hex) ?: return
-        p(c).edit().putString(colorKey(slot), Palette.formatHex(parsed)).apply()
+    fun themeShadow(c: Context) = p(c).getBoolean(THEME_SHADOW, LauncherThemes.SHADOW_DEFAULT)
+    fun setThemeShadow(c: Context, on: Boolean) {
+        p(c).edit().putBoolean(THEME_SHADOW, on).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
+    }
+
+    /**
+     * "Apply this theme to other cybr apps": theme, glass, Shadow, blur style and wallpaper are shared
+     * through [ThemeProvider]. On by default (an untouched toggle shares); an explicit off stays off.
+     */
+    fun themeShare(c: Context) = p(c).getBoolean(THEME_SHARE, THEME_SHARE_DEFAULT)
+    const val THEME_SHARE_DEFAULT = true
+
+    // Glass blur style: "plain" or "glass" (chromekit BlurStyle). Never chosen or unknown = glass.
+    private const val BLUR_STYLE = "blur_style"
+    fun blurStyle(c: Context): com.oni3xe.chromekit.views.BlurStyle =
+        com.oni3xe.chromekit.views.BlurStyle.parse(p(c).getString(BLUR_STYLE, null))
+    fun setBlurStyle(c: Context, style: com.oni3xe.chromekit.views.BlurStyle) {
+        p(c).edit().putString(BLUR_STYLE, style.value).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
+    }
+    fun setThemeShare(c: Context, on: Boolean) {
+        p(c).edit().putBoolean(THEME_SHARE, on).apply()
+        ThemeProvider.notifyChanged(c)
+    }
+
+    // --- Glitch overlay (Appearance, launcher-only, not synced): off by default; type, strength 1-3,
+    // frequency 1-3 (1 = the original cadence) and theme tint (off) ---
+    private const val GLITCH_ON = "glitch_on"
+    private const val GLITCH_TYPE = "glitch_type"
+    private const val GLITCH_STRENGTH = "glitch_strength"
+    const val GLITCH_DEFAULT_ON = false
+    const val GLITCH_DEFAULT_STRENGTH = 1
+    private const val GLITCH_FREQUENCY = "glitch_frequency"
+    private const val GLITCH_TINT = "glitch_tint"
+    /** Missing (installs from before round 13) or 1 = the original, rarer cadence. */
+    const val GLITCH_DEFAULT_FREQUENCY = 1
+    const val GLITCH_DEFAULT_TINT = false
+    /** A stored frequency, clamped to 1..3 (no migration needed: a missing key reads as 1). */
+    fun glitchFrequencyOf(raw: Int): Int = raw.coerceIn(com.oni3xe.chromekit.views.GlitchMath.MIN_FREQUENCY, com.oni3xe.chromekit.views.GlitchMath.MAX_FREQUENCY)
+
+    fun glitchOn(c: Context) = p(c).getBoolean(GLITCH_ON, GLITCH_DEFAULT_ON)
+    fun glitchType(c: Context): com.oni3xe.chromekit.views.GlitchType =
+        com.oni3xe.chromekit.views.GlitchType.parse(p(c).getString(GLITCH_TYPE, null)) ?: com.oni3xe.chromekit.views.GlitchType.DEFAULT
+    fun glitchStrength(c: Context): Int =
+        p(c).getInt(GLITCH_STRENGTH, GLITCH_DEFAULT_STRENGTH)
+            .coerceIn(com.oni3xe.chromekit.views.GlitchMath.MIN_STRENGTH, com.oni3xe.chromekit.views.GlitchMath.MAX_STRENGTH)
+    fun glitchFrequency(c: Context): Int = glitchFrequencyOf(p(c).getInt(GLITCH_FREQUENCY, GLITCH_DEFAULT_FREQUENCY))
+    fun glitchTint(c: Context): Boolean = p(c).getBoolean(GLITCH_TINT, GLITCH_DEFAULT_TINT)
+    /** The overlay to draw, or null when off. */
+    fun glitch(c: Context): com.oni3xe.chromekit.views.GlitchSpec? =
+        glitchSpecOf(glitchOn(c), glitchType(c), glitchStrength(c), glitchFrequency(c), glitchTint(c))
+    /** Every glitch pref into the overlay spec (pure, unit tested); the tint rides in the spec. */
+    fun glitchSpecOf(on: Boolean, type: com.oni3xe.chromekit.views.GlitchType, strength: Int, frequency: Int, tint: Boolean): com.oni3xe.chromekit.views.GlitchSpec? =
+        if (on) com.oni3xe.chromekit.views.GlitchSpec(type, strength, frequency, tint) else null
+    fun setGlitchFrequency(c: Context, v: Int) { p(c).edit().putInt(GLITCH_FREQUENCY, glitchFrequencyOf(v)).apply() }
+    fun setGlitchTint(c: Context, on: Boolean) { p(c).edit().putBoolean(GLITCH_TINT, on).apply() }
+    fun setGlitchOn(c: Context, on: Boolean) { p(c).edit().putBoolean(GLITCH_ON, on).apply() }
+    fun setGlitchType(c: Context, t: com.oni3xe.chromekit.views.GlitchType) {
+        p(c).edit().putString(GLITCH_TYPE, t.value).apply()
+    }
+    fun setGlitchStrength(c: Context, v: Int) {
+        p(c).edit().putInt(GLITCH_STRENGTH, v.coerceIn(com.oni3xe.chromekit.views.GlitchMath.MIN_STRENGTH, com.oni3xe.chromekit.views.GlitchMath.MAX_STRENGTH)).apply()
+    }
+
+    // --- Fresh-install defaults (round 14): KATANA, glass on, glitch on (noise blocks, strength 2,
+    // frequency 1). Only for a brand-new install; an upgraded install keeps every saved value and the
+    // old effective defaults for anything it never set. ---
+    private const val FRESH_DEFAULTS_CHECKED = "fresh_defaults_checked"
+
+    /** What a fresh install starts with (written once as real prefs, so later default changes can't move it). */
+    val FRESH_DEFAULTS: Map<String, Any> = linkedMapOf(
+        THEME_ID to LauncherThemes.DEFAULT_ID, // KATANA
+        THEME_GLASS to true,
+        GLITCH_ON to true,
+        GLITCH_TYPE to com.oni3xe.chromekit.views.GlitchType.BLOCKS.value,
+        GLITCH_STRENGTH to 2,
+        GLITCH_FREQUENCY to 1,
+    )
+
+    /**
+     * Fresh install: the prefs file is empty (nothing ever written, no migration flags) AND the
+     * package was never updated (first install time == last update time). Either alone could misfire.
+     */
+    fun isFreshInstall(prefsEmpty: Boolean, firstInstallTime: Long, lastUpdateTime: Long): Boolean =
+        prefsEmpty && firstInstallTime == lastUpdateTime
+
+    /** The prefs to write on this start (pure, unit tested): [FRESH_DEFAULTS] once on a fresh install, else nothing. */
+    fun freshDefaultsToWrite(alreadyChecked: Boolean, prefsEmpty: Boolean, firstInstallTime: Long, lastUpdateTime: Long): Map<String, Any> =
+        if (!alreadyChecked && isFreshInstall(prefsEmpty, firstInstallTime, lastUpdateTime)) FRESH_DEFAULTS else emptyMap()
+
+    /** Runs once per install, before anything else writes prefs (CybrApp.onCreate, Palette.ensureLoaded). */
+    @Synchronized
+    fun applyFreshInstallDefaults(c: Context) {
+        val prefs = p(c)
+        if (prefs.getBoolean(FRESH_DEFAULTS_CHECKED, false)) return
+        val info = runCatching { c.packageManager.getPackageInfo(c.packageName, 0) }.getOrNull()
+        val write = freshDefaultsToWrite(false, prefs.all.isEmpty(), info?.firstInstallTime ?: 0L, info?.lastUpdateTime ?: -1L)
+        val e = prefs.edit()
+        for ((k, v) in write) when (v) {
+            is Boolean -> e.putBoolean(k, v)
+            is Int -> e.putInt(k, v)
+            is String -> e.putString(k, v)
+        }
+        e.putBoolean(FRESH_DEFAULTS_CHECKED, true).commit()
+    }
+
+    private const val MIGRATED_CHROMEKIT_12 = "migrated_chromekit_1_2"
+    private const val MIGRATED_BACKGROUND_MODES = "migrated_background_modes"
+    private const val MIGRATED_MEDIA_POSITION = "migrated_media_position"
+
+    // --- Media controls position (Appearance) ---
+    private const val MEDIA_POSITION = "media_position"
+    /** Below the pinned apps (the original place). */
+    const val MEDIA_BELOW_APPS = "apps"
+    /** Under the search bar, in the same frame. */
+    const val MEDIA_BELOW_SEARCH = "search"
+    /** A centred popup, opened from the music button in the bottom bar. */
+    const val MEDIA_POPUP = "popup"
+    val MEDIA_POSITIONS = listOf(MEDIA_BELOW_APPS, MEDIA_BELOW_SEARCH, MEDIA_POPUP)
+
+    fun mediaPosition(c: Context): String =
+        p(c).getString(MEDIA_POSITION, null)?.takeIf { it in MEDIA_POSITIONS } ?: MEDIA_BELOW_APPS
+    fun setMediaPosition(c: Context, v: String) {
+        p(c).edit().putString(MEDIA_POSITION, v.takeIf { it in MEDIA_POSITIONS } ?: MEDIA_BELOW_APPS).apply()
+    }
+    private val LEGACY_COLOR_SLOTS = listOf(
+        "background", "foreground", "muted", "accent", "border", "options", "clock", "task", "completed_task",
+    )
+    // The pre-1.2 default for icon tint, icon frame and sound bar (KATANA red)
+    private const val LEGACY_DEFAULT_RED = com.oni3xe.cybrlauncher.chromekit.Tokens.Hex.RED
+
+    /**
+     * One-time move to chromekit 1.2, run before anything reads the palette: drops the old
+     * colour slots (everyone starts on KATANA), moves the removed icon shapes (original, squircle)
+     * to rounded square, lets icon tint / frame / sound bar colours that were never changed follow
+     * the theme.
+     */
+    fun migrateToChromekit12(c: Context) {
+        val prefs = p(c)
+        // The search bar is always at the top now (the bottom option is gone): drop the old pref.
+        // Outside the one-time flag, so installs that already migrated drop it too.
+        if (prefs.contains(LEGACY_SEARCH_BOTTOM)) prefs.edit().remove(LEGACY_SEARCH_BOTTOM).apply()
+        // The noise slider is gone (the glass blur style has a fixed fine grain): drop the old pref.
+        if (prefs.contains(LEGACY_WALLPAPER_NOISE)) prefs.edit().remove(LEGACY_WALLPAPER_NOISE).apply()
+        // Background image, four modes: an imported photo stays "import", everything else (incl.
+        // the old "none") becomes the default wallpaper. Media controls: everyone starts below the
+        // apps (the old place). Each runs once, on its own flag.
+        if (!prefs.getBoolean(MIGRATED_BACKGROUND_MODES, false)) {
+            prefs.edit()
+                .putString(WALLPAPER_MODE, Wallpaper.migratedMode(prefs.getString(WALLPAPER_MODE, null), Wallpaper.customFile(c).exists()))
+                .putBoolean(MIGRATED_BACKGROUND_MODES, true)
+                .apply()
+        }
+        if (!prefs.getBoolean(MIGRATED_MEDIA_POSITION, false)) {
+            prefs.edit().putString(MEDIA_POSITION, MEDIA_BELOW_APPS).putBoolean(MIGRATED_MEDIA_POSITION, true).apply()
+        }
+        if (prefs.getBoolean(MIGRATED_CHROMEKIT_12, false)) return
+        val e = prefs.edit()
+        LEGACY_COLOR_SLOTS.forEach { e.remove("color_$it") }
+        e.putString(THEME_ID, LauncherThemes.DEFAULT_ID)
+        when (prefs.getString("icon_shape", null)) {
+            "original", "squircle" -> e.putString("icon_shape", IconStyle.SHAPE_ROUNDED)
+        }
+        for (key in listOf("icon_tint_hex", "icon_frame_hex", "sound_bar_color")) {
+            val v = prefs.getString(key, null) ?: continue
+            if (Palette.parseHex(v) == Palette.parseHex(LEGACY_DEFAULT_RED)) e.remove(key)
+        }
+        e.putBoolean(MIGRATED_CHROMEKIT_12, true)
+        e.commit()
         Palette.clearCache()
     }
-
-    fun resetColors(c: Context) {
-        val e = p(c).edit()
-        Palette.SLOTS.forEach { e.remove(colorKey(it)) }
-        e.apply()
-        Palette.clearCache()
-    }
-
-    fun isColorDefault(c: Context, slot: String): Boolean {
-        val stored = p(c).getString(colorKey(slot), null) ?: return true
-        val a = Palette.parseHex(stored) ?: return true
-        val b = Palette.parseHex(Palette.defaultHex(slot)) ?: return true
-        return a == b
-    }
-
-    fun colorsAreDefault(c: Context) = Palette.SLOTS.all { isColorDefault(c, it) }
 
     private const val WALLPAPER_MODE = "wallpaper_mode"
     private const val WALLPAPER_OPACITY = "wallpaper_opacity"
     private const val WALLPAPER_BLUR = "wallpaper_blur"
-    private const val WALLPAPER_NOISE = "wallpaper_noise"
+    /** The removed noise slider's key; [migrateToChromekit12] deletes it. */
+    private const val LEGACY_WALLPAPER_NOISE = "wallpaper_noise"
 
-    fun wallpaperMode(c: Context) =
-        p(c).getString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT) ?: Wallpaper.MODE_DEFAULT
+    fun wallpaperMode(c: Context): String =
+        p(c).getString(WALLPAPER_MODE, null)?.takeIf { it in Wallpaper.MODES } ?: Wallpaper.MODE_DEFAULT
 
     fun setWallpaperMode(c: Context, mode: String) {
         p(c).edit().putString(WALLPAPER_MODE, mode).apply()
+        ThemeProvider.notifyChanged(c)
     }
 
     fun wallpaperOpacity(c: Context) =
@@ -289,30 +470,22 @@ object Prefs {
         p(c).edit().putInt(WALLPAPER_BLUR, value.coerceIn(0, 100)).apply()
     }
 
-    fun wallpaperNoise(c: Context) =
-        p(c).getInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE).coerceIn(0, 100)
-
-    fun setWallpaperNoise(c: Context, value: Int) {
-        p(c).edit().putInt(WALLPAPER_NOISE, value.coerceIn(0, 100)).apply()
-    }
-
     fun wallpaperIsDefault(c: Context) =
         wallpaperMode(c) == Wallpaper.MODE_DEFAULT &&
             wallpaperOpacity(c) == Wallpaper.DEFAULT_OPACITY &&
-            wallpaperBlur(c) == Wallpaper.DEFAULT_BLUR &&
-            wallpaperNoise(c) == Wallpaper.DEFAULT_NOISE
+            wallpaperBlur(c) == Wallpaper.DEFAULT_BLUR
 
     fun resetWallpaper(c: Context) {
         p(c).edit()
             .putString(WALLPAPER_MODE, Wallpaper.MODE_DEFAULT)
             .putInt(WALLPAPER_OPACITY, Wallpaper.DEFAULT_OPACITY)
             .putInt(WALLPAPER_BLUR, Wallpaper.DEFAULT_BLUR)
-            .putInt(WALLPAPER_NOISE, Wallpaper.DEFAULT_NOISE)
             .apply()
     }
 
     // --- Sound bar (now-playing visualizer) ---
-    const val DEFAULT_SOUND_BAR_COLOR = com.oni3xe.cybrlauncher.chromekit.Tokens.Hex.RED
+    // Colours below are null (unset) by default: they follow the theme's primary colour until
+    // the user types one.
     const val DEFAULT_SOUND_BAR_HEIGHT = 48
     const val MIN_SOUND_BAR_HEIGHT = 24
     const val MAX_SOUND_BAR_HEIGHT = 120
@@ -320,15 +493,16 @@ object Prefs {
     fun showSoundBar(c: Context) = p(c).getBoolean("show_sound_bar", false)
     fun setShowSoundBar(c: Context, v: Boolean) { p(c).edit().putBoolean("show_sound_bar", v).apply() }
 
-    fun soundBarColorHex(c: Context): String =
-        p(c).getString("sound_bar_color", DEFAULT_SOUND_BAR_COLOR) ?: DEFAULT_SOUND_BAR_COLOR
+    /** The user's sound bar colour, or null to follow the theme. */
+    fun soundBarColorHex(c: Context): String? = p(c).getString("sound_bar_color", null)?.takeIf { Palette.parseHex(it) != null }
 
-    fun soundBarColor(c: Context): Int =
-        Palette.parseHex(soundBarColorHex(c)) ?: Palette.parseHex(DEFAULT_SOUND_BAR_COLOR)!!
+    fun soundBarColor(c: Context): Int = soundBarColorHex(c)?.let { Palette.parseHex(it) } ?: ThemeColor.RED
 
+    /** The theme's primary colour clears it (follow the theme again). */
     fun setSoundBarColor(c: Context, hex: String) {
         val parsed = Palette.parseHex(hex) ?: return
-        p(c).edit().putString("sound_bar_color", Palette.formatHex(parsed)).apply()
+        if (parsed == ThemeColor.RED) p(c).edit().remove("sound_bar_color").apply()
+        else p(c).edit().putString("sound_bar_color", Palette.formatHex(parsed)).apply()
     }
 
     fun soundBarHeight(c: Context) =
@@ -338,11 +512,8 @@ object Prefs {
         p(c).edit().putInt("sound_bar_height", v.coerceIn(MIN_SOUND_BAR_HEIGHT, MAX_SOUND_BAR_HEIGHT)).apply()
     }
 
-    fun soundBarAppearanceIsDefault(c: Context): Boolean {
-        val a = Palette.parseHex(soundBarColorHex(c)) ?: return true
-        val b = Palette.parseHex(DEFAULT_SOUND_BAR_COLOR) ?: return true
-        return a == b && soundBarHeight(c) == DEFAULT_SOUND_BAR_HEIGHT
-    }
+    fun soundBarAppearanceIsDefault(c: Context) =
+        soundBarColorHex(c) == null && soundBarHeight(c) == DEFAULT_SOUND_BAR_HEIGHT
 
     fun resetSoundBarAppearance(c: Context) {
         p(c).edit()
@@ -355,37 +526,43 @@ object Prefs {
     fun iconColorMode(c: Context): String = p(c).getString("icon_color_mode", IconStyle.COLOR_TINT) ?: IconStyle.COLOR_TINT
     fun setIconColorMode(c: Context, v: String) { p(c).edit().putString("icon_color_mode", v).apply() }
 
-    fun iconTintHex(c: Context): String = p(c).getString("icon_tint_hex", IconStyle.DEFAULT_TINT) ?: IconStyle.DEFAULT_TINT
-    fun setIconTintHex(c: Context, v: String) { p(c).edit().putString("icon_tint_hex", v).apply() }
+    /** The user's icon tint, or null to follow the theme's primary colour. */
+    fun iconTintHex(c: Context): String? = p(c).getString("icon_tint_hex", null)?.takeIf { IconStyle.parseHex(it) != null }
+    /** The theme's primary colour clears it (follow the theme again). */
+    fun setIconTintHex(c: Context, v: String) = setOrFollowTheme(c, "icon_tint_hex", v)
+    fun iconTint(c: Context): Int = iconTintHex(c)?.let { IconStyle.parseHex(it) } ?: ThemeColor.RED
 
-    fun iconShape(c: Context): String = p(c).getString("icon_shape", IconStyle.SHAPE_SQUARE) ?: IconStyle.SHAPE_SQUARE
+    /** rounded square, circle or square; anything else (a removed shape) reads as rounded square. */
+    fun iconShape(c: Context): String =
+        p(c).getString("icon_shape", IconStyle.SHAPE_SQUARE)?.takeIf { it in IconStyle.SHAPES } ?: IconStyle.SHAPE_ROUNDED
     fun setIconShape(c: Context, v: String) { p(c).edit().putString("icon_shape", v).apply() }
 
     fun iconFrameEnabled(c: Context) = p(c).getBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
     fun setIconFrameEnabled(c: Context, on: Boolean) { p(c).edit().putBoolean("icon_frame", on).apply() }
 
-    fun iconFrameHex(c: Context): String = p(c).getString("icon_frame_hex", IconStyle.DEFAULT_FRAME) ?: IconStyle.DEFAULT_FRAME
-    fun setIconFrameHex(c: Context, v: String) { p(c).edit().putString("icon_frame_hex", v).apply() }
+    /** The user's icon frame colour, or null to follow the theme's primary colour. */
+    fun iconFrameHex(c: Context): String? = p(c).getString("icon_frame_hex", null)?.takeIf { IconStyle.parseHex(it) != null }
+    fun setIconFrameHex(c: Context, v: String) = setOrFollowTheme(c, "icon_frame_hex", v)
 
-    fun iconStyleIsDefault(c: Context): Boolean {
-        val tint = IconStyle.parseHex(iconTintHex(c))
-        val expected = IconStyle.parseHex(IconStyle.DEFAULT_TINT)
-        val frame = IconStyle.parseHex(iconFrameHex(c))
-        val expectedFrame = IconStyle.parseHex(IconStyle.DEFAULT_FRAME)
-        return iconColorMode(c) == IconStyle.COLOR_TINT &&
-            tint != null && tint == expected &&
-            iconShape(c) == IconStyle.SHAPE_SQUARE &&
-            iconFrameEnabled(c) == IconStyle.DEFAULT_FRAME_ON &&
-            frame != null && frame == expectedFrame
+    private fun setOrFollowTheme(c: Context, key: String, hex: String) {
+        val parsed = IconStyle.parseHex(hex) ?: return
+        if (parsed == ThemeColor.RED) p(c).edit().remove(key).apply()
+        else p(c).edit().putString(key, IconStyle.formatHex(parsed)).apply()
     }
+    fun iconFrame(c: Context): Int = iconFrameHex(c)?.let { IconStyle.parseHex(it) } ?: ThemeColor.RED
+
+    fun iconStyleIsDefault(c: Context): Boolean =
+        iconColorMode(c) == IconStyle.COLOR_TINT && iconTintHex(c) == null &&
+            iconShape(c) == IconStyle.SHAPE_SQUARE &&
+            iconFrameEnabled(c) == IconStyle.DEFAULT_FRAME_ON && iconFrameHex(c) == null
 
     fun resetIconStyle(c: Context) {
         p(c).edit()
             .putString("icon_color_mode", IconStyle.COLOR_TINT)
-            .putString("icon_tint_hex", IconStyle.DEFAULT_TINT)
+            .remove("icon_tint_hex")
             .putString("icon_shape", IconStyle.SHAPE_SQUARE)
             .putBoolean("icon_frame", IconStyle.DEFAULT_FRAME_ON)
-            .putString("icon_frame_hex", IconStyle.DEFAULT_FRAME)
+            .remove("icon_frame_hex")
             .apply()
     }
 

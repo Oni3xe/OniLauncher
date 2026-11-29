@@ -1,5 +1,7 @@
 package com.oni3xe.cybrlauncher.chromekit
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.Context
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -69,11 +71,11 @@ class HudButton @JvmOverloads constructor(
         @Suppress("SENSELESS_COMPARISON")
         if (press == null) return
         val c = when {
-            !isEnabled -> Tokens.Color.DISABLED
-            press.visual == HudPressDrawable.Visual.PRESSED -> Tokens.Role.ON_FILL
-            press.visual == HudPressDrawable.Visual.DECAY -> Tokens.Color.RED
-            isSelected -> Tokens.Role.SELECTED
-            else -> Tokens.Role.COMMAND
+            !isEnabled -> ThemeColor.DISABLED
+            press.visual == HudPressDrawable.Visual.PRESSED -> ThemeRole.ON_FILL
+            press.visual == HudPressDrawable.Visual.DECAY -> ThemeColor.RED
+            isSelected -> ThemeRole.SELECTED
+            else -> ThemeRole.COMMAND
         }
         setTextColor(c)
         // Icons in the label (e.g. the external-link arrow) follow the label colour

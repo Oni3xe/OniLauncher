@@ -1,5 +1,8 @@
 package com.oni3xe.cybrlauncher.chromekit
 
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
@@ -111,7 +114,7 @@ class HudActionBar @JvmOverloads constructor(
 
 /**
  * chromekit menu panel: anchored above the `[ ... ]` button with its end edge aligned to it, at
- * least 160dp wide, 6dp top-start chamfer, `bg` fill, 1dp `red` frame, 48dp rows with full names
+ * least 160dp wide, 6dp cuts on the top-start and bottom-end corners, `bg` fill, 1dp `red` frame, 48dp rows with full names
  * in red caps, `red.deep` dividers and a full-row press. Closes on selection, an outside tap or
  * back. Opens in 4 discrete steps over 120ms and closes over 90ms (none under reduce motion).
  */
@@ -127,8 +130,10 @@ object HudMenuPanel {
         val handler = Handler(Looper.getMainLooper())
         lateinit var popup: PopupWindow
         val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        ChamferedFrame.attach(list, Tokens.Shape.CHAMFER_DP, 0f, Tokens.Color.RED, fill = Tokens.Color.BG, contentPadDp = Tokens.Shape.BORDER_DP)
-        list.setPadding(dp(1f), dp(Tokens.Shape.CHAMFER_DP), dp(1f), dp(1f))
+        val frame = ChamferedFrame.attach(list, Tokens.Shape.CHAMFER_DP, 0f, ThemeColor.RED, fill = ActiveTheme.surface(ThemeColor.BG),
+            contentPadDp = Tokens.Shape.BORDER_DP)
+        val o = frame.outerPx().toInt()
+        list.setPadding(dp(1f) + o, dp(Tokens.Shape.CHAMFER_DP) + o, dp(1f) + o, dp(Tokens.Shape.CHAMFER_DP) + o)
         var closing = false
         fun close(then: (() -> Unit)?) {
             if (closing) return
@@ -137,11 +142,11 @@ object HudMenuPanel {
             steps(list, handler, Tokens.Motion.PANEL_CLOSE_MS, opening = false) { popup.dismiss(); then?.invoke() }
         }
         items.forEachIndexed { i, item ->
-            if (i > 0) list.addView(View(ctx).apply { setBackgroundColor(Tokens.Role.DIVIDER) },
+            if (i > 0) list.addView(View(ctx).apply { setBackgroundColor(ThemeRole.DIVIDER) },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Tokens.Shape.BORDER_DP)))
             val row = TextView(ctx).apply {
                 text = item.label.uppercase()
-                setTextColor(Tokens.Role.MENU)
+                setTextColor(ThemeRole.MENU)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, Tokens.Type.LABEL_SP)
                 letterSpacing = Tokens.Type.LABEL_TRACKING_SP / Tokens.Type.LABEL_SP
                 try { typeface = ctx.resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) {}

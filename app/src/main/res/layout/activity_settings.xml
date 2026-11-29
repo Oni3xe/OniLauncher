@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   chromekit 1.1 settings screen, used for the main menu and each of its pages; SettingsActivity adds
-  the rows in chamfered panels. Header (// SETTINGS, page status in cyan, red.deep rule), the rows,
-  and one action bar at the bottom ([ BACK ] [ ... ]). Colours are tokens only: this screen is not
+  the rows in chamfered panels. Header (// SETTINGS, page status in cyan), the rows between two red.dim cut lines,
+  and one action bar at the bottom ([ BACK ]). Colours are tokens only: this screen is not
   repainted from the user palette.
 -->
 <FrameLayout
@@ -12,7 +12,7 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-<!-- Screen frame (1dp red.dim, 6dp top-start chamfer) is drawn by SettingsActivity -->
+<!-- Screen frame (1dp red.dim, 10dp cuts on the top-start and bottom-end corners) is drawn by SettingsActivity -->
 <LinearLayout
     android:id="@+id/settingsScreen"
     android:layout_width="match_parent"
@@ -51,7 +51,8 @@
             android:fontFamily="@font/rajdhani_semibold" />
     </LinearLayout>
 
-    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_deep" />
+    <!-- List cut lines, top and bottom, in the frame colour (red.dim in the active theme) -->
+    <View android:id="@+id/settingsTopRule" android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_dim" />
 
     <ScrollView
         android:id="@+id/settingsScroll"
@@ -75,7 +76,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <!-- Credits, on the main menu only -->
+    <!-- ABOUT, on the main menu only: the two projects side by side, each with its source link -->
     <LinearLayout
         android:id="@+id/creditsGroup"
         android:layout_width="match_parent"
@@ -83,100 +84,113 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="24dp"
-            android:text="Original app:"
-            android:textColor="@color/cybr_text_muted"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.04" />
-
-        <TextView
-            android:layout_width="match_parent"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:paddingTop="12dp">
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="6dp"
-            android:text="MinimalSF"
-            android:textColor="@color/cybr_text"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.06" />
-
-        <TextView
-            android:layout_width="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="0dp"
+                android:text="Original app:"
+                android:textColor="@color/cybr_text_muted"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="6dp"
+                android:text="MinimalSF"
+                android:textColor="@color/cybr_text"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="4dp"
+                android:text="By THE.404GUY ;)"
+                android:textColor="@color/cybr_text"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <!-- Opens the repo in the browser (the app itself has no internet permission) -->
+            <ImageView
+                android:id="@+id/githubBtn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="6dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_github"
+                app:tint="@color/cybr_cyan"
+                android:background="@drawable/ripple_item"
+                android:contentDescription="MinimalSF source on github"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="4dp"
-            android:text="By THE.404GUY ;)"
-            android:textColor="@color/cybr_text"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.06" />
-
-        <!-- Opens the original repo in the browser (the app itself has no internet permission) -->
-        <ImageView
-            android:id="@+id/githubBtn"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_github"
-            app:tint="@color/cybr_cyan"
-            android:background="@drawable/ripple_item"
-            android:contentDescription="source code on github"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="16dp"
-            android:text="Built on top:"
-            android:textColor="@color/cybr_text_muted"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.04" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="6dp"
-            android:text="cybr-launcher"
-            android:textColor="@color/cybr_text"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.06" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="4dp"
-            android:text="Oni3xe"
-            android:textColor="@color/cybr_text"
-            android:textSize="12sp"
-            android:fontFamily="@font/jetbrains_mono_regular"
-            android:letterSpacing="0.06" />
-
-        <ImageView
-            android:id="@+id/cybrlauncherGithubBtn"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="6dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_github"
-            app:tint="@color/cybr_cyan"
-            android:background="@drawable/ripple_item"
-            android:contentDescription="cybr-launcher source on github"
-            android:clickable="true"
-            android:focusable="true" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="0dp"
+                android:text="Built on top:"
+                android:textColor="@color/cybr_text_muted"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="6dp"
+                android:text="cybr-launcher"
+                android:textColor="@color/cybr_text"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="4dp"
+                android:text="Oni3xe"
+                android:textColor="@color/cybr_text"
+                android:textSize="12sp"
+                android:fontFamily="@font/jetbrains_mono_regular"
+                android:letterSpacing="0.06" />
+            <!-- Opens the repo in the browser (the app itself has no internet permission) -->
+            <ImageView
+                android:id="@+id/cybrlauncherGithubBtn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="6dp"
+                android:padding="12dp"
+                android:src="@drawable/ic_github"
+                app:tint="@color/cybr_cyan"
+                android:background="@drawable/ripple_item"
+                android:contentDescription="cybr-launcher source on github"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
@@ -206,7 +220,9 @@
 </LinearLayout>
     </ScrollView>
 
-    <!-- One row, never wraps or scrolls: [ BACK ] [ ... ] -->
+    <View android:id="@+id/settingsBottomRule" android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_dim" />
+
+    <!-- One row, never wraps or scrolls: [ BACK ] -->
     <com.oni3xe.cybrlauncher.chromekit.HudActionBar
         android:id="@+id/settingsBar"
         android:layout_width="match_parent"

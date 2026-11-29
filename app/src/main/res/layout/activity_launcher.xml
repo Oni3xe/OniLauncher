@@ -54,26 +54,35 @@
     <LinearLayout android:id="@+id/resultsGroup" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
 
-    <!-- Search TOP slot -->
+    <!-- Search bar. searchPanel carries the frame (6dp double cut, glow outside it); with media
+         controls "below search bar" the now-playing panel joins it under searchMediaDivider. -->
     <FrameLayout android:id="@+id/searchTopSlot"
-        android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp">
-        <EditText android:id="@+id/searchInput" android:layout_width="match_parent" android:layout_height="46dp"
-            android:background="@drawable/search_bg" android:hint="@string/search_hint" android:textColorHint="@color/grey_mid"
-            android:textColor="@color/cybr_red" android:textSize="16sp" android:fontFamily="@font/jetbrains_mono_regular"
-            android:inputType="text|textNoSuggestions" android:imeOptions="actionGo|flagNoExtractUi|flagNoPersonalizedLearning"
-            android:importantForAutofill="no" android:singleLine="true"
-            android:paddingStart="16dp" android:paddingEnd="40dp" android:textCursorDrawable="@drawable/cursor">
-            <!-- Explicit role, so Palette never has to guess from a white sentinel -->
-            <tag android:id="@id/tag_color_text" android:value="fg" />
-        </EditText>
-        <ImageView android:id="@+id/clearBtn" android:layout_width="44dp" android:layout_height="46dp"
-            android:layout_gravity="end|center_vertical" android:padding="13dp"
-            android:src="@drawable/ic_close" app:tint="@color/grey_dim" android:visibility="gone"
-            android:background="@drawable/ripple_borderless" android:contentDescription="clear"
-            android:clickable="true" android:focusable="true" />
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp"
+        android:clipChildren="false" android:clipToPadding="false">
+        <LinearLayout android:id="@+id/searchPanel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+                <EditText android:id="@+id/searchInput" android:layout_width="match_parent" android:layout_height="46dp"
+                    android:background="@null" android:hint="@string/search_hint" android:textColorHint="@color/grey_mid"
+                    android:textColor="@color/cybr_red" android:textSize="16sp" android:fontFamily="@font/jetbrains_mono_regular"
+                    android:inputType="text|textNoSuggestions" android:imeOptions="actionGo|flagNoExtractUi|flagNoPersonalizedLearning"
+                    android:importantForAutofill="no" android:singleLine="true"
+                    android:paddingStart="16dp" android:paddingEnd="40dp" android:textCursorDrawable="@drawable/cursor">
+                    <!-- Explicit role, so Palette never has to guess from a white sentinel -->
+                    <tag android:id="@id/tag_color_text" android:value="fg" />
+                </EditText>
+                <ImageView android:id="@+id/clearBtn" android:layout_width="44dp" android:layout_height="46dp"
+                    android:layout_gravity="end|center_vertical" android:padding="13dp"
+                    android:src="@drawable/ic_close" app:tint="@color/grey_dim" android:visibility="gone"
+                    android:background="@drawable/ripple_borderless" android:contentDescription="clear"
+                    android:clickable="true" android:focusable="true" />
+            </FrameLayout>
+            <View android:id="@+id/searchMediaDivider" android:layout_width="match_parent"
+                android:layout_height="1dp" android:background="@color/cybr_red_dim" android:visibility="gone" />
+        </LinearLayout>
     </FrameLayout>
 
-    <!-- Favorites + now-playing panel. applySearchPosition keeps this dock next to the search field. -->
+    <!-- Favorites + now-playing panel ("below apps", the default), right under the search bar -->
     <LinearLayout android:id="@+id/homeDock" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical">
 
@@ -159,23 +168,18 @@
             android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.06" />
     </LinearLayout>
 
-    <!-- Search BOTTOM slot -->
-    <FrameLayout android:id="@+id/searchBottomSlot"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingHorizontal="20dp" android:paddingVertical="8dp" android:visibility="gone" />
-
     </LinearLayout>
 
     <LinearLayout android:id="@+id/footerGroup" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical">
 
-    <!-- Todo (hidden while searching / in all apps, so results get the space) -->
-    <View android:id="@+id/todoDivider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/grey_border" />
+    <!-- Todo + bottom nav share one frame (LauncherActivity.applyPanelFrames), split by todoDivider.
+         Todo hides while searching / in all apps, so results get the space. -->
     <LinearLayout android:id="@+id/todoSection" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:background="@color/cybr_bg">
+        android:orientation="vertical">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingHorizontal="20dp" android:paddingTop="8dp" android:paddingBottom="4dp">
+            android:paddingHorizontal="12dp" android:paddingTop="8dp" android:paddingBottom="4dp">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:text="todo" android:textColor="@color/grey_mid" android:textSize="11sp"
                 android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.06" />
@@ -187,36 +191,41 @@
                 android:layout_marginEnd="-8dp" android:text="removed · undo" android:textColor="@color/grey_text"
                 android:textSize="11sp" android:fontFamily="@font/jetbrains_mono_regular" android:background="@drawable/ripple_borderless"
                 android:clickable="true" android:focusable="true" android:visibility="gone" />
+            <!-- Collapse / expand (saved): right of the count, at the header's end -->
+            <ImageView android:id="@+id/todoTab" android:layout_width="32dp" android:layout_height="24dp"
+                android:layout_marginVertical="-4dp" android:layout_marginEnd="-8dp" android:layout_marginStart="2dp"
+                android:paddingHorizontal="8dp" android:paddingVertical="4dp"
+                android:src="@drawable/ic_chevron" app:tint="@color/grey_dim"
+                android:background="@drawable/ripple_borderless" android:contentDescription="collapse todo"
+                android:clickable="true" android:focusable="true" />
         </LinearLayout>
         <com.oni3xe.cybrlauncher.MaxHeightRecyclerView android:id="@+id/todoList"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:maxHeight="140dp"
-            android:paddingHorizontal="20dp" android:clipToPadding="false" android:scrollbars="none"
+            android:paddingHorizontal="12dp" android:clipToPadding="false" android:scrollbars="none"
             android:overScrollMode="never" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingStart="20dp" android:paddingEnd="12dp" android:paddingVertical="6dp">
-            <EditText android:id="@+id/todoInput" android:layout_width="0dp" android:layout_height="36dp"
-                android:layout_weight="1" android:background="@drawable/todo_input_bg" android:hint="add task…"
-                android:textColorHint="@color/grey_mid" android:textColor="@color/cybr_red" android:textSize="12sp"
-                android:fontFamily="@font/jetbrains_mono_regular" android:inputType="text" android:imeOptions="actionDone|flagNoExtractUi"
-                android:importantForAutofill="no" android:textCursorDrawable="@drawable/cursor"
-                android:singleLine="true" android:paddingHorizontal="10dp">
-                <!-- Explicit role, so Palette never has to guess from a white sentinel -->
-                <tag android:id="@id/tag_color_text" android:value="fg" />
-            </EditText>
-            <ImageView android:id="@+id/addTodoBtn" android:layout_width="40dp" android:layout_height="36dp"
-                android:padding="9dp" android:src="@drawable/ic_add" app:tint="@color/grey_dim"
-                android:background="@drawable/ripple_borderless" android:contentDescription="add task"
-                android:clickable="true" android:focusable="true" />
-        </LinearLayout>
+        <!-- Add task: a frameless + in the checkbox column (glyph 12dp from the left edge, like the
+             checkboxes, and 12dp above the bottom) and an [ add task ] label; opens the "add task" popup -->
+        <FrameLayout android:id="@+id/addTaskRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingStart="12dp" android:paddingBottom="5dp">
+            <LinearLayout android:id="@+id/addTodoBtn" android:layout_width="wrap_content" android:layout_height="32dp"
+                android:layout_marginStart="-7dp" android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingEnd="8dp" android:background="@drawable/ripple_borderless"
+                android:contentDescription="add task" android:clickable="true" android:focusable="true">
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:padding="7dp"
+                    android:src="@drawable/ic_add" app:tint="@color/grey_dim" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/addTodoLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:paddingStart="6dp" android:text="[ add task ]" android:textColor="@color/grey_mid" android:textSize="11sp"
+                    android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.06"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 
-    </LinearLayout>
+    <View android:id="@+id/todoDivider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/cybr_red_dim" />
 
-    <!-- Bottom nav -->
+    <!-- Bottom nav (in landscape it moves to the apps pane with its own frame) -->
     <LinearLayout android:id="@+id/navGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
-        android:background="@color/cybr_bg">
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp">
         <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
             <TextView android:id="@+id/allAppsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="start|center_vertical"
@@ -244,6 +253,8 @@
                 android:background="@drawable/ripple_item"
                 android:clickable="true" android:focusable="true" />
         </FrameLayout>
+    </LinearLayout>
+
     </LinearLayout>
 
 </LinearLayout>

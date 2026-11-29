@@ -50,6 +50,9 @@ android {
         main {
             res.srcDir rootProject.file('chromekit/fonts/res-core')
             res.srcDir rootProject.file('chromekit/fonts/res-rajdhani-light')
+            // chromekit's framework-only code (GlassBlur, BlurStyle, ThemeSyncWire): the same source
+            // the Compose kit compiles, so the blur style and sync wire format can't drift
+            java.srcDir rootProject.file('chromekit/android/src/views/java')
         }
     }
 }

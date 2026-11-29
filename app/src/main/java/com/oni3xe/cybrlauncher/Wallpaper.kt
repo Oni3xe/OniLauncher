@@ -4,6 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.RenderNode
+import androidx.annotation.RequiresApi
+import com.oni3xe.chromekit.views.GlassBlur
+import com.oni3xe.chromekit.views.GlassBlurSpec
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -14,6 +18,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
+import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemeInfo
+import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -23,20 +31,64 @@ import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.random.Random
+
+/** The background image modes and their pure rules (unit tested; no Android state). */
+object WallpaperModes {
+    /** Pure black. */
+    const val NONE = "none"
+    /** The theme background (a very dark tint of its main colour; CHOPPER's slate). */
+    const val THEME = "theme"
+    /** The theme's bundled wallpaper. */
+    const val DEFAULT = "default"
+    /** "import": the user's own photo. */
+    const val CUSTOM = "custom"
+    val ALL = listOf(NONE, THEME, DEFAULT, CUSTOM)
+
+    /** One-time migration to the four modes: an imported photo stays, everything else is the default wallpaper. */
+    fun migrated(mode: String?, customExists: Boolean): String = if (mode == CUSTOM && customExists) CUSTOM else DEFAULT
+
+    /** The cached glass backdrop RenderNode is reused only if its inputs match AND it still has a recording (#34). */
+    fun reuseGlassNode(sameInputs: Boolean, hasDisplayList: Boolean): Boolean = sameInputs && hasDisplayList
+
+    /** The background mode shared with other cybr apps (chromekit `BackgroundMode` values). */
+    fun share(mode: String, customExists: Boolean): String = when (mode) {
+        NONE -> "none"
+        THEME -> "theme"
+        CUSTOM -> if (customExists) "import" else "default"
+        else -> "default"
+    }
+}
 
 /**
  * Bundled or user-picked wallpaper, processed off the main thread and drawn
  * under the UI. Blur is a software stack blur so it works on minSdk 26.
+ *
+ * chromekit 1.2: the default wallpaper follows the theme: each theme bundles a "glow" image for the
+ * regular look and a "tower" image for glass ([defaultRes]). It applies automatically unless the
+ * user picked their own photo ([MODE_CUSTOM]).
+ *
+ * The background image setting has four modes: [MODE_NONE] pure black, [MODE_THEME] the theme's
+ * background (a very dark tint of its main colour; CHOPPER's slate), [MODE_DEFAULT] the theme's
+ * bundled wallpaper and [MODE_CUSTOM] ("import") the user's own. In glass mode a small, heavily blurred copy is kept
+ * for the panels' frosted backdrop ([drawBackdrop]).
  */
 object Wallpaper {
-    const val MODE_DEFAULT = "default"
-    const val MODE_CUSTOM = "custom"
-    const val MODE_NONE = "none"
+    const val MODE_DEFAULT = WallpaperModes.DEFAULT
+    const val MODE_CUSTOM = WallpaperModes.CUSTOM
+    const val MODE_NONE = WallpaperModes.NONE
+    const val MODE_THEME = WallpaperModes.THEME
+    val MODES get() = WallpaperModes.ALL
+
+    fun migratedMode(mode: String?, customExists: Boolean) = WallpaperModes.migrated(mode, customExists)
+
+    fun shareMode(ctx: Context): String = WallpaperModes.share(Prefs.wallpaperMode(ctx), customFile(ctx).exists())
+
+    /** What's drawn under the image (or alone): pure black for none, else the theme background. */
+    fun baseColor(ctx: Context): Int =
+        if (Prefs.wallpaperMode(ctx) == MODE_NONE) com.oni3xe.cybrlauncher.chromekit.Tokens.Color.BG else ThemeColor.BG
 
     const val DEFAULT_OPACITY = 100
     const val DEFAULT_BLUR = 10
-    const val DEFAULT_NOISE = 8
 
     private const val CUSTOM_FILE = "wallpaper_custom.webp"
     private const val DEBOUNCE_MS = 180L
@@ -48,6 +100,9 @@ object Wallpaper {
     private val attached = Collections.newSetFromMap(WeakHashMap<Drawable, Boolean>())
 
     @Volatile private var cache: Bitmap? = null
+    /** Glass backdrop: [cache] downscaled by [BACKDROP_SCALE] and blurred; null unless glass is on. */
+    @Volatile private var backdrop: Bitmap? = null
+    private const val BACKDROP_SCALE = 4
     @Volatile private var cacheKey: String? = null
     @Volatile private var loading = false
     @Volatile private var pending = false
@@ -58,12 +113,47 @@ object Wallpaper {
         schedule(ctx)
     }
 
-    fun isVisible(ctx: Context): Boolean = Prefs.wallpaperMode(ctx) != MODE_NONE
+    /** True when an image shows (the default wallpaper or an imported one). */
+    fun isVisible(ctx: Context): Boolean = Prefs.wallpaperMode(ctx).let { it != MODE_NONE && it != MODE_THEME }
 
     fun modeLabel(ctx: Context): String = when (Prefs.wallpaperMode(ctx)) {
         MODE_NONE -> "none"
-        MODE_CUSTOM -> if (customFile(ctx).exists()) "custom" else "default"
-        else -> "default"
+        MODE_THEME -> "theme colour"
+        MODE_CUSTOM -> if (customFile(ctx).exists()) "import" else "default wallpaper"
+        else -> "default wallpaper"
+    }
+
+    /** True when the theme's bundled wallpaper is showing (no photo of the user's own). */
+    fun usesThemeDefault(ctx: Context): Boolean = when (Prefs.wallpaperMode(ctx)) {
+        MODE_NONE, MODE_THEME -> false
+        MODE_CUSTOM -> !customFile(ctx).exists()
+        else -> true
+    }
+
+    /** The bundled wallpaper for [theme]: "tower" in glass mode, "glow" in the regular look. */
+    fun defaultRes(theme: LauncherThemeInfo, glass: Boolean): Int = when (theme.codename) {
+        "phantom" -> if (glass) R.drawable.wp_phantom_tower else R.drawable.wp_phantom_glow
+        "ember" -> if (glass) R.drawable.wp_ember_tower else R.drawable.wp_ember_glow
+        "icebreaker" -> if (glass) R.drawable.wp_icebreaker_tower else R.drawable.wp_icebreaker_glow
+        "sakura" -> if (glass) R.drawable.wp_sakura_tower else R.drawable.wp_sakura_glow
+        "matrix" -> if (glass) R.drawable.wp_matrix_tower else R.drawable.wp_matrix_glow
+        "neon" -> if (glass) R.drawable.wp_neon_tower else R.drawable.wp_neon_glow
+        "sodium" -> if (glass) R.drawable.wp_sodium_tower else R.drawable.wp_sodium_glow
+        "ghost" -> if (glass) R.drawable.wp_ghost_tower else R.drawable.wp_ghost_glow
+        "nomad" -> if (glass) R.drawable.wp_nomad_tower else R.drawable.wp_nomad_glow
+        "chopper" -> if (glass) R.drawable.wp_chopper_tower else R.drawable.wp_chopper_glow
+        else -> if (glass) R.drawable.wp_katana_tower else R.drawable.wp_katana_glow
+    }
+
+    /**
+     * The id the theme provider serves the current wallpaper under (`content://…/wallpaper/<id>`):
+     * `<codename>_glow` / `<codename>_tower` for a bundled one, `custom_<mtime>` for the user's photo
+     * (changes when the photo does), null for none.
+     */
+    fun shareId(ctx: Context): String? {
+        if (!isVisible(ctx)) return null
+        if (!usesThemeDefault(ctx)) return "custom_" + customFile(ctx).lastModified()
+        return ActiveTheme.theme.codename + if (ActiveTheme.glass) "_tower" else "_glow"
     }
 
     fun customFile(ctx: Context): File = File(ctx.filesDir, CUSTOM_FILE)
@@ -118,8 +208,9 @@ object Wallpaper {
         }
     }
 
-    fun remove(ctx: Context) {
-        Prefs.setWallpaperMode(ctx, MODE_NONE)
+    /** Switches to an image-less mode ([MODE_NONE] or [MODE_THEME]) and drops the cached image. */
+    fun remove(ctx: Context, mode: String = MODE_NONE) {
+        Prefs.setWallpaperMode(ctx, mode)
         evict()
         ping()
     }
@@ -131,20 +222,30 @@ object Wallpaper {
         schedule(app)
     }
 
+    /** Frees the cached bitmaps (memory pressure while home is hidden); the next prepare() rebuilds. */
+    fun trim() {
+        main.post {
+            evict()
+            node = null
+            nodeKey = null
+        }
+    }
+
     private fun evict() {
         cache = null
         cacheKey = null
+        backdrop = null
     }
 
     private fun key(ctx: Context): String {
         val mode = Prefs.wallpaperMode(ctx)
         val srcStamp = when (mode) {
             MODE_CUSTOM -> customFile(ctx).let { if (it.exists()) it.lastModified() else 0L }
-            MODE_DEFAULT -> 1L
             else -> 0L
         }
+        val theme = if (usesThemeDefault(ctx)) "${ActiveTheme.theme.id}-${ActiveTheme.glass}" else "-"
         val dm = ctx.resources.displayMetrics
-        return "$mode-$srcStamp-${Prefs.wallpaperBlur(ctx)}-${Prefs.wallpaperNoise(ctx)}-${dm.widthPixels}x${dm.heightPixels}"
+        return "$mode-$srcStamp-$theme-${ActiveTheme.glass}-${Prefs.wallpaperBlur(ctx)}-${dm.widthPixels}x${dm.heightPixels}"
     }
 
     private fun schedule(ctx: Context) {
@@ -181,7 +282,6 @@ object Wallpaper {
             return
         }
         val blur = Prefs.wallpaperBlur(ctx)
-        val noise = Prefs.wallpaperNoise(ctx)
         var bmp = src
         if (blur > 0) {
             val radius = (blur * 0.4f).roundToInt().coerceAtLeast(1)
@@ -199,7 +299,7 @@ object Wallpaper {
             }
             bmp = stackBlur(bmp, (radius / scale).coerceAtLeast(1))
         }
-        if (noise > 0) bmp = addNoise(bmp, noise)
+        backdrop = if (ActiveTheme.glass) buildBackdrop(ctx, bmp) else null
         cache = bmp
         cacheKey = key
         ping()
@@ -218,8 +318,111 @@ object Wallpaper {
         }
     }
 
+    /** A small, heavily blurred copy of [src] for the glass panels' backdrop. */
+    private fun buildBackdrop(ctx: Context, src: Bitmap): Bitmap? = try {
+        val w = (src.width / BACKDROP_SCALE).coerceAtLeast(1)
+        val h = (src.height / BACKDROP_SCALE).coerceAtLeast(1)
+        val small = Bitmap.createScaledBitmap(src, w, h, true).let {
+            if (it === src) src.copy(Bitmap.Config.ARGB_8888, true) else it
+        }
+        val radiusDp = ActiveTheme.glassStyle?.blurRadiusDp ?: 12f
+        val radius = (radiusDp * ctx.resources.displayMetrics.density / BACKDROP_SCALE).roundToInt().coerceIn(1, 40)
+        stackBlur(small, radius)
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    /**
+     * Glass: draws the blurred wallpaper as it sits behind [view] (the caller clips to the panel).
+     * Same centre-crop as [WallpaperDrawable], over the theme background at the image opacity.
+     * Without a wallpaper, or before the first build, nothing is drawn (the panel stays translucent).
+     */
+    fun drawBackdrop(canvas: Canvas, view: View) {
+        val ctx = view.context
+        if (!isVisible(ctx)) return
+        val bmp = backdrop ?: return
+        val root = view.rootView ?: return
+        val winW = root.width
+        val winH = root.height
+        if (winW <= 0 || winH <= 0) return
+        view.getLocationInWindow(loc)
+        canvas.save()
+        canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())
+        backdropDst.set(0, 0, winW, winH)
+        canvas.drawColor(baseColor(ctx))
+        centerCrop(bmp, winW, winH, backdropSrc)
+        val opacity = (Prefs.wallpaperOpacity(ctx) * 255 / 100).coerceIn(0, 255)
+        // Glass blur style: API 33+ one RuntimeShader (bloom, saturation/tone, grain) over the blurred
+        // backdrop; below (or software canvas) the colour matrix plus a grain tile. Plain: as is.
+        val spec = ActiveTheme.glassBlur
+        if (spec != null && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated) {
+            canvas.drawRenderNode(glassNode(bmp, winW, winH, opacity, spec))
+        } else {
+            backdropPaint.alpha = opacity
+            backdropPaint.colorFilter = spec?.let { glassFilter(it) }
+            canvas.drawBitmap(bmp, backdropSrc, backdropDst, backdropPaint)
+            if (spec != null) {
+                if (grainPaint.shader == null) grainPaint.shader = GlassBlur.grainShader()
+                grainPaint.alpha = GlassBlur.grainPaintAlpha(spec)
+                canvas.drawRect(0f, 0f, winW.toFloat(), winH.toFloat(), grainPaint)
+            }
+        }
+        canvas.restore()
+    }
+
+    private val grainPaint = Paint()
+    private var filterSpec: GlassBlurSpec? = null
+    private var filter: android.graphics.ColorFilter? = null
+
+    private fun glassFilter(spec: GlassBlurSpec): android.graphics.ColorFilter =
+        filter?.takeIf { filterSpec == spec } ?: GlassBlur.colorFilter(spec).also { filter = it; filterSpec = spec }
+
+    private var node: Any? = null
+    private var nodeKey: List<Any>? = null
+
+    /** The backdrop recorded once into a RenderNode with the glass effect; re-recorded when its inputs change. */
+    @RequiresApi(33)
+    private fun glassNode(bmp: Bitmap, w: Int, h: Int, opacity: Int, spec: GlassBlurSpec): RenderNode {
+        val key = listOf(System.identityHashCode(bmp), w, h, opacity, spec, backdropSrc.toShortString())
+        // Reuse only while it still holds its recording: when the window stops (another app on top),
+        // the system frees the hardware resources of everything drawn in it, this node's display list
+        // included. Reusing the empty node drew only the opaque base colour under the panel fill, so
+        // glass slates came back fully opaque after returning (#34).
+        (node as? RenderNode)?.let { if (WallpaperModes.reuseGlassNode(key == nodeKey, it.hasDisplayList())) return it }
+        val n = (node as? RenderNode) ?: RenderNode("cybr-glass-backdrop")
+        n.setPosition(0, 0, w, h)
+        val rc = n.beginRecording(w, h)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = opacity }
+        rc.drawBitmap(bmp, backdropSrc, Rect(0, 0, w, h), paint)
+        n.endRecording()
+        n.setRenderEffect(GlassBlur.backdropEffect(spec))
+        node = n
+        nodeKey = key
+        return n
+    }
+
+    private val loc = IntArray(2)
+    private val backdropSrc = Rect()
+    private val backdropDst = Rect()
+    private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** The part of [bmp] that fills a [w]x[h] box, centre-cropped. */
+    fun centerCrop(bmp: Bitmap, w: Int, h: Int, out: Rect) {
+        val viewAspect = w.toFloat() / h.toFloat()
+        val bmpAspect = bmp.width.toFloat() / bmp.height.toFloat()
+        if (bmpAspect > viewAspect) {
+            val srcW = (bmp.height * viewAspect).roundToInt().coerceAtLeast(1)
+            val srcX = ((bmp.width - srcW) / 2).coerceAtLeast(0)
+            out.set(srcX, 0, srcX + srcW, bmp.height)
+        } else {
+            val srcH = (bmp.width / viewAspect).roundToInt().coerceAtLeast(1)
+            val srcY = ((bmp.height - srcH) / 2).coerceAtLeast(0)
+            out.set(0, srcY, bmp.width, srcY + srcH)
+        }
+    }
+
     private fun decodeDefault(ctx: Context, maxSide: Int): Bitmap? {
-        val id = R.drawable.default_wallpaper
+        val id = defaultRes(ActiveTheme.theme, ActiveTheme.glass)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeResource(ctx.resources, id, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -272,36 +475,11 @@ object Wallpaper {
                 tmpOut.copyTo(dest, overwrite = true)
                 tmpOut.delete()
             }
+            // New photo, new wallpaper id for apps following the theme
+            ThemeProvider.notifyChanged(ctx)
         } finally {
             tmp.delete()
         }
-    }
-
-    private fun addNoise(src: Bitmap, percent: Int): Bitmap {
-        val bmp = if (src.isMutable && src.config == Bitmap.Config.ARGB_8888) {
-            src
-        } else {
-            src.copy(Bitmap.Config.ARGB_8888, true).also {
-                if (it !== src && src !== cache) src.recycle()
-            }
-        }
-        val w = bmp.width
-        val h = bmp.height
-        val pixels = IntArray(w * h)
-        bmp.getPixels(pixels, 0, w, 0, 0, w, h)
-        val rng = Random(0x4E01E5L)
-        val amp = (percent * 1.2f).roundToInt().coerceAtLeast(1)
-        val span = amp * 2 + 1
-        for (i in pixels.indices) {
-            val n = rng.nextInt(span) - amp
-            val c = pixels[i]
-            val r = (Color.red(c) + n).coerceIn(0, 255)
-            val g = (Color.green(c) + n).coerceIn(0, 255)
-            val b = (Color.blue(c) + n).coerceIn(0, 255)
-            pixels[i] = (c and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b
-        }
-        bmp.setPixels(pixels, 0, w, 0, 0, w, h)
-        return bmp
     }
 
     /** Mario Klingemann's stack blur, used so wallpaper blur works below API 31. */
@@ -486,8 +664,7 @@ class WallpaperDrawable(private val ctx: Context) : Drawable() {
     }
 
     override fun draw(canvas: Canvas) {
-        val pal = Palette.of(ctx)
-        canvas.drawColor(pal.background)
+        canvas.drawColor(Wallpaper.baseColor(ctx))
         if (!Wallpaper.isVisible(ctx)) return
         val bmp = Wallpaper.bitmap() ?: run {
             Wallpaper.prepare(ctx)
@@ -495,17 +672,7 @@ class WallpaperDrawable(private val ctx: Context) : Drawable() {
         }
         val b = bounds
         if (b.isEmpty || bmp.width <= 0 || bmp.height <= 0) return
-        val viewAspect = b.width().toFloat() / b.height().toFloat()
-        val bmpAspect = bmp.width.toFloat() / bmp.height.toFloat()
-        if (bmpAspect > viewAspect) {
-            val srcW = (bmp.height * viewAspect).roundToInt().coerceAtLeast(1)
-            val srcX = ((bmp.width - srcW) / 2).coerceAtLeast(0)
-            srcRect.set(srcX, 0, srcX + srcW, bmp.height)
-        } else {
-            val srcH = (bmp.width / viewAspect).roundToInt().coerceAtLeast(1)
-            val srcY = ((bmp.height - srcH) / 2).coerceAtLeast(0)
-            srcRect.set(0, srcY, bmp.width, srcY + srcH)
-        }
+        Wallpaper.centerCrop(bmp, b.width(), b.height(), srcRect)
         paint.alpha = (Prefs.wallpaperOpacity(ctx) * 255 / 100).coerceIn(0, 255)
         canvas.drawBitmap(bmp, srcRect, b, paint)
     }
