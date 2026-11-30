@@ -7,7 +7,6 @@ import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import androidx.core.graphics.ColorUtils
 import android.view.ViewGroup
 import android.content.Context
-import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
 import com.oni3xe.cybrlauncher.chromekit.Tokens

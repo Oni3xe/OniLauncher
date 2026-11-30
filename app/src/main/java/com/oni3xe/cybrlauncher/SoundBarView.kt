@@ -1,7 +1,6 @@
 package com.oni3xe.cybrlauncher
 
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
-import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -73,7 +72,6 @@ class SoundBarView @JvmOverloads constructor(
      * can't be created, so the caller can fall back to a procedural animation.
      */
     fun isCapturing() = visualizer != null
-    fun isFallback() = fallback
 
     fun startCapture(): Boolean {
         if (visualizer != null) return true

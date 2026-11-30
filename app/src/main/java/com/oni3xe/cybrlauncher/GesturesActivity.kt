@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.oni3xe.cybrlauncher.chromekit.HudAction

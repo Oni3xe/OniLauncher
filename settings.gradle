@@ -12,7 +12,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'cybr-launcher'
+rootProject.name = 'OniLauncher'
 include ':app'
 include ':chromekit'
 project(':chromekit').projectDir = new File(settingsDir, 'chromekit/android')

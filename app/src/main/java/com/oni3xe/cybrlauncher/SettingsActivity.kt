@@ -811,7 +811,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         private const val ON = "[x]"
         private const val OFF = "[ ]"
         private const val REPO_URL = "https://github.com/DHIRAJ-J-S/MinimalSF_Launcher"
-        private const val FORK_URL = "https://github.com/Oni3xe/cybr-launcher"
+        private const val FORK_URL = "https://github.com/Oni3xe/OniLauncher"
         private const val EXTRA_PAGE = "page"
         // Each page's title, and its row on the main menu
         private const val PAGE_SEARCH = "search & keyboard"

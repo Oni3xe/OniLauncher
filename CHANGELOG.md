@@ -1,13 +1,16 @@
 # Changelog
 
-All notable changes to cybr-launcher are listed here.
+All notable changes to OniLauncher (formerly cybr-launcher and CyberLauncher) are listed here.
 
-cybr-launcher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
+OniLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
 
 ## Unreleased
 
+- Project renamed to OniLauncher (repository [Oni3xe/OniLauncher](https://github.com/Oni3xe/OniLauncher)); chromekit is now [ChromeKit](https://github.com/Oni3xe/ChromeKit). The package ID `com.oni3xe.cybrlauncher` is unchanged, so installs upgrade in place
+- Licence changed from MIT to the GNU GPL v3.0. MinimalSF's MIT notice is kept in NOTICE.md
+- Small code cleanup: unused imports and helpers removed, no behaviour change
 - Button style and size (Settings → appearance): Classic, Terminal or Segmented, and Regular or Compact. The launcher's own default is Segmented at Regular size; a stored choice wins. Home, settings and dialogs use it immediately, and "apply this theme to other cybr apps" publishes `button_style` and `button_size` on the existing theme row. Segmented merges a row of adjacent buttons (the home bar, dialog button rows, the action bar) into one strip
-- Settings and gestures use chromekit's `HudGlitchHeader`: a straight 1dp frame line as the header's bottom border, scanlines only on the header, an idle secondary scan line, and the full burst when a button or the title is pressed. Home has no header divider; the clock bursts only when MUSIC is pressed, with the band slice and the secondary split and no background flash. A fresh install starts with the appearance glitch overlay off (type, strength and frequency stay seeded). chromekit pin `a356b56` (chromekit #9, not merged; this pin moves to the merge commit)
+- Settings and gestures use chromekit's `HudGlitchHeader`: a straight 1dp frame line as the header's bottom border, scanlines only on the header, an idle secondary scan line, and the full burst when a button or the title is pressed. Home has no header divider; the clock bursts only when MUSIC is pressed, with the band slice and the secondary split and no background flash. A fresh install starts with the appearance glitch overlay off (type, strength and frequency stay seeded). chromekit pinned to the merge of chromekit #9 (`cb5b12a`)
 - Todo: a chevron at the right of the todo header (the count sits just left of it) collapses and expands the list (remembered); the + reads [ add task ]. The add-task popup opens straight above the keyboard without moving, over a strong blur (a stronger dim below Android 12). While the keyboard is up, the todo and bottom bar hide
 - "Open keyboard on home" is off by default; installs still on the old default switch to off, an explicit choice is kept
 - Settings: the item slates have no shadow; the screen frame keeps its inward glow (now the chromekit screen-frame shadow)
@@ -35,7 +38,6 @@ cybr-launcher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_La
 - JetBrains Mono is bundled as the data font and the "mono" option; important todos read `! ` in red
 - Renamed the app from CyberLauncher to cybr-launcher: package ID `com.oni3xe.cybrlauncher`, repository [Oni3xe/cybr-launcher](https://github.com/Oni3xe/cybr-launcher). It installs as a separate app, so uninstall the old CyberLauncher first; its settings don't carry over
 - Version 2.0.0 (versionCode 9). The new application id cannot upgrade 1.3.2 in place, so this is a major version and the version code is one higher than 8
-- The app is named cybr-launcher (`com.oni3xe.cybrlauncher`). An existing install will not upgrade in place, because the application id changed
 - Denying microphone access leaves the sound bar off, with an explanation. Audio is still only analysed on the device for the visualizer and is never recorded or sent
 - Credits, license, and repository links now use Oni3xe
 - Hex colour pickers for the palette, including an options colour

@@ -1,1 +1,1 @@
-Ready-made cyberpunk-inspired Android launcher, inspired by cybrcore.
+Fast, minimal launcher with a cyberpunk HUD look, built on MinimalSF.

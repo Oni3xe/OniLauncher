@@ -20,9 +20,6 @@ object Prefs {
     fun unregisterListener(c: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
         p(c).unregisterOnSharedPreferenceChangeListener(l)
 
-    fun showMusic(c: Context) = p(c).getBoolean("show_music", false)
-    fun setShowMusic(c: Context, v: Boolean) { p(c).edit().putBoolean("show_music", v).apply() }
-
     // Now-playing pop-up on the home screen (collapsed by default)
     fun mediaPanelExpanded(c: Context) = p(c).getBoolean("media_panel_expanded", false)
     fun setMediaPanelExpanded(c: Context, v: Boolean) { p(c).edit().putBoolean("media_panel_expanded", v).apply() }
@@ -139,9 +136,6 @@ object Prefs {
 
     fun homeTipShown(c: Context) = p(c).getBoolean("home_tip_shown", false)
     fun setHomeTipShown(c: Context) { p(c).edit().putBoolean("home_tip_shown", true).apply() }
-
-    fun musicTipShown(c: Context) = p(c).getBoolean("music_tip_shown", false)
-    fun setMusicTipShown(c: Context) { p(c).edit().putBoolean("music_tip_shown", true).apply() }
 
     // --- Custom keywords: package -> keyword ---
     // Parsed once and cached; search reads this on every keystroke.

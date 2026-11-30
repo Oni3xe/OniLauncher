@@ -1,6 +1,6 @@
 # Code of Conduct
 
-cybr-launcher is a small project run in spare time. To keep it a friendly place:
+OniLauncher is a small project run in spare time. To keep it a friendly place:
 
 - **Be kind and respectful**, to the maintainer and to each other. Disagree with ideas, not people.
 - **No harassment, insults, or discrimination** of any kind, including about age, body, disability, ethnicity, gender, experience, nationality, religion or sexual orientation.
@@ -10,4 +10,4 @@ cybr-launcher is a small project run in spare time. To keep it a friendly place:
 ## Enforcement
 
 The maintainer may edit, hide or delete comments, lock threads, and block people who break these rules.
-To report something, mention @Oni3xe, or for anything that can't be public, open a [private report](https://github.com/Oni3xe/cybr-launcher/security/advisories/new).
+To report something, mention @Oni3xe, or for anything that can't be public, open a [private report](https://github.com/Oni3xe/OniLauncher/security/advisories/new).

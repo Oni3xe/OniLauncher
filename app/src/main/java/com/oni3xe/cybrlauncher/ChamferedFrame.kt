@@ -92,9 +92,6 @@ class ChamferedFrame : Drawable() {
     fun outerPx(): Float =
         if (allowShadow && shadowMode == ShadowMode.ROOM) max(glowPx, SHADOW_ROOM_DP * density) else glowPx
 
-    /** Inset from the view edge to the inner content, past the glow and chamfer. */
-    fun contentInset(): Int = (outerPx() + chamferPx).toInt().coerceAtLeast(0)
-
     /** Glass backdrop opacity: 1 = the blurred wallpaper; lower lets the sharp wallpaper show (less blurred). */
     var backdropAlpha: Float = 1f
         set(value) { field = value; invalidateSelf() }

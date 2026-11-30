@@ -1,1 +1,1 @@
-cybr-launcher is a ready-made, cyberpunk-inspired Android launcher. It is built on top of MinimalSF and inspired by cybrcore, with customization options and extra features on top.
+OniLauncher is a fast, minimal Android launcher with a cyberpunk HUD look, built on MinimalSF. Type to launch apps, use gestures and a todo list, and pick from 11 themes with glass panels, a neon glow, a sound bar and a media panel. It is the first app of the Oni suite, which shares one design built on ChromeKit. No internet permission, no ads, no analytics.

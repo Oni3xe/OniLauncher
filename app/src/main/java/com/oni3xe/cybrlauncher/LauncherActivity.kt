@@ -1,6 +1,5 @@
 package com.oni3xe.cybrlauncher
 
-import android.graphics.Color
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor

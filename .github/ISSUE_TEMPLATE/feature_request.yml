@@ -1,12 +1,12 @@
 name: Feature request
-description: Suggest an idea for Cybr-Launcher
+description: Suggest an idea for OniLauncher
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: |
-        Cybr-Launcher is a ready-made, cyberpunk-inspired launcher, inspired by [cybrcore](https://github.com/cybrcore).
-        New ideas should fit that: customization options and extra features on top of MinimalSF, without giving up the original's speed or restraint.
+        OniLauncher is a fast, minimal launcher with a cyberpunk look, built on MinimalSF and [ChromeKit](https://github.com/Oni3xe/ChromeKit).
+        New ideas should fit that: customization and extra features without giving up speed or restraint.
   - type: textarea
     id: problem
     attributes:
