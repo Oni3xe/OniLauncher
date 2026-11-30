@@ -4,12 +4,27 @@ A fast, minimal Android launcher with a cyberpunk HUD look. Type to launch, swip
 
 OniLauncher is the first app of the **Oni suite**, a set of Android apps built on [ChromeKit](https://github.com/Oni3xe/ChromeKit). They share one design system, inspired by cyberpunk and by [Cybrcore](https://github.com/cybrcore) ([cybrdots](https://github.com/cybrcore/cybrdots), their Hyprland dotfiles), so a theme you pick in the launcher can follow you into the other apps.
 
+## Screenshots
+
+**Glass**: frosted panels over the theme wallpaper.
+
 <table>
   <tr>
-    <td align="center" valign="top" width="25%"><img src="docs/screenshots/home.webp" alt="Home screen" width="200"><br>Home</td>
-    <td align="center" valign="top" width="25%"><img src="docs/screenshots/all_apps.webp" alt="All apps grid" width="200"><br>All apps</td>
-    <td align="center" valign="top" width="25%"><img src="docs/screenshots/long_press_menu.webp" alt="Long-press menu" width="200"><br>Long-press menu</td>
-    <td align="center" valign="top" width="25%"><img src="docs/screenshots/settings-button-style.png" alt="Settings" width="200"><br>Settings</td>
+    <td align="center" width="25%"><img src="docs/screenshots/glass-home.webp" alt="Home screen with glass panels" width="180"><br><sub>Home</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/glass-music.webp" alt="Home with the sound bar and media panel" width="180"><br><sub>Music</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/glass-drawer.webp" alt="All apps drawer" width="180"><br><sub>App drawer</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/glass-settings.webp" alt="Settings with glass panels" width="180"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+**Themes**: one tap recolours the whole launcher.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/theme-pink.webp" alt="Pink theme" width="180"><br><sub>Pink</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/theme-green.webp" alt="Green theme" width="180"><br><sub>Green</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/theme-cyan.webp" alt="Cyan theme" width="180"><br><sub>Cyan</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/theme-orange.webp" alt="Orange theme" width="180"><br><sub>Orange</sub></td>
   </tr>
 </table>
 
