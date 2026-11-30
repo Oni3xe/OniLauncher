@@ -7,10 +7,12 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import com.oni3xe.cybrlauncher.PanelCut
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
@@ -41,6 +43,32 @@ class HudPressDrawable(
     enum class Style { BUTTON, ROW }
     enum class Visual { NORMAL, PRESSED, DECAY }
 
+    /** How a button draws. Rows ignore this. Classic is today's square frame. */
+    enum class Chrome { CLASSIC, TERMINAL, SEGMENTED }
+
+    val isButton: Boolean get() = style == Style.BUTTON
+
+    var chrome: Chrome = Chrome.CLASSIC
+        set(value) { field = value; invalidateSelf() }
+
+    /** Visual height inside the touch target. Regular is the 40dp token. */
+    var visualHeightDp: Float = Tokens.Layout.BUTTON_VISUAL_HEIGHT_DP.toFloat()
+        set(value) { field = value; invalidateSelf() }
+
+    /** Segmented cut. Regular is the 6dp chamfer. */
+    var cutDp: Float = Tokens.Shape.CHAMFER_DP
+        set(value) { field = value; invalidateSelf() }
+
+    /**
+     * True when this button is one segment of a merged [HudButtonRow]. The row draws the shared
+     * outline and the dividers; the segment only fills its place (outer cuts, square inner corners).
+     */
+    var stripMember: Boolean = false
+        set(value) { field = value; invalidateSelf() }
+
+    var segmentPlace: ButtonChrome.SegmentPlace = ButtonChrome.SegmentPlace.ONLY
+        set(value) { field = value; invalidateSelf() }
+
     /** Called when the visible state changes, so the owner can swap its label colour. */
     var onVisual: ((Visual) -> Unit)? = null
 
@@ -63,6 +91,7 @@ class HudPressDrawable(
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.MITER }
     private val rect = RectF()
+    private val cutPath = Path()
 
     private fun px(dp: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, dm)
 
@@ -110,11 +139,14 @@ class HudPressDrawable(
         when (style) {
             Style.ROW -> rect.set(b)
             Style.BUTTON -> {
-                // 40dp visual inside the 48dp touch target, centred; the margin holds the glow
-                val inset = ((b.height() - px(Tokens.Layout.BUTTON_VISUAL_HEIGHT_DP.toFloat())) / 2f).coerceAtLeast(0f)
-                rect.set(b.left + border / 2, b.top + inset, b.right - border / 2, b.bottom - inset)
+                // Visual chrome centred in the 48dp touch target; the margin holds the glow.
+                // A strip segment uses the full width so adjacent fills meet; the row strokes the outline.
+                val inset = ((b.height() - px(visualHeightDp)) / 2f).coerceAtLeast(0f)
+                val side = if (stripMember) 0f else border / 2
+                rect.set(b.left + side, b.top + inset, b.right - side, b.bottom - inset)
             }
         }
+        val liveTerminal = style == Style.BUTTON && chrome == Chrome.TERMINAL
         val fillColor: Int
         val frameColor: Int?
         when {
@@ -122,10 +154,30 @@ class HudPressDrawable(
             visual == Visual.PRESSED -> { fillColor = ThemeColor.RED; frameColor = ThemeColor.RED_BRIGHT }
             visual == Visual.DECAY -> { fillColor = ThemeColor.RED_DEEP; frameColor = ThemeColor.RED_DIM }
             selected -> { fillColor = ThemeColor.CYAN_DEEP; frameColor = ThemeColor.CYAN }
-            else -> { fillColor = normalFill; frameColor = ThemeColor.RED_DIM }
+            else -> {
+                fillColor = normalFill
+                // Terminal's live underline is the accent. Classic and Segmented keep red.dim.
+                frameColor = if (liveTerminal) ThemeColor.RED else ThemeColor.RED_DIM
+            }
         }
-        if (style == Style.BUTTON && visual == Visual.PRESSED && enabledState) {
-            // Layered glow behind the frame (drawBehind strokes, never shadow())
+        if (style == Style.ROW) {
+            if (fillColor != android.graphics.Color.TRANSPARENT) {
+                fill.color = withAlpha(fillColor, drawAlpha)
+                canvas.drawRect(rect, fill)
+            }
+            return
+        }
+        val dashed = !enabledState
+        when (chrome) {
+            Chrome.CLASSIC -> drawClassic(canvas, border, fillColor, frameColor, dashed)
+            Chrome.TERMINAL -> drawTerminal(canvas, border, fillColor, frameColor, dashed)
+            Chrome.SEGMENTED -> drawSegmented(canvas, border, fillColor, frameColor, dashed)
+        }
+    }
+
+    private fun drawClassic(canvas: Canvas, border: Float, fillColor: Int, frameColor: Int?, dashed: Boolean) {
+        if (visual == Visual.PRESSED && enabledState) {
+            // Layered glow behind the frame (drawn strokes, never shadow())
             for (i in Tokens.Glow.STROKES_DP.indices) {
                 val w = px(Tokens.Glow.STROKES_DP[i])
                 stroke.pathEffect = null
@@ -138,13 +190,73 @@ class HudPressDrawable(
             fill.color = withAlpha(fillColor, drawAlpha)
             canvas.drawRect(rect, fill)
         }
-        if (style == Style.BUTTON && frameColor != null) {
+        if (frameColor != null) {
             stroke.strokeWidth = border
             stroke.color = withAlpha(frameColor, drawAlpha)
-            stroke.pathEffect = if (!enabledState) DashPathEffect(floatArrayOf(px(Tokens.Shape.DISABLED_DASH_DP[0]), px(Tokens.Shape.DISABLED_DASH_DP[1])), 0f) else null
+            stroke.pathEffect = if (dashed) dash() else null
             canvas.drawRect(rect, stroke)
         }
     }
+
+    /** `> LABEL` over a 1dp underline. Pressed and selected fill the visual box; no glow. */
+    private fun drawTerminal(canvas: Canvas, border: Float, fillColor: Int, frameColor: Int?, dashed: Boolean) {
+        if (fillColor != android.graphics.Color.TRANSPARENT) {
+            fill.color = withAlpha(fillColor, drawAlpha)
+            canvas.drawRect(rect, fill)
+        }
+        if (frameColor != null) {
+            stroke.strokeWidth = border
+            stroke.color = withAlpha(frameColor, drawAlpha)
+            stroke.pathEffect = if (dashed) dash() else null
+            val y = rect.bottom - border / 2f
+            canvas.drawLine(rect.left, y, rect.right, y, stroke)
+        }
+    }
+
+    /** One segment of the chamfered strip. A lone button draws both cuts and its own frame. */
+    private fun drawSegmented(canvas: Canvas, border: Float, fillColor: Int, frameColor: Int?, dashed: Boolean) {
+        val rtl = (callback as? View)?.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val place = if (stripMember) segmentPlace else ButtonChrome.SegmentPlace.ONLY
+        val cut = px(cutDp)
+        if (!stripMember && visual == Visual.PRESSED && enabledState) {
+            for (i in Tokens.Glow.STROKES_DP.indices) {
+                val w = px(Tokens.Glow.STROKES_DP[i])
+                PanelCut.path(cutPath, rect, cut, rtl, w / 2f)
+                stroke.pathEffect = null
+                stroke.strokeWidth = border * 2
+                stroke.color = withAlpha(ColorUtils.setAlphaComponent(ThemeColor.RED, (Tokens.Glow.ALPHA[i] * 255).toInt()), drawAlpha)
+                canvas.drawPath(cutPath, stroke)
+            }
+        }
+        if (fillColor != android.graphics.Color.TRANSPARENT) {
+            fill.color = withAlpha(fillColor, drawAlpha)
+            segmentPath(cutPath, rect, cut, place, rtl)
+            canvas.drawPath(cutPath, fill)
+        }
+        // The merged row draws one shared outline. A lone segment draws its own.
+        if (!stripMember && frameColor != null) {
+            stroke.strokeWidth = border
+            stroke.color = withAlpha(frameColor, drawAlpha)
+            stroke.pathEffect = if (dashed) dash() else null
+            PanelCut.path(cutPath, rect, cut, rtl, -border / 2f)
+            canvas.drawPath(cutPath, stroke)
+        }
+    }
+
+    private fun segmentPath(out: Path, rect: RectF, cut: Float, place: ButtonChrome.SegmentPlace, rtl: Boolean) {
+        val pts = ButtonChrome.segmentCorners(rect.width(), rect.height(), cut, place, rtl)
+        out.reset()
+        if (pts.size < 4) return
+        out.moveTo(rect.left + pts[0], rect.top + pts[1])
+        var i = 2
+        while (i < pts.size) {
+            out.lineTo(rect.left + pts[i], rect.top + pts[i + 1])
+            i += 2
+        }
+        out.close()
+    }
+
+    private fun dash() = DashPathEffect(floatArrayOf(px(Tokens.Shape.DISABLED_DASH_DP[0]), px(Tokens.Shape.DISABLED_DASH_DP[1])), 0f)
 
     // Setting a Paint's colour resets its alpha, so the framework alpha is kept here and multiplied
     // into every colour in draw()

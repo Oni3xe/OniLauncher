@@ -1023,7 +1023,7 @@ object CyberDialog {
                     compoundDrawablePadding = dp(ctx, 6)
                     contentDescription = "$plain, opens a website"
                 }
-                setOnClickListener { action() }
+                setOnClickListener { HeaderDividerHost.pulseHeaderFrom(ctx); action() }
             })
         }
     }

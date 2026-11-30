@@ -20,8 +20,11 @@ import java.io.FileNotFoundException
  * `LauncherThemeContract` (authority `com.oni3xe.cybrlauncher.chromekit.theme`):
  *
  * - `content://<authority>/theme`: one row: `theme_id` (String), `shared` (1/0), `glass` (1/0),
- *   `shadow` (1/0), `wallpaper` (`content://<authority>/wallpaper/<id>` or null), `background` (none / theme / default / import), `blur_style` (plain / glass). The glitch effect is launcher-only and never shared. While "apply this
+ *   `shadow` (1/0), `wallpaper` (`content://<authority>/wallpaper/<id>` or null), `background` (none / theme / default / import), `blur_style` (plain / glass),
+ *   `button_style` (`classic` / `terminal` / `segmented`) and `button_size` (`regular` / `compact`).
+ *   The glitch effect is launcher-only and never shared. While "apply this
  *   theme to other cybr apps" is off the row is `shared` = 0 with nothing else filled in.
+ *   With sharing on, the button columns are the resolved choice (Segmented / Regular when nothing is stored).
  * - `content://<authority>/wallpaper/<id>`: the current wallpaper, read-only, only while shared and
  *   only for the id the theme row names. A bundled theme wallpaper is served to anyone; the user's
  *   own photo only to apps signed with the launcher's signing key (the cybr apps), since it is
@@ -39,18 +42,9 @@ class ThemeProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? {
         if (MATCHER.match(uri) != THEME) return null
         val c = ctx()
-        Palette.ensureLoaded(c)
-        ActiveTheme.load(c)
         // Columns and row layout from chromekit's ThemeSyncWire, the same definition the apps parse
         val cursor = MatrixCursor(ThemeSyncWire.COLUMNS, 1)
-        if (!Prefs.themeShare(c)) {
-            cursor.addRow(ThemeSyncWire.unsharedRow())
-        } else {
-            cursor.addRow(ThemeSyncWire.row(
-                ActiveTheme.theme.id, ActiveTheme.glass, ActiveTheme.shadow, Wallpaper.shareId(c),
-                Wallpaper.shareMode(c), ActiveTheme.blurStyle,
-            ))
-        }
+        cursor.addRow(publishedRow(c))
         cursor.setNotificationUri(c.contentResolver, uri)
         return cursor
     }
@@ -111,6 +105,21 @@ class ThemeProvider : ContentProvider() {
         }
 
         val THEME_URI: Uri get() = Uri.parse("content://$AUTHORITY/$PATH")
+
+        /**
+         * The one theme row. Sharing off is [ThemeSyncWire.unsharedRow]. Sharing on passes the
+         * resolved button style and size, so an untouched install publishes `segmented` / `regular`.
+         */
+        fun publishedRow(c: Context): Array<Any?> {
+            Palette.ensureLoaded(c)
+            ActiveTheme.load(c)
+            if (!Prefs.themeShare(c)) return ThemeSyncWire.unsharedRow()
+            return ThemeSyncWire.row(
+                ActiveTheme.theme.id, ActiveTheme.glass, ActiveTheme.shadow, Wallpaper.shareId(c),
+                Wallpaper.shareMode(c), ActiveTheme.blurStyle,
+                ActiveTheme.buttonStyle, ActiveTheme.buttonSize,
+            )
+        }
 
         /** Tells readers (the other cybr apps' observers) that the shared look changed. */
         fun notifyChanged(c: Context) {

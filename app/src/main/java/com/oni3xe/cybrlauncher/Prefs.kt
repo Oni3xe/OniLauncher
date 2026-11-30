@@ -2,6 +2,8 @@ package com.oni3xe.cybrlauncher
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.oni3xe.chromekit.theme.ButtonSize
+import com.oni3xe.chromekit.theme.ButtonStyle
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
@@ -275,8 +277,9 @@ object Prefs {
     }
 
     /**
-     * "Apply this theme to other cybr apps": theme, glass, Shadow, blur style and wallpaper are shared
-     * through [ThemeProvider]. On by default (an untouched toggle shares); an explicit off stays off.
+     * "Apply this theme to other cybr apps": theme, glass, Shadow, blur style, wallpaper and the
+     * button style and size are shared through [ThemeProvider]. On by default (an untouched toggle
+     * shares); an explicit off stays off.
      */
     fun themeShare(c: Context) = p(c).getBoolean(THEME_SHARE, THEME_SHARE_DEFAULT)
     const val THEME_SHARE_DEFAULT = true
@@ -287,6 +290,41 @@ object Prefs {
         com.oni3xe.chromekit.views.BlurStyle.parse(p(c).getString(BLUR_STYLE, null))
     fun setBlurStyle(c: Context, style: com.oni3xe.chromekit.views.BlurStyle) {
         p(c).edit().putString(BLUR_STYLE, style.value).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
+    }
+
+    /**
+     * Button style and size, published with the theme. The kit default is Classic / Regular.
+     * The launcher's own unstored default is Segmented / Regular, the same as
+     * `ChromekitTheme(defaultButtonStyle = ButtonStyle.Segmented)` (and
+     * `ChromekitThemeState.get(context, allowDebug, defaultButtonStyle = ButtonStyle.Segmented)`).
+     * A stored id wins. An unknown stored id is Classic or Regular ([ButtonStyle.fromId]),
+     * not this default.
+     */
+    private const val BUTTON_STYLE = "button_style"
+    private const val BUTTON_SIZE = "button_size"
+    val BUTTON_STYLE_DEFAULT: ButtonStyle = ButtonStyle.Segmented
+    val BUTTON_SIZE_DEFAULT: ButtonSize = ButtonSize.Regular
+
+    fun buttonStyleOf(stored: String?): ButtonStyle =
+        if (stored == null) BUTTON_STYLE_DEFAULT else ButtonStyle.fromId(stored)
+
+    fun buttonSizeOf(stored: String?): ButtonSize =
+        if (stored == null) BUTTON_SIZE_DEFAULT else ButtonSize.fromId(stored)
+
+    fun buttonStyle(c: Context): ButtonStyle = buttonStyleOf(p(c).getString(BUTTON_STYLE, null))
+
+    fun setButtonStyle(c: Context, style: ButtonStyle) {
+        p(c).edit().putString(BUTTON_STYLE, style.id).apply()
+        ActiveTheme.load(c)
+        ThemeProvider.notifyChanged(c)
+    }
+
+    fun buttonSize(c: Context): ButtonSize = buttonSizeOf(p(c).getString(BUTTON_SIZE, null))
+
+    fun setButtonSize(c: Context, size: ButtonSize) {
+        p(c).edit().putString(BUTTON_SIZE, size.id).apply()
         ActiveTheme.load(c)
         ThemeProvider.notifyChanged(c)
     }
@@ -334,8 +372,9 @@ object Prefs {
         p(c).edit().putInt(GLITCH_STRENGTH, v.coerceIn(com.oni3xe.chromekit.views.GlitchMath.MIN_STRENGTH, com.oni3xe.chromekit.views.GlitchMath.MAX_STRENGTH)).apply()
     }
 
-    // --- Fresh-install defaults (round 14): KATANA, glass on, glitch on (noise blocks, strength 2,
-    // frequency 1). Only for a brand-new install; an upgraded install keeps every saved value and the
+    // --- Fresh-install defaults (round 14): KATANA, glass on, the appearance glitch overlay off.
+    // Type (noise blocks), strength 2 and frequency 1 are seeded so turning the overlay on starts
+    // there. Only for a brand-new install; an upgraded install keeps every saved value and the
     // old effective defaults for anything it never set. ---
     private const val FRESH_DEFAULTS_CHECKED = "fresh_defaults_checked"
 
@@ -343,7 +382,7 @@ object Prefs {
     val FRESH_DEFAULTS: Map<String, Any> = linkedMapOf(
         THEME_ID to LauncherThemes.DEFAULT_ID, // KATANA
         THEME_GLASS to true,
-        GLITCH_ON to true,
+        GLITCH_ON to false,
         GLITCH_TYPE to com.oni3xe.chromekit.views.GlitchType.BLOCKS.value,
         GLITCH_STRENGTH to 2,
         GLITCH_FREQUENCY to 1,

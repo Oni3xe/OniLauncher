@@ -187,6 +187,7 @@ object Palette {
      */
     fun applyTo(root: View, c: Colors = of(root.context)) {
         if (root is RecyclerView || root is AlphabetScrubber) return
+        if (root.getTag(R.id.tag_color_skip) != null) return
         paint(root, c)
         if (root is ViewGroup) for (i in 0 until root.childCount) applyTo(root.getChildAt(i), c)
     }
@@ -197,21 +198,20 @@ object Palette {
      */
     fun applyTokens(root: View) {
         if (root is RecyclerView) return
-        if (root.getTag(R.id.tag_color_skip) == null) {
-            if (root is TextView) {
-                val role = (root.getTag(R.id.tag_color_text) as? Int) ?: TOKEN_ROLES[root.currentTextColor]?.also { root.setTag(R.id.tag_color_text, it) }
-                if (role != null) root.setTextColor(colorOf(of(root.context), role))
-            }
-            if (root is ImageView) {
-                val tint = root.imageTintList?.defaultColor
-                val role = (root.getTag(R.id.tag_color_tint) as? Int) ?: tint?.let { TOKEN_ROLES[it] }?.also { root.setTag(R.id.tag_color_tint, it) }
-                if (role != null) root.imageTintList = ColorStateList.valueOf(colorOf(of(root.context), role))
-            }
-            val bg = root.background
-            if (bg is ColorDrawable) {
-                val role = (root.getTag(R.id.tag_color_bg) as? Int) ?: TOKEN_ROLES[bg.color]?.also { root.setTag(R.id.tag_color_bg, it) }
-                if (role != null) (bg.mutate() as ColorDrawable).color = colorOf(of(root.context), role)
-            }
+        if (root.getTag(R.id.tag_color_skip) != null) return
+        if (root is TextView) {
+            val role = (root.getTag(R.id.tag_color_text) as? Int) ?: TOKEN_ROLES[root.currentTextColor]?.also { root.setTag(R.id.tag_color_text, it) }
+            if (role != null) root.setTextColor(colorOf(of(root.context), role))
+        }
+        if (root is ImageView) {
+            val tint = root.imageTintList?.defaultColor
+            val role = (root.getTag(R.id.tag_color_tint) as? Int) ?: tint?.let { TOKEN_ROLES[it] }?.also { root.setTag(R.id.tag_color_tint, it) }
+            if (role != null) root.imageTintList = ColorStateList.valueOf(colorOf(of(root.context), role))
+        }
+        val bg = root.background
+        if (bg is ColorDrawable) {
+            val role = (root.getTag(R.id.tag_color_bg) as? Int) ?: TOKEN_ROLES[bg.color]?.also { root.setTag(R.id.tag_color_bg, it) }
+            if (role != null) (bg.mutate() as ColorDrawable).color = colorOf(of(root.context), role)
         }
         if (root is ViewGroup) for (i in 0 until root.childCount) applyTokens(root.getChildAt(i))
     }

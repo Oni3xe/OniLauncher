@@ -77,6 +77,8 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
         setContentView(R.layout.activity_settings)
+        val page = intent.getStringExtra(EXTRA_PAGE)
+        HeaderDividerHost.bindHeader(findViewById(R.id.headerBar), "// SETTINGS", page?.uppercase() ?: "")
 
         rows = findViewById(R.id.settingsRows)
         HudScreen.frame(findViewById(R.id.settingsScreen), screenFrame)
@@ -84,8 +86,6 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         // Settings can be opened before the launcher loaded apps (e.g. process restart)
         AppRepository.init(this)
 
-        val page = intent.getStringExtra(EXTRA_PAGE)
-        findViewById<TextView>(R.id.settingsStatus).text = page?.uppercase() ?: ""
         setUpBar(page)
         when (page) {
             PAGE_SEARCH -> addSearchRows()
@@ -140,7 +140,10 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
     /** One action bar row: [ BACK ]. Pages open from the main menu; the source links are in ABOUT. */
     @Suppress("UNUSED_PARAMETER")
     private fun setUpBar(page: String?) {
-        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") { finish() }))
+        findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") {
+            HeaderDividerHost.pulseHeader()
+            finish()
+        }))
     }
 
     private fun openUrl(url: String) = openUrl(this, url)
@@ -203,7 +206,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         stateView.maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
         v.findViewById<TextView>(R.id.rowLabel).text = label
         updaters += { stateView.text = state(); paintState(stateView) }
-        v.setOnClickListener { onClick() }
+        v.setOnClickListener { HeaderDividerHost.pulseHeader(); onClick() }
         HudPress.row(v)
         addRow(v)
         return v
@@ -269,8 +272,8 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         findViewById<TextView>(R.id.versionText).text = getString(R.string.app_name) + " v" + try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: PackageManager.NameNotFoundException) { "?" }
-        findViewById<View>(R.id.githubBtn).apply { HudPress.row(this); setOnClickListener { openUrl(REPO_URL) } }
-        findViewById<View>(R.id.cybrlauncherGithubBtn).apply { HudPress.row(this); setOnClickListener { openUrl(FORK_URL) } }
+        findViewById<View>(R.id.githubBtn).apply { HudPress.row(this); setOnClickListener { HeaderDividerHost.pulseHeader(); openUrl(REPO_URL) } }
+        findViewById<View>(R.id.cybrlauncherGithubBtn).apply { HudPress.row(this); setOnClickListener { HeaderDividerHost.pulseHeader(); openUrl(FORK_URL) } }
     }
 
     private fun addSearchRows() {
@@ -631,6 +634,25 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
                 checkedIndex = themes.indexOfFirst { it.id == Prefs.themeId(this) }.coerceAtLeast(0),
             ) { which ->
                 if (themes[which].id != Prefs.themeId(this)) { Prefs.setThemeId(this, themes[which].id); themeChanged() }
+            }
+        }
+        // Button chrome for this launcher and the other cybr apps. Unstored default is segmented / regular.
+        row("button style", { "[${Prefs.buttonStyle(this).id}]" }) {
+            val styles = com.oni3xe.chromekit.theme.ButtonStyle.entries
+            CyberDialog.singleChoice(
+                this, title = "button style", items = styles.map { it.id }.toTypedArray(),
+                checkedIndex = styles.indexOf(Prefs.buttonStyle(this)).coerceAtLeast(0),
+            ) { which ->
+                if (styles[which] != Prefs.buttonStyle(this)) { Prefs.setButtonStyle(this, styles[which]); themeChanged() }
+            }
+        }
+        row("button size", { "[${Prefs.buttonSize(this).id}]" }) {
+            val buttonSizes = com.oni3xe.chromekit.theme.ButtonSize.entries
+            CyberDialog.singleChoice(
+                this, title = "button size", items = buttonSizes.map { it.id }.toTypedArray(),
+                checkedIndex = buttonSizes.indexOf(Prefs.buttonSize(this)).coerceAtLeast(0),
+            ) { which ->
+                if (buttonSizes[which] != Prefs.buttonSize(this)) { Prefs.setButtonSize(this, buttonSizes[which]); themeChanged() }
             }
         }
         // Glass blur style (used with glass on): plain = the blur alone; glass = blur + bloom,

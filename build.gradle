@@ -17,6 +17,33 @@ allprojects {
     }
 }
 
+// The kit's build file applies the Android library and Compose plugins, not the Kotlin plugin
+// (AGP's built-in Kotlin is off). Apply Kotlin here so its sources compile, and aim it at SDK 36
+// (the kit file asks for 37, which this environment does not have).
+def kit = project(':chromekit')
+// This SDK install has platform 36, and AGP 9.0.1 cannot take the kit BOM's Compose 1.12 (SDK 37).
+// The divider's source is unchanged; resolution uses a BOM this toolchain can compile.
+def pinComposeBom = { cfg ->
+    cfg.resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'androidx.compose' && details.requested.name == 'compose-bom') {
+            details.useVersion('2025.12.01')
+            details.because('Compose from BOM 2026.09 needs compile SDK 37')
+        }
+    }
+}
+kit.configurations.configureEach pinComposeBom
+subprojects { sub ->
+    sub.configurations.configureEach pinComposeBom
+}
+kit.afterEvaluate {
+    kit.android.compileSdk = 36
+    kit.android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+    kit.android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+    kit.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }

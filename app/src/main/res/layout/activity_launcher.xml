@@ -20,15 +20,17 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-        <TextView android:id="@+id/clockText" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal" android:layout_marginTop="32dp" android:paddingHorizontal="16dp"
-            android:gravity="center" android:textColor="@color/cybr_red" android:textSize="52sp"
-            android:fontFamily="@font/jetbrains_mono_regular" android:textStyle="bold" android:letterSpacing="-0.04"
-            android:background="@drawable/ripple_borderless"
-            android:clickable="true" android:focusable="true" android:singleLine="true" android:text="00:00">
-            <!-- Explicit role, so Palette never has to guess from a white sentinel -->
-            <tag android:id="@id/tag_color_text" android:value="clock" />
-        </TextView>
+        <!-- Clock is HudGlitchText. It bursts only when MUSIC is pressed. No header divider on home. -->
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/clockText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="32dp"
+            android:paddingHorizontal="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="clock" />
         <!-- Optional (settings > home screen > show ram); sits above the clock's top margin -->
         <TextView android:id="@+id/ramText" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="end|top" android:paddingEnd="16dp" android:paddingTop="8dp"
@@ -223,37 +225,38 @@
 
     <View android:id="@+id/todoDivider" android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/cybr_red_dim" />
 
-    <!-- Bottom nav (in landscape it moves to the apps pane with its own frame) -->
-    <LinearLayout android:id="@+id/navGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp">
-        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-            <TextView android:id="@+id/allAppsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_gravity="start|center_vertical"
-                android:text="all apps" android:textColor="@color/palette_option"
-                android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.04"
-                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-                android:gravity="center_vertical" android:drawablePadding="10dp"
-                android:background="@drawable/ripple_item"
-                android:clickable="true" android:focusable="true" />
-        </FrameLayout>
-        <TextView android:id="@+id/mediaToggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    <!-- Bottom nav, a HudButtonRow: Segmented merges these into one strip. Classic and Terminal
+         stay separate controls. In landscape the row moves to the apps pane with its own frame. -->
+    <com.oni3xe.cybrlauncher.chromekit.HudButtonRow android:id="@+id/navGroup"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:baselineAligned="false"
+        android:paddingHorizontal="8dp" android:paddingVertical="4dp">
+        <TextView android:id="@+id/allAppsBtn" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="all apps" android:textColor="@color/palette_option"
+            android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.04"
+            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+            android:gravity="center" android:drawablePadding="10dp"
+            android:background="@drawable/ripple_item"
+            android:clickable="true" android:focusable="true" />
+        <TextView android:id="@+id/mediaToggle" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="music" android:textColor="@color/palette_option"
             android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.04"
             android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-            android:gravity="center_vertical" android:drawablePadding="10dp"
+            android:gravity="center" android:drawablePadding="10dp"
             android:background="@drawable/ripple_item"
             android:clickable="true" android:focusable="true" />
-        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
-            <TextView android:id="@+id/settingsBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_gravity="end|center_vertical"
-                android:text="settings" android:textColor="@color/palette_option"
-                android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.04"
-                android:paddingVertical="12dp" android:paddingHorizontal="12dp"
-                android:gravity="center_vertical" android:drawablePadding="10dp"
-                android:background="@drawable/ripple_item"
-                android:clickable="true" android:focusable="true" />
-        </FrameLayout>
-    </LinearLayout>
+        <TextView android:id="@+id/settingsBtn" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="settings" android:textColor="@color/palette_option"
+            android:textSize="13sp" android:fontFamily="@font/jetbrains_mono_regular" android:letterSpacing="0.04"
+            android:paddingVertical="12dp" android:paddingHorizontal="12dp"
+            android:gravity="center" android:drawablePadding="10dp"
+            android:background="@drawable/ripple_item"
+            android:clickable="true" android:focusable="true" />
+    </com.oni3xe.cybrlauncher.chromekit.HudButtonRow>
 
     </LinearLayout>
 

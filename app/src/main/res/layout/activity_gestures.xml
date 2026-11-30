@@ -12,20 +12,12 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/cybr_gutter">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="// SETTINGS" android:textColor="@color/cybr_red" android:textSize="16sp"
-            android:letterSpacing="0.094" android:fontFamily="@font/rajdhani_semibold" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:gravity="end" android:paddingStart="@dimen/cybr_gutter" android:maxLines="2"
-            android:text="GESTURES" android:textColor="@color/cybr_cyan" android:textSize="14sp"
-            android:letterSpacing="0.071" android:fontFamily="@font/rajdhani_semibold" />
-    </LinearLayout>
-
-    <!-- List cut lines, top and bottom, in the frame colour (red.dim in the active theme) -->
-    <View android:layout_width="match_parent" android:layout_height="@dimen/cybr_border" android:background="@color/cybr_red_dim" />
+    <!-- HudGlitchHeader: title, GESTURES, scanlines on the header, 1dp frame line as its bottom border. -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/headerBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="gestures header" />
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:fillViewport="true">

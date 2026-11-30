@@ -51,9 +51,10 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
         setContentView(R.layout.activity_gestures)
+        HeaderDividerHost.bindHeader(findViewById(R.id.headerBar), "// SETTINGS", "GESTURES")
         HudScreen.frame(findViewById(R.id.gesturesScreen), screenFrame)
         findViewById<HudActionBar>(R.id.gesturesBar).setActions(
-            listOf(HudAction("back") { finish() }))
+            listOf(HudAction("back") { HeaderDividerHost.pulseHeader(); finish() }))
         AppRepository.init(this)
 
         val rows = findViewById<LinearLayout>(R.id.gestureRows)
@@ -65,7 +66,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
             stateViews[g] = row.findViewById<TextView>(R.id.rowState).apply {
                 maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
             }
-            row.setOnClickListener { pickAction(g) }
+            row.setOnClickListener { HeaderDividerHost.pulseHeader(); pickAction(g) }
             HudPress.row(row)
             rows.addView(row)
         }

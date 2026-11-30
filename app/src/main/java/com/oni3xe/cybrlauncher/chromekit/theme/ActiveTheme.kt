@@ -2,13 +2,17 @@ package com.oni3xe.cybrlauncher.chromekit.theme
 
 import android.content.Context
 import androidx.core.graphics.ColorUtils
+import com.oni3xe.chromekit.theme.ButtonSize
+import com.oni3xe.chromekit.theme.ButtonStyle
 import com.oni3xe.cybrlauncher.Prefs
 
 /**
  * The launcher's active look: one of the 11 chromekit themes plus the independent Glass and Shadow
- * toggles (both off by default). Read from [Prefs] by [load]; every colour in the UI comes from
- * [ThemeColor] / [ThemeRole], which read this. Before the first [load] it is KATANA, solid, no
- * Shadow, which is exactly the chromekit tokens.
+ * toggles (both off by default) and the button style and size. Read from [Prefs] by [load]; every
+ * colour in the UI comes from [ThemeColor] / [ThemeRole], which read this. Before the first [load]
+ * it is KATANA, solid, no Shadow, Segmented buttons at Regular size: the launcher's own default
+ * (`defaultButtonStyle = ButtonStyle.Segmented`), which is exactly the chromekit tokens plus that
+ * button default.
  */
 object ActiveTheme {
     @Volatile var theme: LauncherThemeInfo = LauncherThemes.default
@@ -20,6 +24,12 @@ object ActiveTheme {
     /** Glass blur style (only matters with glass on): glass by default. */
     @Volatile var blurStyle: com.oni3xe.chromekit.views.BlurStyle = LauncherThemes.BLUR_STYLE_DEFAULT
         private set
+    /** Unstored default is Segmented. A stored id wins. */
+    @Volatile var buttonStyle: ButtonStyle = Prefs.BUTTON_STYLE_DEFAULT
+        private set
+    /** Unstored default is Regular. A stored id wins. */
+    @Volatile var buttonSize: ButtonSize = Prefs.BUTTON_SIZE_DEFAULT
+        private set
 
     /** Bumped on every change, so caches keyed on it (Palette, wallpaper) rebuild. */
     @Volatile var version: Int = 0
@@ -30,8 +40,10 @@ object ActiveTheme {
         val g = Prefs.themeGlass(ctx)
         val s = Prefs.themeShadow(ctx)
         val b = Prefs.blurStyle(ctx)
-        if (t !== theme || g != glass || s != shadow || b != blurStyle) {
-            theme = t; glass = g; shadow = s; blurStyle = b
+        val style = Prefs.buttonStyle(ctx)
+        val size = Prefs.buttonSize(ctx)
+        if (t !== theme || g != glass || s != shadow || b != blurStyle || style != buttonStyle || size != buttonSize) {
+            theme = t; glass = g; shadow = s; blurStyle = b; buttonStyle = style; buttonSize = size
             version++
         }
     }

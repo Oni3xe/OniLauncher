@@ -4,6 +4,7 @@ import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
@@ -41,7 +42,10 @@ class HudActionBar @JvmOverloads constructor(
         contentDescription = "more actions"
         setOnClickListener { openMenu() }
     }
-    private val gap = dp(Tokens.Layout.ACTION_GAP_DP)
+    /** Classic and Terminal keep the 8dp gap. Segmented joins the visible actions into one strip. */
+    private fun gap(): Int =
+        if (com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme.buttonStyle == com.oni3xe.chromekit.theme.ButtonStyle.Segmented) 0
+        else dp(Tokens.Layout.ACTION_GAP_DP)
     /** How many of [actions] are on the bar after the last measure. */
     private var shown = 0
 
@@ -70,7 +74,7 @@ class HudActionBar @JvmOverloads constructor(
         val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         (buttons + more).forEach { it.measure(unspecified, unspecified) }
         shown = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) buttons.size
-        else fit(buttons.map { it.measuredWidth }, more.measuredWidth, gap, avail, menu.isNotEmpty())
+        else fit(buttons.map { it.measuredWidth }, more.measuredWidth, gap(), avail, menu.isNotEmpty())
         buttons.forEachIndexed { i, b -> b.visibility = if (i < shown) View.VISIBLE else View.GONE }
         more.visibility = if (shown < buttons.size || menu.isNotEmpty()) View.VISIBLE else View.GONE
         val h = (buttons + more).maxOf { it.measuredHeight } + paddingTop + paddingBottom
@@ -83,9 +87,15 @@ class HudActionBar @JvmOverloads constructor(
         for (c in buttons + more) {
             if (c.visibility == View.GONE) continue
             val w = c.measuredWidth
-            if (rtl) { c.layout(x - w, paddingTop, x, paddingTop + c.measuredHeight); x -= w + gap }
-            else { c.layout(x, paddingTop, x + w, paddingTop + c.measuredHeight); x += w + gap }
+            if (rtl) { c.layout(x - w, paddingTop, x, paddingTop + c.measuredHeight); x -= w + gap() }
+            else { c.layout(x, paddingTop, x + w, paddingTop + c.measuredHeight); x += w + gap() }
         }
+        ButtonStrip.mark(this)
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        ButtonStrip.draw(canvas, this)
     }
 
     private fun openMenu() {

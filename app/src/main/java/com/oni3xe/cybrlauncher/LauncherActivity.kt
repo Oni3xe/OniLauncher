@@ -4,6 +4,8 @@ import android.graphics.Color
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
+import com.oni3xe.cybrlauncher.chromekit.ButtonChrome
+import com.oni3xe.cybrlauncher.chromekit.HudButtonRow
 import com.oni3xe.cybrlauncher.chromekit.HudPress
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -45,6 +47,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.widget.TextViewCompat
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -68,7 +72,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private enum class Results { IDLE, LIST, NO_MATCH, AUTO }
 
     private lateinit var rootLayout: LinearLayout
-    private lateinit var clockText: TextView
+    private lateinit var clockText: ComposeView
     private lateinit var ramText: TextView
     private lateinit var dateText: TextView
     private lateinit var searchInput: EditText
@@ -103,7 +107,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private lateinit var headerGroup: LinearLayout
     private lateinit var resultsGroup: LinearLayout
     private lateinit var footerGroup: LinearLayout
-    private lateinit var navGroup: LinearLayout
+    private lateinit var navGroup: HudButtonRow
 
     // Landscape: two panes, and the keyboard is either docked (takes height) or floating (covers a side)
     private var landscape = false
@@ -201,6 +205,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         super.onCreate(savedInstanceState)
         Palette.applyWindow(this)
         setContentView(R.layout.activity_launcher)
+        HeaderDividerHost.bindClock(findViewById(R.id.clockText))
         // Glitch overlay on top of everything (Appearance; off by default). Idle between bursts.
         glitchOverlay = com.oni3xe.chromekit.views.GlitchOverlayView(this)
         addContentView(glitchOverlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -328,7 +333,10 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
         allAppsBtn.setOnClickListener { if (showingAllApps) closeAllApps() else openAllApps() }
 
-        mediaToggle.setOnClickListener { toggleMediaPanel() }
+        mediaToggle.setOnClickListener {
+            HeaderDividerHost.pulseClock()
+            toggleMediaPanel()
+        }
         mediaPrev.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else skipPrev() }
         mediaNext.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else skipNext() }
         mediaPlay.setOnClickListener { if (musicNeedsAccess) openNotificationAccess() else togglePlayPause() }
@@ -351,6 +359,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         Prefs.registerListener(this, prefsListener)
         AppRepository.addListener(appsListener)
         AppRepository.init(this)
+
+        // Nav chrome is painted from the button style, not the palette sentinels
+        allAppsBtn.setTag(R.id.tag_color_skip, true)
+        settingsBtn.setTag(R.id.tag_color_skip, true)
+        mediaToggle.setTag(R.id.tag_color_skip, true)
+        findViewById<View>(R.id.addTodoLabel).setTag(R.id.tag_color_skip, true)
 
         applyUi()
         updateClock()
@@ -731,6 +745,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         uiDirty = false
         applyGlitch()
         applyPalette()
+        HeaderDividerHost.noteTheme()
         IconStyle.apply(autoLaunchIcon)
         @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
         applyHomeVisibility()
@@ -761,7 +776,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val m = FontManager.sizeMultiplier(this)
 
         FontManager.applyTo(rootLayout, tf, m, skip = setOf(clockText))
-        clockText.typeface = Typeface.create(tf, Typeface.BOLD)
+        HeaderDividerHost.setClockTypeface(Typeface.create(tf, Typeface.BOLD))
         fitClock()
 
         adapter.setTypeface(tf, m)
@@ -1664,6 +1679,26 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
     }
 
+    /**
+     * The three nav slots share the row. A label is never clipped: the text steps down from the
+     * button size (never below 8sp) so `[ ALL APPS ]` and `> SETTINGS` still fit.
+     */
+    private fun fitNavButton(tv: TextView) {
+        val lp = tv.layoutParams
+        if (lp is FrameLayout.LayoutParams) {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.gravity = android.view.Gravity.CENTER
+            tv.layoutParams = lp
+        } else if (lp is LinearLayout.LayoutParams) {
+            lp.width = 0
+            lp.weight = 1f
+            tv.layoutParams = lp
+        }
+        tv.gravity = android.view.Gravity.CENTER
+        val max = ButtonChrome.labelSp(ActiveTheme.buttonSize).toInt().coerceAtLeast(8)
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(tv, 8, max, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
+
     /** Line icon left of a text button, sized to the text so the nav buttons match. */
     private fun setNavIcon(tv: TextView, res: Int?) {
         val d = res?.let { androidx.core.content.ContextCompat.getDrawable(this, it)?.mutate() }
@@ -1673,17 +1708,24 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         tv.setCompoundDrawablesRelative(d, null, null, null)
     }
 
-    /** The bottom nav buttons, shown as icon + text, icon only or text only. */
+    /** The bottom nav buttons, shown as icon + text, icon only or text only, in the active button style. */
     private fun applyNavButtons() {
-        val style = Prefs.navStyle(this)
+        val nav = Prefs.navStyle(this)
         fun apply(tv: TextView, label: String, icon: Int) {
-            tv.text = if (style == "icon") "" else label
-            tv.contentDescription = label
-            setNavIcon(tv, if (style == "text") null else icon)
+            ButtonChrome.bind(tv, label, showText = nav != "icon")
+            fitNavButton(tv)
+            setNavIcon(tv, if (nav == "text") null else icon)
         }
         apply(allAppsBtn, if (showingAllApps) "close" else "all apps", if (showingAllApps) R.drawable.ic_close else R.drawable.ic_grid)
         if (::mediaToggle.isInitialized) apply(mediaToggle, "music", R.drawable.ic_music)
         apply(settingsBtn, "settings", R.drawable.ic_settings)
+        navGroup.sync()
+        findViewById<TextView>(R.id.addTodoLabel)?.let { label ->
+            label.text = ButtonChrome.face(ActiveTheme.buttonStyle, "add task")
+            label.typeface = ButtonChrome.typeface(this, ActiveTheme.buttonStyle)
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, ButtonChrome.labelSp(ActiveTheme.buttonSize))
+            label.setTextColor(com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole.COMMAND)
+        }
     }
 
     /** All apps can be a grid; search results are always a list, so their numbers stay readable. */
@@ -1737,7 +1779,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         fmt.timeZone = zone
         dateFormat.timeZone = zone
         val now = Date()
-        clockText.text = fmt.format(now)
+        HeaderDividerHost.setClock(fmt.format(now), FontManager.clockSizeSp(this))
         dateText.text = dateFormat.format(now)
         fitClock()
     }
@@ -1748,18 +1790,16 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         val want = FontManager.clockSizeSp(this)
         val avail = (clockText.parent as View).width - clockText.paddingLeft - clockText.paddingRight
         var size = want
+        val text = HeaderDividerHost.clockLabel()
         if (avail > 0) {
-            val paint = TextPaint(clockText.paint)
-            val text = clockText.text.toString()
+            val paint = TextPaint().apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
             while (size > 20f) {
                 paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, dm)
                 if (paint.measureText(text) <= avail) break
                 size -= 2f
             }
         }
-        if (clockText.textSize != TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, dm)) {
-            clockText.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        }
+        HeaderDividerHost.setClock(text, size)
     }
 
     // --- Search ---

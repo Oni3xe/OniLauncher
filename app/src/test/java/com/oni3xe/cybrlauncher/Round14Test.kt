@@ -4,6 +4,7 @@ import com.oni3xe.chromekit.views.GlitchType
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,13 +25,12 @@ class Round14Test {
         assertEquals("red", LauncherThemes.byId(d["theme_id"] as String).id)
         assertEquals("KATANA", LauncherThemes.byId(d["theme_id"] as String).label)
         assertEquals(true, d["theme_glass"])
-        assertEquals(true, d["glitch_on"])
+        assertEquals(false, d["glitch_on"])
         assertEquals(GlitchType.BLOCKS, GlitchType.parse(d["glitch_type"] as String))
         assertEquals(2, d["glitch_strength"])
         assertEquals(1, d["glitch_frequency"])
-        // The spec it produces (reduced motion is still checked by the overlay at run time)
-        assertEquals(com.oni3xe.chromekit.views.GlitchSpec(GlitchType.BLOCKS, 2, 1, false),
-            Prefs.glitchSpecOf(true, GlitchType.BLOCKS, 2, 1, false))
+        val type = GlitchType.parse(d["glitch_type"] as String)!!
+        assertNull(Prefs.glitchSpecOf(d["glitch_on"] as Boolean, type, d["glitch_strength"] as Int, d["glitch_frequency"] as Int, false))
     }
 
     @Test fun existingInstallIsUnchanged() {
