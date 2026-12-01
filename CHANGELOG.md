@@ -16,6 +16,7 @@ The first public release of OniLauncher. Versioning restarts at 1.0.0 (versionCo
 - Settings: going back from a page no longer leaves that page's name in the main settings header
 - Font import runs in the background and only replaces the current font once the new one is copied and checked
 - Wallpaper: imports are capped at 50 MB, temporary files are always cleaned up, and overlapping rebuilds are handled safely
+- New default wallpapers: each of the 11 themes has its own 1440x3200 wallpaper, the same with or without Glass (the separate glass and regular versions are gone). The other Oni apps get it through theme sync as before
 - Wallpaper quality: the wallpaper is shown at the screen's real resolution instead of being stretched from about 1080px, and imported photos are stored large enough to cover the screen in portrait and landscape (up to 4096px, WebP quality 95, photo rotation respected on Android 9+). A photo imported before this update was saved at low resolution and stays blurry: import it again to get the sharp version
 - Gestures: choosing a contact still works if the screen was rotated or Android closed the app while the picker was open
 - Code cleanup with no behaviour change: shared default-launcher helper, unused code and resources removed, home-screen state no longer triggers a full re-apply
@@ -52,7 +53,7 @@ The first public release of OniLauncher. Versioning restarts at 1.0.0 (versionCo
 - Settings follows cybrcore 1.1: `// SETTINGS` header with the page in cyan, rows grouped in chamfered panels with section labels, 64dp list rows (text titles, cyan values, `[x]` / `[ ]` toggles), and one bottom bar `[ BACK ] [ ... ]` whose menu jumps to the other pages, gestures and the source links. Settings uses token colours only, in Rajdhani and JetBrains Mono; the font row previews your chosen font. Every setting and its stored value is unchanged
 - Gestures, and the dialogs and messages opened from Settings and Gestures, follow cybrcore 1.1 too: the same header, chamfered panel rows and `[ BACK ] [ ... ]` bar; dialogs there use token colours and Rajdhani; messages are cybrcore toasts above the bar (`> ` in cyan, `!!` in magenta for errors). A tapped toggle keeps its new colour after the press (#21)
 - JetBrains Mono is bundled as the data font and the "mono" option; important todos read `! ` in red
-- Renamed the app from CyberLauncher to cybr-launcher: package ID `com.oni3xe.cybrlauncher`, repository [Oni3xe/cybr-launcher](https://github.com/Oni3xe/cybr-launcher). It installs as a separate app, so uninstall the old CyberLauncher first; its settings don't carry over
+- Renamed the app from CyberLauncher to cybr-launcher: package ID `com.oni3xe.cybrlauncher`, repository Oni3xe/cybr-launcher (now [Oni3xe/OniLauncher](https://github.com/Oni3xe/OniLauncher)). It installs as a separate app, so uninstall the old CyberLauncher first; its settings don't carry over
 - Version 2.0.0 (versionCode 9). The new application id cannot upgrade 1.3.2 in place, so this is a major version and the version code is one higher than 8
 - Denying microphone access leaves the sound bar off, with an explanation. Audio is still only analysed on the device for the visualizer and is never recorded or sent
 - Credits, license, and repository links now use Oni3xe

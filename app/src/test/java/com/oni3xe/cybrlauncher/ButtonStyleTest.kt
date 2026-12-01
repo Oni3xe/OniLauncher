@@ -70,7 +70,7 @@ class ButtonStyleTest {
 
     @Test fun publishedIdsSitOnTheExistingRow() {
         for (style in ButtonStyle.entries) for (size in ButtonSize.entries) {
-            val row = ThemeSyncWire.row("red", true, false, "katana_glow", "default", BlurStyle.GLASS, style, size)
+            val row = ThemeSyncWire.row("red", true, false, "katana", "default", BlurStyle.GLASS, style, size)
             val m = ThemeSyncWire.COLUMNS.zip(row.toList()).toMap()
             assertEquals(style.id, m[ThemeSyncWire.COLUMN_BUTTON_STYLE])
             assertEquals(size.id, m[ThemeSyncWire.COLUMN_BUTTON_SIZE])
