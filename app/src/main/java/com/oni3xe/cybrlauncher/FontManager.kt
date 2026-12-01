@@ -3,16 +3,25 @@ package com.oni3xe.cybrlauncher
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.Executors
 
 object FontManager {
 
     private const val FONT_FILE = "custom_font"
+
+    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "font-import").apply { isDaemon = true } }
+    private val main = Handler(Looper.getMainLooper())
 
     const val DEFAULT_STYLE = "rajdhani_semibold"
     const val DEFAULT_SIZE = "large"
@@ -114,9 +123,22 @@ object FontManager {
     private fun buildTypeface(file: File): Typeface? =
         if (!file.exists()) null else try { Typeface.Builder(file).build() } catch (_: Exception) { null }
 
+    /** True once a font has been imported or downloaded (it stays until the next one replaces it). */
+    fun hasCustomFont(ctx: Context): Boolean = File(ctx.filesDir, FONT_FILE).isFile
+
+    /** [copyFontToInternal] on a background thread; [onDone] runs on the main thread. */
+    fun importFont(ctx: Context, uri: Uri, onDone: (Boolean) -> Unit) {
+        val app = ctx.applicationContext
+        io.execute {
+            val ok = copyFontToInternal(app, uri)
+            main.post { onDone(ok) }
+        }
+    }
+
     /**
-     * Copies the picked font into app storage. The file is validated first so a bad pick
-     * doesn't replace a working custom font.
+     * Copies the picked font into app storage. Blocking: call it off the main thread. The copy goes
+     * to a temp file and is validated first; only then does it replace the current font in one
+     * rename, so a bad pick or a failed copy never removes a working custom font.
      */
     fun copyFontToInternal(ctx: Context, uri: Uri): Boolean {
         val tmp = File(ctx.filesDir, "$FONT_FILE.tmp")
@@ -126,9 +148,11 @@ object FontManager {
             } ?: return false
             if (buildTypeface(tmp) == null) { tmp.delete(); return false }
             val outFile = File(ctx.filesDir, FONT_FILE)
-            outFile.delete()
-            if (!tmp.renameTo(outFile)) return false
-            Prefs.setCustomFontPath(ctx, outFile.absolutePath)
+            try {
+                Files.move(tmp.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), outFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
             clearCache()
             true
         } catch (_: Exception) {

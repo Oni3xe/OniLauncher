@@ -94,11 +94,11 @@
             android:exported="false" />
 
 
-        <!-- chromekit theme sync: read-only (theme, glass, Shadow, wallpaper) for the other cybr apps,
+        <!-- chromekit theme sync: read-only (theme, glass, Shadow, wallpaper) for the other Oni apps,
              per chromekit's LauncherThemeContract. No permission: the apps pin this package and its
              signing certificate instead; every write fails, and the user's own photo is only served
              to apps signed with this app's key. Nothing is shared until "apply this theme to other
-             cybr apps" is on. -->
+             Oni apps" is on. -->
         <provider
             android:name=".ThemeProvider"
             android:authorities="com.oni3xe.cybrlauncher.chromekit.theme"

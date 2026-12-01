@@ -13,6 +13,14 @@ import org.json.JSONObject
 object Prefs {
     private const val P = "launcher_prefs"
 
+    /**
+     * Keys the home screen writes for its own state and applies on the spot (media panel open,
+     * todo collapsed, keyboard height, one-time tips). Changing them doesn't need a full UI re-apply.
+     */
+    val HOME_STATE_KEYS = setOf(
+        "media_panel_expanded", "todo_collapsed", "ime_height", "ime_height_land", "home_tip_shown", "first_launch_done",
+    )
+
     private fun p(c: Context) = c.getSharedPreferences(P, Context.MODE_PRIVATE)
 
     fun registerListener(c: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
@@ -119,19 +127,27 @@ object Prefs {
     fun gesture(c: Context, g: Gesture): String = p(c).getString(g.key, defaultGesture(g)) ?: ""
     fun setGesture(c: Context, g: Gesture, v: String) { p(c).edit().putString(g.key, v).apply() }
 
-    // --- Shortcuts other apps pinned to us ("add to home screen", Activity Launcher): "pkg|id|label" ---
+    // --- Shortcuts other apps pinned to us ("add to home screen", Activity Launcher), a JSON array ---
+    // Before 1.0.0 this was newline-separated "pkg|id|label" lines; the first read rewrites them as JSON.
     private const val PINNED_KEY = "pinned_shortcuts"
 
-    fun pinnedShortcuts(c: Context): List<String> =
-        (p(c).getString(PINNED_KEY, "") ?: "").split('\n').filter { it.isNotBlank() }
-
-    fun addPinnedShortcut(c: Context, entry: String) {
-        val list = pinnedShortcuts(c).filterNot { it.substringBeforeLast('|') == entry.substringBeforeLast('|') } + entry
-        p(c).edit().putString(PINNED_KEY, list.joinToString("\n")).apply()
+    fun pinnedShortcuts(c: Context): List<SavedShortcut> {
+        val raw = p(c).getString(PINNED_KEY, "") ?: ""
+        val list = SavedShortcut.decodeList(raw)
+        if (raw.isNotBlank() && !SavedShortcut.isJsonList(raw)) writePinned(c, list)
+        return list
     }
 
-    fun removePinnedShortcut(c: Context, entry: String) {
-        p(c).edit().putString(PINNED_KEY, pinnedShortcuts(c).filterNot { it == entry }.joinToString("\n")).apply()
+    fun addPinnedShortcut(c: Context, entry: SavedShortcut) {
+        writePinned(c, pinnedShortcuts(c).filterNot { it.sameAs(entry) } + entry)
+    }
+
+    fun removePinnedShortcut(c: Context, entry: SavedShortcut) {
+        writePinned(c, pinnedShortcuts(c).filterNot { it == entry })
+    }
+
+    private fun writePinned(c: Context, list: List<SavedShortcut>) {
+        p(c).edit().putString(PINNED_KEY, SavedShortcut.encodeList(list)).apply()
     }
 
     fun homeTipShown(c: Context) = p(c).getBoolean("home_tip_shown", false)
@@ -214,9 +230,6 @@ object Prefs {
     fun fontBold(c: Context) = p(c).getBoolean("font_bold", false)
     fun setFontBold(c: Context, v: Boolean) { p(c).edit().putBoolean("font_bold", v).apply() }
 
-    fun customFontPath(c: Context): String = p(c).getString("custom_font_path", "") ?: ""
-    fun setCustomFontPath(c: Context, v: String) { p(c).edit().putString("custom_font_path", v).apply() }
-
     // Display name of the stored custom font ("JetBrains Mono", or "" for an imported file)
     fun customFontName(c: Context): String = p(c).getString("custom_font_name", "") ?: ""
     fun setCustomFontName(c: Context, v: String) { p(c).edit().putString("custom_font_name", v).apply() }
@@ -271,7 +284,7 @@ object Prefs {
     }
 
     /**
-     * "Apply this theme to other cybr apps": theme, glass, Shadow, blur style, wallpaper and the
+     * "Apply this theme to other Oni apps": theme, glass, Shadow, blur style, wallpaper and the
      * button style and size are shared through [ThemeProvider]. On by default (an untouched toggle
      * shares); an explicit off stays off.
      */

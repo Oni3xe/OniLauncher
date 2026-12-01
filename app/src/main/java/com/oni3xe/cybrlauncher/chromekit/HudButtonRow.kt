@@ -29,7 +29,7 @@ class HudRowButton(
  * Children stay [HudButton]s or any view whose background is a [HudPressDrawable] button, so an
  * icon set as a compound drawable is kept.
  */
-open class HudButtonRow @JvmOverloads constructor(
+class HudButtonRow @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null,
 ) : LinearLayout(context, attrs) {
 
@@ -68,27 +68,5 @@ open class HudButtonRow @JvmOverloads constructor(
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
         ButtonStrip.draw(canvas, this)
-    }
-}
-
-/**
- * A tab bar, the Views form of chromekit's `HudTabRow`. This launcher has no tab bar; the same
- * strip rules apply when one is added. Classic and Terminal stay separate. Segmented merges them.
- */
-class HudRowTab(
-    val label: String,
-    val fullName: String,
-    val selected: Boolean = false,
-    val onClick: () -> Unit,
-)
-
-class HudTabRow @JvmOverloads constructor(
-    context: Context, attrs: AttributeSet? = null,
-) : HudButtonRow(context, attrs) {
-
-    fun setTabs(tabs: List<HudRowTab>) {
-        setButtons(tabs.map { tab ->
-            HudRowButton(tab.label, selected = tab.selected, contentDescription = tab.fullName, onClick = tab.onClick)
-        })
     }
 }

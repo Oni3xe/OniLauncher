@@ -16,18 +16,18 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * The launcher's read-only theme provider for the other cybr apps, per chromekit's
+ * The launcher's read-only theme provider for the other Oni apps, per chromekit's
  * `LauncherThemeContract` (authority `com.oni3xe.cybrlauncher.chromekit.theme`):
  *
  * - `content://<authority>/theme`: one row: `theme_id` (String), `shared` (1/0), `glass` (1/0),
  *   `shadow` (1/0), `wallpaper` (`content://<authority>/wallpaper/<id>` or null), `background` (none / theme / default / import), `blur_style` (plain / glass),
  *   `button_style` (`classic` / `terminal` / `segmented`) and `button_size` (`regular` / `compact`).
  *   The glitch effect is launcher-only and never shared. While "apply this
- *   theme to other cybr apps" is off the row is `shared` = 0 with nothing else filled in.
+ *   theme to other Oni apps" is off the row is `shared` = 0 with nothing else filled in.
  *   With sharing on, the button columns are the resolved choice (Segmented / Regular when nothing is stored).
  * - `content://<authority>/wallpaper/<id>`: the current wallpaper, read-only, only while shared and
  *   only for the id the theme row names. A bundled theme wallpaper is served to anyone; the user's
- *   own photo only to apps signed with the launcher's signing key (the cybr apps), since it is
+ *   own photo only to apps signed with the launcher's signing key (the Oni apps), since it is
  *   personal.
  *
  * Exported with no permission (the client pins this package and its signing cert instead). No
@@ -121,7 +121,7 @@ class ThemeProvider : ContentProvider() {
             )
         }
 
-        /** Tells readers (the other cybr apps' observers) that the shared look changed. */
+        /** Tells readers (the other Oni apps' observers) that the shared look changed. */
         fun notifyChanged(c: Context) {
             runCatching { c.contentResolver.notifyChange(THEME_URI, null) }
         }

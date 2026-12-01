@@ -15,4 +15,6 @@
     <!-- chromekit HudPress: label colour and icon tint saved while a row shows the pressed state -->
     <item name="tag_press_text" type="id" />
     <item name="tag_press_tint" type="id" />
+    <!-- HeaderDividerHost: the screen's own header glitch, re-selected in onResume -->
+    <item name="tag_header_glitch" type="id" />
 </resources>

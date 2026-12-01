@@ -35,6 +35,7 @@ class SoundBarView @JvmOverloads constructor(
     private var running = false
     private var fallback = false
     private var visualizer: Visualizer? = null
+    private var captureFailed = false
     private var startMs = 0L
 
     fun setBarColor(color: Int) {
@@ -75,10 +76,14 @@ class SoundBarView @JvmOverloads constructor(
 
     fun startCapture(): Boolean {
         if (visualizer != null) return true
+        // This device refused session 0 once; it won't change while the view lives, so don't
+        // retry the native setup on every resume (the caller falls back to the local animation).
+        if (captureFailed) return false
         stopCapture()
         fallback = false
+        var v: Visualizer? = null
         return try {
-            val v = Visualizer(0)
+            v = Visualizer(0)
             val range = Visualizer.getCaptureSizeRange()
             val size = (1024).coerceIn(range[0], range[1])
             v.captureSize = size
@@ -92,12 +97,11 @@ class SoundBarView @JvmOverloads constructor(
             v.enabled = true
             visualizer = v
             true
-        } catch (_: Exception) {
-            releaseVisualizer()
-            false
         } catch (_: Throwable) {
-            // Some devices throw Error/RuntimeException subclasses from native setup
-            releaseVisualizer()
+            // Some devices throw Error/RuntimeException subclasses from native setup. Release the
+            // half-built visualizer here: it was never stored in [visualizer], so nothing else would.
+            v?.let { try { it.release() } catch (_: Throwable) {} }
+            captureFailed = true
             false
         }
     }

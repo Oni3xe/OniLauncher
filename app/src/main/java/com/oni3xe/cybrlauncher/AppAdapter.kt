@@ -1,7 +1,5 @@
 package com.oni3xe.cybrlauncher
 
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
@@ -146,6 +144,5 @@ class AppAdapter(
         const val MAX_BADGES = 9
         private const val VIEW_ROW = 0
         private const val VIEW_GRID = 1
-        val GRAYSCALE = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
     }
 }

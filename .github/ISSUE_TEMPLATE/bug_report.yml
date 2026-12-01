@@ -22,7 +22,7 @@ body:
     attributes:
       label: OniLauncher version
       description: The version at the bottom of settings, or the version you built
-      placeholder: "2.0.0"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: dropdown

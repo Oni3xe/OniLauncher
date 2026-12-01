@@ -1,9 +1,13 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.WallpaperSize.IMPORT_MAX_SIDE
+import com.oni3xe.cybrlauncher.WallpaperSize.coverSample
+import com.oni3xe.cybrlauncher.WallpaperSize.coverSize
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ImageDecoder
 import android.graphics.RenderNode
 import androidx.annotation.RequiresApi
 import com.oni3xe.chromekit.views.GlassBlur
@@ -14,10 +18,12 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.View
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemeInfo
@@ -25,9 +31,12 @@ import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -50,7 +59,7 @@ object WallpaperModes {
     /** The cached glass backdrop RenderNode is reused only if its inputs match AND it still has a recording (#34). */
     fun reuseGlassNode(sameInputs: Boolean, hasDisplayList: Boolean): Boolean = sameInputs && hasDisplayList
 
-    /** The background mode shared with other cybr apps (chromekit `BackgroundMode` values). */
+    /** The background mode shared with other Oni apps (chromekit `BackgroundMode` values). */
     fun share(mode: String, customExists: Boolean): String = when (mode) {
         NONE -> "none"
         THEME -> "theme"
@@ -92,6 +101,10 @@ object Wallpaper {
 
     private const val CUSTOM_FILE = "wallpaper_custom.webp"
     private const val DEBOUNCE_MS = 180L
+    /** Largest photo file accepted for import (it is downsampled to screen size anyway). */
+    internal const val MAX_IMPORT_BYTES = 50L * 1024 * 1024
+    /** Longest side of a stored imported photo, and its WebP quality. */
+    private const val IMPORT_QUALITY = 95
 
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "wallpaper").apply { isDaemon = true }
@@ -103,9 +116,13 @@ object Wallpaper {
     /** Glass backdrop: [cache] downscaled by [BACKDROP_SCALE] and blurred; null unless glass is on. */
     @Volatile private var backdrop: Bitmap? = null
     private const val BACKDROP_SCALE = 4
+    /** Blur and the glass backdrop work from at most this longest side (they don't need more). */
+    private const val BLUR_BASE_SIDE = 1080
+    private const val MAX_FULL_BLUR_PIXELS = 1440L * 3200
     @Volatile private var cacheKey: String? = null
-    @Volatile private var loading = false
-    @Volatile private var pending = false
+    // One build runs at a time on [executor]; requests made meanwhile collapse into one more build.
+    private val loading = AtomicBoolean(false)
+    private val pending = AtomicBoolean(false)
     private var appCtx: Context? = null
 
     private val debounceRebuild = Runnable {
@@ -244,25 +261,20 @@ object Wallpaper {
             else -> 0L
         }
         val theme = if (usesThemeDefault(ctx)) "${ActiveTheme.theme.id}-${ActiveTheme.glass}" else "-"
-        val dm = ctx.resources.displayMetrics
-        return "$mode-$srcStamp-$theme-${ActiveTheme.glass}-${Prefs.wallpaperBlur(ctx)}-${dm.widthPixels}x${dm.heightPixels}"
+        val (w, h) = screenSize(ctx)
+        return "$mode-$srcStamp-$theme-${ActiveTheme.glass}-${Prefs.wallpaperBlur(ctx)}-${w}x$h"
     }
 
     private fun schedule(ctx: Context) {
-        if (loading) {
-            pending = true
-            return
-        }
-        loading = true
+        // Mark the request first, so one made while a build is finishing is never lost
+        pending.set(true)
+        if (!loading.compareAndSet(false, true)) return
         executor.execute {
             try {
-                build(ctx)
+                while (pending.getAndSet(false)) build(ctx)
             } finally {
-                loading = false
-                if (pending) {
-                    pending = false
-                    schedule(ctx)
-                }
+                loading.set(false)
+                if (pending.get()) schedule(ctx)
             }
         }
     }
@@ -290,14 +302,24 @@ object Wallpaper {
                 radius >= 8 -> 2
                 else -> 1
             }
+            // The blur strength is tuned for a BLUR_BASE_SIDE image. A light blur runs at full
+            // resolution with the radius scaled to match, so it stays sharp; a strong one starts from
+            // that base size, since it doesn't need the detail.
+            val base = blurBase(bmp)
             if (scale > 1) {
+                bmp = downscaleTo(bmp, BLUR_BASE_SIDE)
                 val w = (bmp.width / scale).coerceAtLeast(1)
                 val h = (bmp.height / scale).coerceAtLeast(1)
                 val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)
                 if (scaled !== bmp && bmp !== cache) bmp.recycle()
                 bmp = scaled
             }
-            bmp = stackBlur(bmp, (radius / scale).coerceAtLeast(1))
+            bmp = when {
+                scale > 1 -> stackBlur(bmp, (radius / scale).coerceAtLeast(1))
+                // Past about a 1440p screen the full-size blur buffers get large; use the base size
+                bmp.width.toLong() * bmp.height > MAX_FULL_BLUR_PIXELS -> stackBlur(downscaleTo(bmp, BLUR_BASE_SIDE), radius)
+                else -> stackBlur(bmp, (radius / base).roundToInt().coerceAtLeast(1))
+            }
         }
         backdrop = if (ActiveTheme.glass) buildBackdrop(ctx, bmp) else null
         cache = bmp
@@ -305,23 +327,99 @@ object Wallpaper {
         ping()
     }
 
+    /**
+     * The wallpaper at the resolution the screen shows it: the centre-cropped part covers the real
+     * screen (current orientation; a rotation changes [key] and rebuilds) pixel for pixel, never
+     * stretched up from a smaller decode. Larger sources are decoded with the largest power-of-2
+     * sample that still covers, then scaled down exactly to cover so memory stays at screen size.
+     */
     private fun decodeSource(ctx: Context): Bitmap? {
-        val dm = ctx.resources.displayMetrics
-        val maxSide = max(dm.widthPixels, dm.heightPixels).coerceIn(720, 1080)
-        return when (Prefs.wallpaperMode(ctx)) {
+        val (w, h) = screenSize(ctx)
+        val bmp = when (Prefs.wallpaperMode(ctx)) {
             MODE_CUSTOM -> {
                 val f = customFile(ctx)
-                if (f.exists()) decodeFile(f, maxSide) else decodeDefault(ctx, maxSide)
+                if (f.exists()) decodeFile(f, w, h) else decodeDefault(ctx, w, h)
             }
-            MODE_DEFAULT -> decodeDefault(ctx, maxSide)
+            MODE_DEFAULT -> decodeDefault(ctx, w, h)
             else -> null
+        } ?: return null
+        return scaleToCover(bmp, w, h, maxSide = Int.MAX_VALUE)
+    }
+
+    /**
+     * The real screen size in the current orientation (status and navigation bars included, which
+     * the wallpaper sits behind). Falls back to the app's display metrics.
+     */
+    @Suppress("DEPRECATION")
+    internal fun screenSize(ctx: Context): Pair<Int, Int> {
+        val dm = android.util.DisplayMetrics()
+        try {
+            ctx.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(dm)
+        } catch (_: Exception) {}
+        if (dm.widthPixels > 0 && dm.heightPixels > 0) return dm.widthPixels to dm.heightPixels
+        val app = ctx.resources.displayMetrics
+        return app.widthPixels.coerceAtLeast(1) to app.heightPixels.coerceAtLeast(1)
+    }
+
+    /**
+     * Decodes a picked photo straight to [coverSize] for a [side]x[side] box (capped at
+     * [IMPORT_MAX_SIDE]). Android 9+ decodes at exactly that size (and applies the photo's EXIF
+     * rotation); older versions decode with a power-of-2 sample, bounded so a huge photo never
+     * decodes far above the cap, then scale down exactly.
+     */
+    private fun decodeForImport(file: File, side: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { d, info, _ ->
+                    val (w, h) = coverSize(info.size.width, info.size.height, side, side, IMPORT_MAX_SIDE)
+                    d.setTargetSize(w, h)
+                    d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } catch (_: Exception) { null }
         }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = coverSample(bounds.outWidth, bounds.outHeight, side, side)
+        while (max(bounds.outWidth, bounds.outHeight) / sample > IMPORT_MAX_SIDE * 2) sample *= 2
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val bmp = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+        return scaleToCover(bmp, side, side, IMPORT_MAX_SIDE)
+    }
+
+    /** How much smaller than [bmp] the blur's tuning size is (1 = no larger than BLUR_BASE_SIDE). */
+    private fun blurBase(bmp: Bitmap): Float =
+        max(bmp.width, bmp.height).toFloat().let { if (it > BLUR_BASE_SIDE) BLUR_BASE_SIDE / it else 1f }
+
+    /** [bmp] with its longest side at most [side] (recycled if replaced). */
+    private fun downscaleTo(bmp: Bitmap, side: Int): Bitmap {
+        val longest = max(bmp.width, bmp.height)
+        if (longest <= side) return bmp
+        val f = side.toFloat() / longest
+        return try {
+            Bitmap.createScaledBitmap(bmp, (bmp.width * f).roundToInt().coerceAtLeast(1), (bmp.height * f).roundToInt().coerceAtLeast(1), true)
+                .also { if (it !== bmp) bmp.recycle() }
+        } catch (_: OutOfMemoryError) { bmp }
+    }
+
+    /** [bmp] scaled down to [coverSize] (recycled if replaced); unchanged when it is already that size. */
+    private fun scaleToCover(bmp: Bitmap, tw: Int, th: Int, maxSide: Int): Bitmap {
+        val (w, h) = coverSize(bmp.width, bmp.height, tw, th, maxSide)
+        if (w >= bmp.width && h >= bmp.height) return bmp
+        return try {
+            Bitmap.createScaledBitmap(bmp, w, h, true).also { if (it !== bmp) bmp.recycle() }
+        } catch (_: OutOfMemoryError) { bmp }
     }
 
     /** A small, heavily blurred copy of [src] for the glass panels' backdrop. */
     private fun buildBackdrop(ctx: Context, src: Bitmap): Bitmap? = try {
-        val w = (src.width / BACKDROP_SCALE).coerceAtLeast(1)
-        val h = (src.height / BACKDROP_SCALE).coerceAtLeast(1)
+        // From the blur base size (not the full-resolution wallpaper), as the glass blur was tuned
+        val base = blurBase(src)
+        val w = (src.width * base / BACKDROP_SCALE).roundToInt().coerceAtLeast(1)
+        val h = (src.height * base / BACKDROP_SCALE).roundToInt().coerceAtLeast(1)
         val small = Bitmap.createScaledBitmap(src, w, h, true).let {
             if (it === src) src.copy(Bitmap.Config.ARGB_8888, true) else it
         }
@@ -421,46 +519,42 @@ object Wallpaper {
         }
     }
 
-    private fun decodeDefault(ctx: Context, maxSide: Int): Bitmap? {
+    private fun decodeDefault(ctx: Context, tw: Int, th: Int): Bitmap? {
         val id = defaultRes(ActiveTheme.theme, ActiveTheme.glass)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeResource(ctx.resources, id, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val opts = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+            inSampleSize = coverSample(bounds.outWidth, bounds.outHeight, tw, th)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         return BitmapFactory.decodeResource(ctx.resources, id, opts)
     }
 
-    private fun decodeFile(file: File, maxSide: Int): Bitmap? {
+    private fun decodeFile(file: File, tw: Int, th: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val opts = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+            inSampleSize = coverSample(bounds.outWidth, bounds.outHeight, tw, th)
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         return BitmapFactory.decodeFile(file.absolutePath, opts)
     }
 
-    private fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
-        var sample = 1
-        var side = max(width, height)
-        while (side / (sample * 2) >= maxSide) sample *= 2
-        return sample
-    }
-
     private fun writeDownsampled(ctx: Context, uri: Uri) {
         val tmp = File(ctx.cacheDir, "wallpaper_import.tmp")
-        (ctx.contentResolver.openInputStream(uri) ?: throw IOException("couldn't open image"))
-            .use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        val tmpOut = File(ctx.filesDir, "$CUSTOM_FILE.tmp")
         try {
-            val dm = ctx.resources.displayMetrics
-            val maxSide = max(dm.widthPixels, dm.heightPixels).coerceIn(720, 1920)
-            val bmp = decodeFile(tmp, maxSide) ?: throw IOException("couldn't decode image")
+            (ctx.contentResolver.openInputStream(uri) ?: throw IOException("couldn't open image"))
+                .use { input -> tmp.outputStream().use { copyCapped(input, it, MAX_IMPORT_BYTES) } }
+            // Stored once for both orientations: at least the screen's long side in each direction, so
+            // the centre crop covers the screen natively in portrait and in landscape. Bigger photos
+            // are scaled exactly to that (capped at IMPORT_MAX_SIDE), smaller ones are kept as they are.
+            val (sw, sh) = screenSize(ctx)
+            val long = max(sw, sh)
+            val bmp = decodeForImport(tmp, long) ?: throw IOException("couldn't decode image")
             val dest = customFile(ctx)
-            val tmpOut = File(ctx.filesDir, "$CUSTOM_FILE.tmp")
             FileOutputStream(tmpOut).use { fos ->
                 val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     Bitmap.CompressFormat.WEBP_LOSSY
@@ -468,7 +562,7 @@ object Wallpaper {
                     @Suppress("DEPRECATION")
                     Bitmap.CompressFormat.WEBP
                 }
-                if (!bmp.compress(format, 90, fos)) throw IOException("couldn't save image")
+                if (!bmp.compress(format, IMPORT_QUALITY, fos)) throw IOException("couldn't save image")
             }
             bmp.recycle()
             if (!tmpOut.renameTo(dest)) {
@@ -479,6 +573,20 @@ object Wallpaper {
             ThemeProvider.notifyChanged(ctx)
         } finally {
             tmp.delete()
+            tmpOut.delete()
+        }
+    }
+
+    /** Copies at most [limit] bytes, so a huge or endless stream can't fill the cache. */
+    internal fun copyCapped(input: InputStream, out: OutputStream, limit: Long) {
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return
+            total += n
+            if (total > limit) throw IOException("image is larger than ${limit / (1024 * 1024)} MB")
+            out.write(buf, 0, n)
         }
     }
 

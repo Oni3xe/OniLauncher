@@ -33,7 +33,10 @@ class BackgroundQuietTest {
 
     @Test fun prefsAndSyncChangesOnlyMarkDirty() {
         val s = src("LauncherActivity.kt")
-        assertTrue(s.contains("OnSharedPreferenceChangeListener { _, _ -> uiDirty = true }"))
+        // The listener only marks the UI dirty (and skips the home screen's own state keys)
+        val listener = s.substringAfter("OnSharedPreferenceChangeListener { _, key ->").substringBefore("\n    }")
+        assertTrue(listener.contains("if (key == null || key !in Prefs.HOME_STATE_KEYS) uiDirty = true"))
+        assertFalse(listener.contains("apply"))
         // App list changes while stopped are deferred to onStart
         assertTrue(s.contains("if (started) onAppsChanged() else appsDirty = true"))
         // The launcher never observes its own theme provider (no notifyChange loop)

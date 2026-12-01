@@ -52,6 +52,8 @@ No internet permission, no ads, no analytics. Optional permissions are asked for
 
 ## Build
 
+Current version: **1.0.0**, the first public release ([changelog](CHANGELOG.md)).
+
 Requirements: JDK 17 or newer, Android SDK 36. Runs on Android 8.0+ (minSdk 26).
 
 ```bash

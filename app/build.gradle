@@ -12,8 +12,8 @@ android {
         applicationId "com.oni3xe.cybrlauncher"
         minSdk 26
         targetSdk 36
-        versionCode 9
-        versionName "2.0.0"
+        versionCode 10
+        versionName "1.0.0"
     }
 
     // F-Droid: don't embed the Google-encrypted dependency metadata block in the APK

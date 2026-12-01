@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cybr-Launcher</string>
+    <string name="app_name">OniLauncher</string>
     <string name="search_hint">type to launch…</string>
     <string name="no_match">no match</string>
-    <string name="accessibility_desc">Cybr-Launcher uses this only to lock your screen with the gesture you choose. No data is collected or read.</string>
+    <string name="accessibility_desc">OniLauncher uses this only to lock your screen with the gesture you choose. No data is collected or read.</string>
 </resources>

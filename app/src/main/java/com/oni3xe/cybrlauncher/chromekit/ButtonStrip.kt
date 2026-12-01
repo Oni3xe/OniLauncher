@@ -14,7 +14,7 @@ import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 
 /**
- * The Views side of chromekit's [HudButtonRow] / [HudTabRow]. Classic and Terminal leave each
+ * The Views side of chromekit's [HudButtonRow]. Classic and Terminal leave each
  * button's own chrome alone. Segmented, with two or more visible buttons, merges them: one shared
  * outline, a 1dp divider, square inner corners, and 45° cuts only on the outer ends.
  */

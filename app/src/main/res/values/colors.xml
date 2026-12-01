@@ -3,7 +3,7 @@
   Palette role sentinels. These values never render: Palette.applyTo recognises a view's role from
   them and repaints it from the user palette / chromekit tokens (res/values/chromekit_tokens.xml):
     grey_text -> text.muted   grey_dim -> cyan       grey_mid -> cyan.dim   grey_faint -> muted slot
-    grey_border -> border slot   search_bg -> surface.1   palette_option -> options slot
+    grey_border -> border slot   palette_option -> options slot
   RecyclerView rows are painted by their adapters. Use chromekit token colours for anything new.
 -->
 <resources>
@@ -12,6 +12,5 @@
     <color name="grey_dim">#FF888888</color>
     <color name="grey_faint">#FF808080</color>
     <color name="grey_border">#FF222222</color>
-    <color name="search_bg">#FF0D0D0D</color>
     <color name="palette_option">#FFDDDDDD</color>
 </resources>

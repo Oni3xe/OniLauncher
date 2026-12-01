@@ -40,7 +40,6 @@ object HeaderDividerHost {
     var clockGlitch: HudGlitch? = null
         private set
 
-    private var pageStatus by mutableStateOf("")
     private var clockTime by mutableStateOf("00:00")
     private var clockSizeSp by mutableFloatStateOf(52f)
     private var clockType by mutableStateOf<Typeface?>(null)
@@ -55,8 +54,6 @@ object HeaderDividerHost {
         if (ctx is SettingsActivity || ctx is GesturesActivity) pulseHeader()
     }
 
-    fun setStatus(value: String) { pageStatus = value }
-
     fun setClock(text: String, sizeSp: Float) {
         clockTime = text
         clockSizeSp = sizeSp
@@ -69,23 +66,31 @@ object HeaderDividerHost {
     /** Re-reads theme colours into the open compositions. */
     fun noteTheme() { themeTick++ }
 
-    fun bindHeader(view: ComposeView, title: String, initialStatus: String, preview: HudGlitch? = null) {
-        pageStatus = initialStatus
+    /**
+     * Binds one screen's header. The page status belongs to that screen (each settings page is
+     * its own activity), so going back to the main page never shows a sub-page's title.
+     */
+    fun bindHeader(view: ComposeView, title: String, status: String, preview: HudGlitch? = null) {
         prepare(view)
         view.setContent {
             themeTick
             CybrTheme(tokens = tokens()) {
                 if (preview != null) {
-                    SideEffect { headerGlitch = preview }
-                    HudGlitchHeader(title, pageStatus, reducedMotion = false, glitch = preview)
+                    SideEffect { headerGlitch = preview; view.setTag(R.id.tag_header_glitch, preview) }
+                    HudGlitchHeader(title, status, reducedMotion = false, glitch = preview)
                 } else {
                     val reduced = systemReduceMotion()
                     val g = rememberHudGlitch(enabled = !reduced)
-                    SideEffect { headerGlitch = g }
-                    HudGlitchHeader(title, pageStatus, reducedMotion = reduced, glitch = g)
+                    SideEffect { headerGlitch = g; view.setTag(R.id.tag_header_glitch, g) }
+                    HudGlitchHeader(title, status, reducedMotion = reduced, glitch = g)
                 }
             }
         }
+    }
+
+    /** From onResume: [pulseHeader] drives this screen's header again, not the page that was on top. */
+    fun resumeHeader(view: ComposeView) {
+        (view.getTag(R.id.tag_header_glitch) as? HudGlitch)?.let { headerGlitch = it }
     }
 
     fun bindClock(view: ComposeView, preview: HudGlitch? = null) {

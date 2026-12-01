@@ -139,9 +139,12 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private var results = Results.IDLE
     private var bestMatch: AppInfo? = null
 
-    // Set when any setting changes; UI is re-applied on next resume instead of every resume
+    // Set when any setting changes; UI is re-applied on next resume instead of every resume.
+    // State the home screen saves itself (and has already drawn) doesn't count.
     private var uiDirty = true
-    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> uiDirty = true }
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key !in Prefs.HOME_STATE_KEYS) uiDirty = true
+    }
     // App list changes while stopped are applied on the next start (no view work in the background)
     private val appsListener: () -> Unit = { if (started) onAppsChanged() else appsDirty = true }
     /** Between onStart and onStop. While stopped the launcher does no background work at all. */
@@ -714,7 +717,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         if (LockAccessibilityService.instance?.lock() == true) return
         CyberDialog.confirm(this,
             title = "enable screen lock",
-            message = "to lock the screen with ${lastGesture.title}, cybr-launcher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
+            message = "to lock the screen with ${lastGesture.title}, OniLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings",
             negativeText = "cancel",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
@@ -749,7 +752,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         @Suppress("NotifyDataSetChanged") adapter.notifyDataSetChanged()
         applyHomeVisibility()
         applyFont()
-        updateMusicBarVisibility()
+        updateCompact()
         applyAppListLayout()
         updateHomeTip()
         bindFavorites()
@@ -866,31 +869,26 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
 
     /**
      * One welcome prompt instead of three in a row: a tip, a way into settings, and - only when it isn't
-     * already - setting cybr-launcher as the default launcher. The now playing bar and the rest live in settings.
+     * already - setting OniLauncher as the default launcher. The now playing bar and the rest live in settings.
      */
     private fun showFirstLaunchSetup() {
-        val isDefault = isDefaultLauncher()
+        val isDefault = DefaultLauncher.isDefault(this)
         val openSettings = { openSettingsTask() }
         val message = "type to launch any app - one match opens on its own.\n\n" +
             "tip: long press an app to give it a keyword, like \"wa\" for whatsapp.\n\n" +
             "fonts, gestures, the now playing bar and more are in settings." +
-            (if (isDefault) "" else "\n\nset cybr-launcher as your default launcher so it opens when you press home.")
+            (if (isDefault) "" else "\n\nset OniLauncher as your default launcher so it opens when you press home.")
         if (isDefault) {
-            CyberDialog.confirm(this, title = "welcome to cybr-launcher", message = message,
+            CyberDialog.confirm(this, title = "welcome to OniLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 positiveText = "settings", onPositive = { openSettings() })
         } else {
-            CyberDialog.confirm(this, title = "welcome to cybr-launcher", message = message,
+            CyberDialog.confirm(this, title = "welcome to OniLauncher", message = message,
                 negativeText = "later", onNegative = {},
                 neutralText = "settings", onNeutral = { openSettings() },
                 positiveText = "set default",
-                onPositive = { try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {} })
+                onPositive = { DefaultLauncher.openHomeSettings(this) })
         }
-    }
-
-    private fun isDefaultLauncher(): Boolean {
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == packageName
     }
 
     // --- Swipes (down / up / left / right) on the home screen ---
@@ -1067,10 +1065,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         try { startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
     }
     private fun openNotificationAccess() = SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-
-    private fun updateMusicBarVisibility() {
-        updateCompact()
-    }
 
     /**
      * While searching or browsing all apps, the todo section steps aside so the results get the space.
@@ -1933,7 +1927,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle()
         }
         // Block a second launch from keystrokes that arrive while this one opens.
-        // The search text is cleared in onStop, once the app covers the screen.
+        // The search text stays until we're shown again (onRestart → resetHomeState).
         launchCooldown = true
         try {
             // Opens this exact icon, in its own profile (a package's launch intent can only reach one icon)

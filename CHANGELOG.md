@@ -4,7 +4,23 @@ All notable changes to OniLauncher (formerly cybr-launcher and CyberLauncher) ar
 
 OniLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
 
-## Unreleased
+## 1.0.0 (first public release)
+
+The first public release of OniLauncher. Versioning restarts at 1.0.0 (versionCode 10, so it still upgrades the 2.0.0 development builds in place; the package ID is unchanged and settings are kept).
+
+- The app is called OniLauncher everywhere: app name, About card ("Built on top: OniLauncher", "OniLauncher v1.0.0"), dialogs, messages and the accessibility description. The theme sync toggle reads "apply this theme to other Oni apps"
+- ChromeKit v1.3.0 (tokens still 1.2.0): only real buttons pulse the header glitch
+- Saved shortcuts and shortcut gestures are stored as JSON, so names with `|` or line breaks work. Existing saved shortcuts are converted once, and older shortcut gestures still work
+- Shortcuts pinned from a work profile open in the work profile
+- Sound bar: a phone that refuses the audio visualizer no longer retries it on every return home, and the half-created visualizer is released
+- Settings: going back from a page no longer leaves that page's name in the main settings header
+- Font import runs in the background and only replaces the current font once the new one is copied and checked
+- Wallpaper: imports are capped at 50 MB, temporary files are always cleaned up, and overlapping rebuilds are handled safely
+- Wallpaper quality: the wallpaper is shown at the screen's real resolution instead of being stretched from about 1080px, and imported photos are stored large enough to cover the screen in portrait and landscape (up to 4096px, WebP quality 95, photo rotation respected on Android 9+). A photo imported before this update was saved at low resolution and stays blurry: import it again to get the sharp version
+- Gestures: choosing a contact still works if the screen was rotated or Android closed the app while the picker was open
+- Code cleanup with no behaviour change: shared default-launcher helper, unused code and resources removed, home-screen state no longer triggers a full re-apply
+
+## Before 1.0.0 (development builds)
 
 - Project renamed to OniLauncher (repository [Oni3xe/OniLauncher](https://github.com/Oni3xe/OniLauncher)); chromekit is now [ChromeKit](https://github.com/Oni3xe/ChromeKit). The package ID `com.oni3xe.cybrlauncher` is unchanged, so installs upgrade in place
 - Licence changed from MIT to the GNU GPL v3.0. MinimalSF's MIT notice is kept in NOTICE.md

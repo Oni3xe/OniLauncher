@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 
 /**
  * Receives "add to home screen" shortcut requests from other apps (Chrome, Maps, Activity Launcher, …).
- * cybr-launcher has no icon grid, so accepted shortcuts are kept in a list that gestures can use
+ * OniLauncher has no icon grid, so accepted shortcuts are kept in a list that gestures can use
  * (gestures → pick action → saved shortcuts).
  */
 class PinShortcutActivity : AppCompatActivity() {
@@ -20,7 +20,7 @@ class PinShortcutActivity : AppCompatActivity() {
         val info = request?.shortcutInfo
         if (request == null || !request.isValid || request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT || info == null) {
             // Widgets aren't supported (no widget area on the home screen)
-            Toast.makeText(this, "cybr-launcher can't add that to the home screen", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "OniLauncher can't add that to the home screen", Toast.LENGTH_SHORT).show()
             finish(); return
         }
 
@@ -31,7 +31,7 @@ class PinShortcutActivity : AppCompatActivity() {
             positiveText = "save", negativeText = "cancel",
             onPositive = {
                 if (request.isValid && request.accept()) {
-                    Prefs.addPinnedShortcut(this, "${info.`package`}|${info.id}|$label")
+                    Prefs.addPinnedShortcut(this, SavedShortcut(info.`package`, info.id, label, SavedShortcut.serialOf(this, info.userHandle)))
                     Toast.makeText(this, "shortcut saved", Toast.LENGTH_SHORT).show()
                 }
             },

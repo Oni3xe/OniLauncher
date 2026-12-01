@@ -28,7 +28,8 @@ import android.widget.Toast
  *   "lock", "notifications", ...    built-in actions (constants below)
  *   "app:<pkg>"                     open an app (a bare package name is read the same way, from v1.1)
  *   "call:<number>|<name>"          call a contact
- *   "shortcut:<pkg>|<id>|<label>"   an app shortcut (built-in, or pinned to us e.g. by Activity Launcher)
+ *   "shortcut:{json}"               an app shortcut (built-in, or pinned to us e.g. by Activity Launcher),
+ *                                   a [SavedShortcut]; the pre-1.0 "shortcut:<pkg>|<id>|<label>" still reads
  *   "activity:<pkg>/<cls>|<label>"  a specific screen inside an app (Activity Launcher style)
  */
 object GestureActions {
@@ -53,7 +54,7 @@ object GestureActions {
 
     fun app(pkg: String) = "app:$pkg"
     fun call(number: String, name: String) = "call:$number|$name"
-    fun shortcut(pkg: String, id: String, label: String) = "shortcut:$pkg|$id|$label"
+    fun shortcut(s: SavedShortcut) = SavedShortcut.gestureCode(s)
     fun activity(cn: ComponentName, label: String) = "activity:${cn.flattenToString()}|$label"
 
     private fun rest(code: String) = code.substringAfter(':')
@@ -69,7 +70,7 @@ object GestureActions {
         code == PLAY_PAUSE -> "play / pause"
         code == NEXT_TRACK -> "next track"
         code.startsWith("call:") -> "call ${rest(code).substringAfter('|')}"
-        code.startsWith("shortcut:") -> rest(code).split('|').let { "${AppRepository.labelFor(ctx, it[0])} · ${it.getOrElse(2) { "shortcut" }}" }
+        code.startsWith("shortcut:") -> SavedShortcut.fromGestureCode(code).let { "${AppRepository.labelFor(ctx, it?.pkg ?: "")} · ${it?.label ?: "shortcut"}" }
         code.startsWith("activity:") -> rest(code).let {
             val pkg = it.substringBefore('/')
             "${AppRepository.labelFor(ctx, pkg)} · ${it.substringAfter('|')}"
@@ -106,8 +107,8 @@ object GestureActions {
             code == PLAY_PAUSE -> mediaKey(activity, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             code == NEXT_TRACK -> mediaKey(activity, KeyEvent.KEYCODE_MEDIA_NEXT)
             code.startsWith("call:") -> callNumber(activity, rest(code).substringBefore('|'))
-            code.startsWith("shortcut:") -> rest(code).split('|').let { p ->
-                if (!AppShortcuts.start(activity, p[0], p.getOrElse(1) { "" }, source))
+            code.startsWith("shortcut:") -> SavedShortcut.fromGestureCode(code).let { s ->
+                if (s == null || !AppShortcuts.start(activity, s.pkg, s.id, source, s.user(activity)))
                     toast(activity, "shortcut no longer available")
             }
             code.startsWith("activity:") -> ComponentName.unflattenFromString(rest(code).substringBefore('|'))?.let {

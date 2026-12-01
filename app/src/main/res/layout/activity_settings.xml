@@ -132,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:paddingTop="6dp"
-                android:text="cybr-launcher"
+                android:text="OniLauncher"
                 android:textColor="@color/cybr_text"
                 android:textSize="12sp"
                 android:fontFamily="@font/jetbrains_mono_regular"
@@ -149,7 +149,7 @@
                 android:letterSpacing="0.06" />
             <!-- Opens the repo in the browser (the app itself has no internet permission) -->
             <ImageView
-                android:id="@+id/cybrlauncherGithubBtn"
+                android:id="@+id/onilauncherGithubBtn"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_gravity="center_horizontal"
@@ -158,7 +158,7 @@
                 android:src="@drawable/ic_github"
                 app:tint="@color/cybr_cyan"
                 android:background="@drawable/ripple_item"
-                android:contentDescription="cybr-launcher source on github"
+                android:contentDescription="OniLauncher source on github"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
@@ -182,7 +182,7 @@
             android:gravity="center"
             android:paddingTop="4dp"
             android:paddingBottom="16dp"
-            android:text="cybr-launcher"
+            android:text="OniLauncher"
             android:textColor="@color/cybr_text_muted"
             android:textSize="12sp"
             android:fontFamily="@font/jetbrains_mono_regular"

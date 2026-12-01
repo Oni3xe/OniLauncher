@@ -43,14 +43,17 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private val fontPickerLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
-        if (FontManager.copyFontToInternal(this, uri)) {
-            Prefs.setCustomFontName(this, "")
-            Prefs.setFontStyle(this, "custom")
-            FontManager.clearCache()
-            refresh()
-            toast("font imported")
-        } else {
-            toast("not a valid font file (.ttf / .otf)", error = true)
+        FontManager.importFont(this, uri) { ok ->
+            if (isDestroyed) return@importFont
+            if (ok) {
+                Prefs.setCustomFontName(this, "")
+                Prefs.setFontStyle(this, "custom")
+                FontManager.clearCache()
+                refresh()
+                toast("font imported")
+            } else {
+                toast("not a valid font file (.ttf / .otf)", error = true)
+            }
         }
     }
 
@@ -86,7 +89,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         // Settings can be opened before the launcher loaded apps (e.g. process restart)
         AppRepository.init(this)
 
-        setUpBar(page)
+        setUpBar()
         when (page) {
             PAGE_SEARCH -> addSearchRows()
             PAGE_HOME -> { addHomeRows(); addButtonRows() }
@@ -125,6 +128,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         super.onResume()
         ActiveTheme.load(this)
         if (themeVersion != -1 && themeVersion != ActiveTheme.version) { recreate(); return }
+        HeaderDividerHost.resumeHeader(findViewById(R.id.headerBar))
         // Permissions / default launcher may have changed while we were in system settings
         refresh()
         applyGlitchPreview(burst = false)
@@ -138,8 +142,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
     }
 
     /** One action bar row: [ BACK ]. Pages open from the main menu; the source links are in ABOUT. */
-    @Suppress("UNUSED_PARAMETER")
-    private fun setUpBar(page: String?) {
+    private fun setUpBar() {
         findViewById<HudActionBar>(R.id.settingsBar).setActions(listOf(HudAction("back") {
             HeaderDividerHost.pulseHeader()
             finish()
@@ -242,17 +245,17 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
     private fun addMainRows() {
         section("launcher")
         // One row: sets default when we aren't, lets you switch away when we are
-        val defaultRow = row("default launcher", { if (isDefaultLauncher()) "[set]" else "→" }) {
-            if (isDefaultLauncher()) {
+        val defaultRow = row("default launcher", { if (DefaultLauncher.isDefault(this)) "[set]" else "→" }) {
+            if (DefaultLauncher.isDefault(this)) {
                 CyberDialog.confirm(this, title = "change default launcher",
                     message = "this will open android's home app settings where you can select a different launcher.",
                     positiveText = "open", negativeText = "cancel",
-                    onPositive = { openHomeSettings() }
+                    onPositive = { DefaultLauncher.openHomeSettings(this, fallbackToSettings = true) }
                 )
-            } else openHomeSettings()
+            } else DefaultLauncher.openHomeSettings(this, fallbackToSettings = true)
         }
         updaters += {
-            val isDefault = isDefaultLauncher()
+            val isDefault = DefaultLauncher.isDefault(this)
             defaultRow.findViewById<TextView>(R.id.rowLabel).text = if (isDefault) "default launcher" else "set as default launcher"
             if (isDefault) setStateIcon(defaultRow.findViewById(R.id.rowState), R.drawable.ic_check)
         }
@@ -273,7 +276,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: PackageManager.NameNotFoundException) { "?" }
         findViewById<View>(R.id.githubBtn).apply { HudPress.row(this); setOnClickListener { HeaderDividerHost.pulseHeader(); openUrl(REPO_URL) } }
-        findViewById<View>(R.id.cybrlauncherGithubBtn).apply { HudPress.row(this); setOnClickListener { HeaderDividerHost.pulseHeader(); openUrl(FORK_URL) } }
+        findViewById<View>(R.id.onilauncherGithubBtn).apply { HudPress.row(this); setOnClickListener { HeaderDividerHost.pulseHeader(); openUrl(FORK_URL) } }
     }
 
     private fun addSearchRows() {
@@ -318,7 +321,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             Prefs.setShowScreenTime(this, enabling); refresh()
             if (enabling && !ScreenTime.hasAccess(this)) {
                 CyberDialog.confirm(this, title = "usage access needed",
-                    message = "to show today's screen time, allow cybr-launcher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
+                    message = "to show today's screen time, allow OniLauncher under usage access.\n\nit's read on this device only - nothing is sent anywhere.",
                     positiveText = "open settings", negativeText = "skip",
                     onPositive = { ScreenTime.openAccessSettings(this) }
                 )
@@ -328,7 +331,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             if (MusicNotificationListener.isEnabled(this)) "[on]" else "[needs access]"
         }) {
             CyberDialog.confirm(this, title = "notification access",
-                message = "enable notification access for cybr-launcher to read now playing info.\n\nno data is tracked.",
+                message = "enable notification access for OniLauncher to read now playing info.\n\nno data is tracked.",
                 positiveText = "open settings", negativeText = "cancel",
                 onPositive = { SpecialAccess.open(this, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
             )
@@ -360,7 +363,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         }
         if (!Prefs.showSettingsButton(this)) { apply(true); return }
         CyberDialog.confirm(this, title = "hide settings button",
-            message = "you can still open settings by searching \"cybr-launcher\" or from all apps.",
+            message = "you can still open settings by searching \"OniLauncher\" or from all apps.",
             positiveText = "hide", negativeText = "cancel",
             onPositive = { apply(false) })
     }
@@ -369,7 +372,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private fun showFontMenu() {
         val style = Prefs.fontStyle(this)
-        val hasCustom = Prefs.customFontPath(this).isNotEmpty()
+        val hasCustom = FontManager.hasCustomFont(this)
         val customLabel = Prefs.customFontName(this).lowercase().ifEmpty { "imported font" }
 
         val items = mutableListOf("monospace", "clean (sans-serif)", "phone default")
@@ -433,17 +436,6 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         }
     }
 
-    private fun openHomeSettings() {
-        try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-        catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {} }
-    }
-
-    private fun isDefaultLauncher(): Boolean {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val ri = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        return ri?.activityInfo?.packageName == packageName
-    }
-
     /**
      * Draws an icon centred on the middle of lowercase letters. ImageSpan centres on the whole line,
      * ascent to descent, which leaves the icon sitting above text like "set".
@@ -500,7 +492,6 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
 
     // --- Appearance: chromekit theme, glass and Shadow; background image; sound bar ---
 
-    /** A theme setting changed: repaint this screen (and the launcher, on return) in the new look. */
     private fun glitchLabel(t: com.oni3xe.chromekit.views.GlitchType) = when (t) {
         com.oni3xe.chromekit.views.GlitchType.SCANLINES -> "scanlines"
         com.oni3xe.chromekit.views.GlitchType.RGB_SPLIT -> "rgb split"
@@ -508,6 +499,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
         com.oni3xe.chromekit.views.GlitchType.BLOCKS -> "noise blocks"
     }
 
+    /** A theme setting changed: repaint this screen (and the launcher, on return) in the new look. */
     private fun themeChanged() {
         Palette.clearCache()
         Wallpaper.prepare(this)
@@ -636,7 +628,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
                 if (themes[which].id != Prefs.themeId(this)) { Prefs.setThemeId(this, themes[which].id); themeChanged() }
             }
         }
-        // Button chrome for this launcher and the other cybr apps. Unstored default is segmented / regular.
+        // Button chrome for this launcher and the other Oni apps. Unstored default is segmented / regular.
         row("button style", { "[${Prefs.buttonStyle(this).id}]" }) {
             val styles = com.oni3xe.chromekit.theme.ButtonStyle.entries
             CyberDialog.singleChoice(
@@ -699,7 +691,7 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
             )
         }
         toggle("tint with theme colour", { Prefs.glitchTint(this) }) { Prefs.setGlitchTint(this, it); applyGlitchPreview(burst = true) }
-        toggle("apply this theme to other cybr apps", { Prefs.themeShare(this) }) { Prefs.setThemeShare(this, it) }
+        toggle("apply this theme to other Oni apps", { Prefs.themeShare(this) }) { Prefs.setThemeShare(this, it) }
         section("background image")
         row("background image", { "[${Wallpaper.modeLabel(this)}]" }) {
             // none = pure black, theme colour = the theme's dark tint, default wallpaper = the

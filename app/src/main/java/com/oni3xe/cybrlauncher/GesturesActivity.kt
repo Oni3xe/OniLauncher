@@ -48,6 +48,9 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The contact picker can outlive this activity (rotation, process death); keep which gesture it is for
+        pendingGesture = savedInstanceState?.getString(STATE_PENDING_GESTURE)
+            ?.let { name -> Prefs.Gesture.values().firstOrNull { it.name == name } }
         Palette.applyWindow(this)
         setContentView(R.layout.activity_gestures)
         HeaderDividerHost.bindHeader(findViewById(R.id.headerBar), "// SETTINGS", "GESTURES")
@@ -76,11 +79,17 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
     /** The theme this screen was drawn in; a change made in Settings recreates it on return. */
     private var themeVersion = -1
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingGesture?.let { outState.putString(STATE_PENDING_GESTURE, it.name) }
+    }
+
     override fun onResume() {
         super.onResume()
         ActiveTheme.load(this)
         if (themeVersion != -1 && themeVersion != ActiveTheme.version) { recreate(); return }
         themeVersion = ActiveTheme.version
+        HeaderDividerHost.resumeHeader(findViewById(R.id.headerBar))
         refresh()
     }
 
@@ -137,9 +146,9 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
     private fun pickAppShortcut(g: Prefs.Gesture) {
         if (!AppShortcuts.available(this)) {
             CyberDialog.confirm(this, title = "app shortcuts",
-                message = "android only lets the default launcher use app shortcuts.\n\nset cybr-launcher as your default launcher first.",
+                message = "android only lets the default launcher use app shortcuts.\n\nset OniLauncher as your default launcher first.",
                 positiveText = "open settings", negativeText = "cancel",
-                onPositive = { try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {} })
+                onPositive = { DefaultLauncher.openHomeSettings(this) })
             return
         }
         // Shortcut gestures are saved without a profile, so only personal apps are offered
@@ -150,7 +159,7 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
                 items = shortcuts.map { AppShortcuts.label(it) }.toTypedArray(),
                 icons = IntArray(shortcuts.size) { R.drawable.ic_shortcut }) { i ->
                 val s = shortcuts[i]
-                save(g, GestureActions.shortcut(s.`package`, s.id, AppShortcuts.label(s)))
+                save(g, GestureActions.shortcut(SavedShortcut(s.`package`, s.id, AppShortcuts.label(s))))
             }
         }
     }
@@ -158,24 +167,23 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
     private fun pickPinned(g: Prefs.Gesture) {
         val pinned = Prefs.pinnedShortcuts(this)
         CyberDialog.options(this, title = "saved shortcuts", subtitle = "added from other apps",
-            items = (pinned.map { it.substringAfterLast('|') } + "remove a saved shortcut…").toTypedArray(),
+            items = (pinned.map { it.label } + "remove a saved shortcut…").toTypedArray(),
             icons = IntArray(pinned.size) { R.drawable.ic_shortcut } + R.drawable.ic_close,
-            trailing = (pinned.map { AppRepository.labelFor(this, it.substringBefore('|')).lowercase() as String? } + null).toTypedArray()
+            trailing = (pinned.map { AppRepository.labelFor(this, it.pkg).lowercase() as String? } + null).toTypedArray()
         ) { i ->
             if (i == pinned.size) { removePinned(); return@options }
-            val p = pinned[i].split('|')
-            save(g, GestureActions.shortcut(p[0], p.getOrElse(1) { "" }, p.getOrElse(2) { "shortcut" }))
+            save(g, GestureActions.shortcut(pinned[i]))
         }
     }
 
     private fun removePinned() {
         val pinned = Prefs.pinnedShortcuts(this)
         CyberDialog.options(this, title = "remove saved shortcut", subtitle = "gestures already using it keep working",
-            items = pinned.map { it.substringAfterLast('|') }.toTypedArray(),
+            items = pinned.map { it.label }.toTypedArray(),
             icons = IntArray(pinned.size) { R.drawable.ic_close },
-            trailing = pinned.map { AppRepository.labelFor(this, it.substringBefore('|')).lowercase() as String? }.toTypedArray()
+            trailing = pinned.map { AppRepository.labelFor(this, it.pkg).lowercase() as String? }.toTypedArray()
         ) { i ->
-            val name = pinned[i].substringAfterLast('|')
+            val name = pinned[i].label
             CyberDialog.confirm(this, title = "remove shortcut", message = "remove \"$name\" from saved shortcuts?",
                 positiveText = "remove", negativeText = "cancel",
                 onPositive = {
@@ -210,11 +218,15 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
 
     private fun promptAccessibility() {
         CyberDialog.confirm(this, title = "enable screen lock",
-            message = "to lock the screen with a gesture, cybr-launcher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
+            message = "to lock the screen with a gesture, OniLauncher needs accessibility permission.\n\nonly the lock action is used - no data is read or collected.",
             positiveText = "open settings", negativeText = "later",
             onPositive = { SpecialAccess.open(this, Settings.ACTION_ACCESSIBILITY_SETTINGS) })
     }
 
     private fun toast(message: String, error: Boolean = false) =
         HudToast.show(this, message, error, findViewById(R.id.gesturesBar))
+
+    private companion object {
+        const val STATE_PENDING_GESTURE = "pending_gesture"
+    }
 }

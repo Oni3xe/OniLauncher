@@ -65,9 +65,6 @@ class LauncherThemeInfo internal constructor(p: ThemePalette) {
     val error = p.error.toInt()
     val warning = p.warning.toInt()
 
-    /** "KATANA · Red". */
-    val displayName: String get() = "$label · $colorName"
-
     /** Lower-case code name, which names the bundled default wallpapers (katana, phantom, …). */
     val codename: String get() = label.lowercase()
 }
