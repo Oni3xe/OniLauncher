@@ -72,9 +72,9 @@ object WallpaperModes {
  * Bundled or user-picked wallpaper, processed off the main thread and drawn
  * under the UI. Blur is a software stack blur so it works on minSdk 26.
  *
- * chromekit 1.2: the default wallpaper follows the theme: each theme bundles a "glow" image for the
- * regular look and a "tower" image for glass ([defaultRes]). It applies automatically unless the
- * user picked their own photo ([MODE_CUSTOM]).
+ * The default wallpaper follows the theme: each theme bundles one 1440x3200 image, used with or
+ * without glass ([defaultRes]). It applies automatically unless the user picked their own photo
+ * ([MODE_CUSTOM]).
  *
  * The background image setting has four modes: [MODE_NONE] pure black, [MODE_THEME] the theme's
  * background (a very dark tint of its main colour; CHOPPER's slate), [MODE_DEFAULT] the theme's
@@ -147,30 +147,30 @@ object Wallpaper {
         else -> true
     }
 
-    /** The bundled wallpaper for [theme]: "tower" in glass mode, "glow" in the regular look. */
-    fun defaultRes(theme: LauncherThemeInfo, glass: Boolean): Int = when (theme.codename) {
-        "phantom" -> if (glass) R.drawable.wp_phantom_tower else R.drawable.wp_phantom_glow
-        "ember" -> if (glass) R.drawable.wp_ember_tower else R.drawable.wp_ember_glow
-        "icebreaker" -> if (glass) R.drawable.wp_icebreaker_tower else R.drawable.wp_icebreaker_glow
-        "sakura" -> if (glass) R.drawable.wp_sakura_tower else R.drawable.wp_sakura_glow
-        "matrix" -> if (glass) R.drawable.wp_matrix_tower else R.drawable.wp_matrix_glow
-        "neon" -> if (glass) R.drawable.wp_neon_tower else R.drawable.wp_neon_glow
-        "sodium" -> if (glass) R.drawable.wp_sodium_tower else R.drawable.wp_sodium_glow
-        "ghost" -> if (glass) R.drawable.wp_ghost_tower else R.drawable.wp_ghost_glow
-        "nomad" -> if (glass) R.drawable.wp_nomad_tower else R.drawable.wp_nomad_glow
-        "chopper" -> if (glass) R.drawable.wp_chopper_tower else R.drawable.wp_chopper_glow
-        else -> if (glass) R.drawable.wp_katana_tower else R.drawable.wp_katana_glow
+    /** The bundled wallpaper for [theme]: one per theme, the same with or without glass. */
+    fun defaultRes(theme: LauncherThemeInfo): Int = when (theme.codename) {
+        "phantom" -> R.drawable.wp_phantom
+        "ember" -> R.drawable.wp_ember
+        "icebreaker" -> R.drawable.wp_icebreaker
+        "sakura" -> R.drawable.wp_sakura
+        "matrix" -> R.drawable.wp_matrix
+        "neon" -> R.drawable.wp_neon
+        "sodium" -> R.drawable.wp_sodium
+        "ghost" -> R.drawable.wp_ghost
+        "nomad" -> R.drawable.wp_nomad
+        "chopper" -> R.drawable.wp_chopper
+        else -> R.drawable.wp_katana
     }
 
     /**
      * The id the theme provider serves the current wallpaper under (`content://…/wallpaper/<id>`):
-     * `<codename>_glow` / `<codename>_tower` for a bundled one, `custom_<mtime>` for the user's photo
+     * `<codename>` for a bundled one, `custom_<mtime>` for the user's photo
      * (changes when the photo does), null for none.
      */
     fun shareId(ctx: Context): String? {
         if (!isVisible(ctx)) return null
         if (!usesThemeDefault(ctx)) return "custom_" + customFile(ctx).lastModified()
-        return ActiveTheme.theme.codename + if (ActiveTheme.glass) "_tower" else "_glow"
+        return ActiveTheme.theme.codename
     }
 
     fun customFile(ctx: Context): File = File(ctx.filesDir, CUSTOM_FILE)
@@ -260,7 +260,7 @@ object Wallpaper {
             MODE_CUSTOM -> customFile(ctx).let { if (it.exists()) it.lastModified() else 0L }
             else -> 0L
         }
-        val theme = if (usesThemeDefault(ctx)) "${ActiveTheme.theme.id}-${ActiveTheme.glass}" else "-"
+        val theme = if (usesThemeDefault(ctx)) ActiveTheme.theme.id else "-"
         val (w, h) = screenSize(ctx)
         return "$mode-$srcStamp-$theme-${ActiveTheme.glass}-${Prefs.wallpaperBlur(ctx)}-${w}x$h"
     }
@@ -520,7 +520,7 @@ object Wallpaper {
     }
 
     private fun decodeDefault(ctx: Context, tw: Int, th: Int): Bitmap? {
-        val id = defaultRes(ActiveTheme.theme, ActiveTheme.glass)
+        val id = defaultRes(ActiveTheme.theme)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeResource(ctx.resources, id, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

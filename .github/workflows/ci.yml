@@ -20,7 +20,7 @@ jobs:
   # the pinned chromekit.version, and the standard's Views rules (no raw hex, no white text, bundled
   # mono, no wrapping buttons) must hold. Config: chromekit.json.
   chromekit:
-    uses: Oni3xe/cybr-chromekit/.github/workflows/chromekit-check.yml@2bd95bdda45a93a3f6a409cda8af8b823f76f2ed # v1.2
+    uses: Oni3xe/ChromeKit/.github/workflows/chromekit-check.yml@2bd95bdda45a93a3f6a409cda8af8b823f76f2ed # v1.2
     permissions:
       contents: read
 
@@ -50,7 +50,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
-      # gradlew is not marked executable in the repository.
+      # gradlew is executable in the repository; running it through bash works either way.
       - name: Assemble debug, lint, and unit tests
         run: bash ./gradlew assembleDebug lint test --stacktrace
 

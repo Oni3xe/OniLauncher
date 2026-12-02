@@ -69,7 +69,7 @@ class ThemeProvider : ContentProvider() {
             val pfd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
             return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
         }
-        val res = Wallpaper.defaultRes(ActiveTheme.theme, ActiveTheme.glass)
+        val res = Wallpaper.defaultRes(ActiveTheme.theme)
         return c.resources.openRawResourceFd(res) ?: throw FileNotFoundException(uri.toString())
     }
 
