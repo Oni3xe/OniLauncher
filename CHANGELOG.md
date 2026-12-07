@@ -4,6 +4,10 @@ All notable changes to OniLauncher (formerly cybr-launcher and CyberLauncher) ar
 
 OniLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher). For the history of the original app, see [its changelog](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher/blob/main/CHANGELOG.md).
 
+## Unreleased
+
+- ChromeKit v1.5.3 (tokens still 1.2.0). The home screen, app drawer and settings look and behave the same
+
 ## 1.0.0 (first public release)
 
 The first public release of OniLauncher. Versioning restarts at 1.0.0 (versionCode 10, so it still upgrades the 2.0.0 development builds in place; the package ID is unchanged and settings are kept).
