@@ -29,8 +29,6 @@ object HudToast {
     fun show(activity: Activity, message: String, error: Boolean = false, above: View? = null) {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) as? FrameLayout ?: return
         content.findViewWithTag<View>(TAG)?.let { content.removeView(it) }
-        val dm = activity.resources.displayMetrics
-        fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm).toInt()
         val prefix = if (error) "!! " else "> "
         val tv = TextView(activity).apply {
             tag = TAG
@@ -43,10 +41,10 @@ object HudToast {
             val f = ChamferedFrame.attach(this, Tokens.Shape.CHAMFER_DP, 0f, if (error) ThemeRole.ERROR else ThemeRole.BORDER,
                 fill = ThemeColor.SCRIM, contentPadDp = Tokens.Space.S12.toFloat(), keepBorder = error)
             val o = f.outerPx().toInt()
-            setPadding(dp(12f) + o, dp(10f) + o, dp(12f) + o, dp(10f) + o)
+            setPadding(activity.dp(12f) + o, activity.dp(10f) + o, activity.dp(12f) + o, activity.dp(10f) + o)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        val g = dp(Tokens.Space.GUTTER.toFloat())
+        val g = activity.dp(Tokens.Space.GUTTER.toFloat())
         val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
         lp.leftMargin = g; lp.rightMargin = g
         // Above the action bar: its top, measured from the bottom of the content frame.
@@ -54,8 +52,8 @@ object HudToast {
         content.getLocationInWindow(cloc)
         lp.bottomMargin = if (above != null && above.isShown) {
             above.getLocationInWindow(loc)
-            (cloc[1] + content.height - loc[1]).coerceAtLeast(0) + dp(Tokens.Space.S8.toFloat())
-        } else dp(Tokens.Space.S24.toFloat())
+            (cloc[1] + content.height - loc[1]).coerceAtLeast(0) + activity.dp(Tokens.Space.S8.toFloat())
+        } else activity.dp(Tokens.Space.S24.toFloat())
         content.addView(tv, lp)
         val reduce = try {
             android.provider.Settings.Global.getFloat(activity.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

@@ -16,7 +16,6 @@ import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.style.ReplacementSpan
 import android.provider.Settings
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -204,13 +203,8 @@ class SettingsActivity : AppCompatActivity(), TokensOnlyScreen {
     // --- Rows ---
 
     private fun row(label: String, state: () -> String, onClick: () -> Unit): View {
-        val v = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false)
-        val stateView = v.findViewById<TextView>(R.id.rowState)
-        stateView.maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
-        v.findViewById<TextView>(R.id.rowLabel).text = label
+        val (v, stateView) = HudScreen.settingsRow(rows, label, onClick)
         updaters += { stateView.text = state(); paintState(stateView) }
-        v.setOnClickListener { HeaderDividerHost.pulseHeader(); onClick() }
-        HudPress.row(v)
         addRow(v)
         return v
     }

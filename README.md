@@ -67,7 +67,7 @@ Already cloned without `--recursive`? Run `git submodule update --init` to fetch
 
 ### How ChromeKit fits in
 
-ChromeKit is a git submodule at [`chromekit/`](chromekit), pinned to a commit. It provides the design tokens, the themes, the bundled fonts (Rajdhani and JetBrains Mono) and shared UI pieces. A few files are generated from it and should not be edited by hand:
+ChromeKit is a git submodule at [`chromekit/`](chromekit), pinned to v1.3.0. It provides the design tokens, the themes, the bundled fonts (Rajdhani and JetBrains Mono) and shared UI pieces. A few files are generated from it and should not be edited by hand:
 
 ```bash
 python3 chromekit/tools/gen_tokens.py --config chromekit.json --root .            # regenerate
@@ -79,7 +79,7 @@ python3 chromekit/tools/check_standard.py --config chromekit.json --root .      
 
 ## About this project
 
-OniLauncher is a spare-time project. I use it to learn programming and GitHub project management, so a lot of the work is done together with AI coding agents, with me steering, testing on my phone and reviewing. Thanks for your patience if something looks rough around the edges. Issues and ideas are welcome.
+OniLauncher is a spare-time project I use to learn programming and GitHub project management. I test every build on my own phone. Issues and ideas are welcome.
 
 ## Credits
 

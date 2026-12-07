@@ -20,7 +20,7 @@ jobs:
   # the pinned chromekit.version, and the standard's Views rules (no raw hex, no white text, bundled
   # mono, no wrapping buttons) must hold. Config: chromekit.json.
   chromekit:
-    uses: Oni3xe/ChromeKit/.github/workflows/chromekit-check.yml@2bd95bdda45a93a3f6a409cda8af8b823f76f2ed # v1.2
+    uses: Oni3xe/ChromeKit/.github/workflows/chromekit-check.yml@b52949cdd39af029e4048e48ef7f60b41e2f9acc # v1.3.0
     permissions:
       contents: read
 

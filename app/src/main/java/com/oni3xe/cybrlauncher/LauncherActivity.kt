@@ -1,5 +1,6 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.chromekit.dpF
 import com.oni3xe.cybrlauncher.chromekit.theme.LauncherThemes
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
@@ -172,7 +173,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private var swipeLeft = false
     private var swipeRight = false
     private var pullTriggered = false
-    private val pullThreshold by lazy { dp(48f) }
+    private val pullThreshold by lazy { dpF(48f) }
     private val hitRect = Rect()
 
     // IME-synced insets
@@ -401,15 +402,15 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             // A floating keyboard reports (almost) no height, so it would sit on top of the content.
             // Apps can't ask where it is, so keep clear the side chosen in settings.
-            val docked = landscape && imeVisible && imeBottom >= dp(KEYBOARD_MIN_DOCKED_DP)
+            val docked = landscape && imeVisible && imeBottom >= dpF(KEYBOARD_MIN_DOCKED_DP)
             floatingIme = landscape && imeVisible && !docked
-            val reserve = if (floatingIme) minOf(dp(FLOATING_KEYBOARD_DP), v.width * 0.4f).toInt() else 0
+            val reserve = if (floatingIme) minOf(dpF(FLOATING_KEYBOARD_DP), v.width * 0.4f).toInt() else 0
             val onLeft = Prefs.floatingKeyboardLeft(this)
             v.setPadding(bars.left + (if (onLeft) reserve else 0), bars.top, bars.right + (if (onLeft) 0 else reserve), v.paddingBottom)
             // The home todo (and the bottom bar in its frame) stays put under the keyboard: tasks are
             // typed in the "add task" popup, which handles the keyboard itself. Only the results
             // list makes room for the keyboard ([updateResultsImePadding]).
-            todoList.maxHeightPx = if (landscape) dp(72f).toInt() else todoList.xmlMaxHeightPx
+            todoList.maxHeightPx = if (landscape) dpF(72f).toInt() else todoList.xmlMaxHeightPx
             if (v.paddingBottom != bars.bottom) v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom)
             // While the keyboard animates, onProgress drives the results padding frame-by-frame
             if (!imeAnimating) { imeBottomPx = if (imeVisible) imeBottom else 0; updateResultsImePadding() }
@@ -512,7 +513,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             apps.addView(navGroup, rows(wrap))
             rootLayout.addView(info)
             val divider = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(1f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+                layoutParams = LinearLayout.LayoutParams(dpF(1f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
                 setBackgroundColor(Palette.of(this@LauncherActivity).border)
             }
             rootLayout.addView(divider)
@@ -529,7 +530,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             footerGroup.addView(navGroup, rows(wrap))
         }
         // There's less height in landscape
-        (clockText.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dp(if (land) 16f else 32f).toInt()
+        (clockText.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dpF(if (land) 16f else 32f).toInt()
         // New layout params drop the panel margins
         if (::todoAdapter.isInitialized) applyPanelFrames()
         focused?.requestFocus()
@@ -551,7 +552,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
             contentPadDp = 0f, backdrop = true)
         setFrameMargins(footerGroup, footer)
         todoDivider.setBackgroundColor(pal.border)
-        val h = dp(8f).toInt(); val v = dp(4f).toInt()
+        val h = dpF(8f).toInt(); val v = dpF(4f).toInt()
         if (navGroup.parent === footerGroup) {
             // Inside the shared frame: plain nav, no frame of its own
             if (navGroup.background != null) navGroup.background = null
@@ -597,8 +598,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun applySearchFrame() {
         val f = (searchPanel.background as? ChamferedFrame) ?: ChamferedFrame()
         f.density = resources.displayMetrics.density
-        f.chamferPx = dp(com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP)
-        f.strokePx = dp(1f)
+        f.chamferPx = dpF(com.oni3xe.cybrlauncher.chromekit.Tokens.Shape.CHAMFER_DP)
+        f.strokePx = dpF(1f)
         f.borderColor = Palette.of(this).border
         f.fillColor = HudScreen.panelFill()
         f.allowShadow = true
@@ -614,8 +615,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun setFrameMargins(view: View, frame: ChamferedFrame) {
         // The fade's faint tail may reach past the reserved room
         ChamferedFrame.unclip(view)
-        val side = (dp(FRAME_INSET_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
-        val bottom = (dp(FRAME_BOTTOM_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
+        val side = (dpF(FRAME_INSET_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
+        val bottom = (dpF(FRAME_BOTTOM_DP) - frame.outerPx()).toInt().coerceAtLeast(0)
         val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         if (lp.marginStart != side || lp.marginEnd != side || lp.bottomMargin != bottom) {
             lp.marginStart = side; lp.marginEnd = side; lp.bottomMargin = bottom
@@ -1179,7 +1180,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                 // Lives in the popup while it's open; parked (hidden) in the dock otherwise
                 if (mediaPopup == null) moveMediaPanel(homeDock)
                 if (mediaPanel.background != null) mediaPanel.background = null
-                val pad = dp(4f).toInt()
+                val pad = dpF(4f).toInt()
                 if (mediaPanel.paddingLeft != pad) mediaPanel.setPadding(pad, 0, pad, 0)
                 setMargins(mediaPanel, 0, 0)
             }
@@ -1196,7 +1197,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
                     backdrop = true,
                 )
                 // 20dp inset like the search bar; the glow room comes out of it so the 1dp strokes line up
-                setMargins(mediaPanel, (dp(FRAME_INSET_DP) - f.outerPx()).toInt().coerceAtLeast(0), dp(MEDIA_TOP_DP).toInt())
+                setMargins(mediaPanel, (dpF(FRAME_INSET_DP) - f.outerPx()).toInt().coerceAtLeast(0), dpF(MEDIA_TOP_DP).toInt())
                 ChamferedFrame.unclip(mediaPanel)
             }
         }
@@ -1299,8 +1300,8 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     private fun updateSoundBar() {
         if (!::soundBar.isInitialized) return
         val showArea = mediaPanel.visibility == View.VISIBLE && Prefs.showSoundBar(this)
-        val pad = dp(4f).toInt()
-        val h = dp(Prefs.soundBarHeight(this).toFloat()).toInt() + pad * 2
+        val pad = dpF(4f).toInt()
+        val h = dpF(Prefs.soundBarHeight(this).toFloat()).toInt() + pad * 2
         if (soundBar.paddingTop != pad || soundBar.paddingBottom != pad) {
             soundBar.setPadding(soundBar.paddingLeft, pad, soundBar.paddingRight, pad)
         }
@@ -1606,7 +1607,7 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
     /** Prefer 72dp cells; shrink evenly if five (or the current count) would overflow a narrow screen. */
     private fun sizeFavoriteCells(count: Int) {
         if (count <= 0) return
-        val max = dp(72f).toInt()
+        val max = dpF(72f).toInt()
         fun apply() {
             val available = favoritesBox.width - favoritesBox.paddingLeft - favoritesBox.paddingRight
             val width = if (available <= 0) max else minOf(max, available / count)
@@ -1746,9 +1747,9 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         dateText.visibility = shown(date)
         ramText.visibility = shown(Prefs.showRam(this))
         // The date's bottom padding normally separates the header from the search bar
-        val gap = dp(12f).toInt()
+        val gap = dpF(12f).toInt()
         headerGroup.setPadding(0, if (!clock && !date) gap else 0, 0, if (!date) gap else 0)
-        (screenTimeText.layoutParams as ViewGroup.MarginLayoutParams).topMargin = if (date) dp(-14f).toInt() else 0
+        (screenTimeText.layoutParams as ViewGroup.MarginLayoutParams).topMargin = if (date) dpF(-14f).toInt() else 0
         updatePanes()
     }
 
@@ -2011,7 +2012,6 @@ class LauncherActivity : AppCompatActivity(), GestureActions.Host {
         }
     }
 
-    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
 
     companion object {
         private const val KEYBOARD_MIN_DOCKED_DP = 100f

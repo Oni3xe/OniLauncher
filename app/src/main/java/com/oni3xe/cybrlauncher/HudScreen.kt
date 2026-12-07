@@ -7,7 +7,10 @@ import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import androidx.core.graphics.ColorUtils
 import android.view.ViewGroup
 import android.content.Context
+import android.view.LayoutInflater
 import android.view.View
+import android.widget.TextView
+import com.oni3xe.cybrlauncher.chromekit.HudPress
 import android.widget.LinearLayout
 import com.oni3xe.cybrlauncher.chromekit.Tokens
 
@@ -92,6 +95,21 @@ object HudScreen {
     fun panelFill(): Int = if (ActiveTheme.glass) ThemeColor.SCRIM else ThemeColor.SURFACE_1
 
     /** 1dp row divider in the frame colour (red.dim, in glass mode too), inset to the 12dp gutters. */
+    /**
+     * Inflates one settings row (item_hud_row) into [parent] without attaching it: [label] on the
+     * left, the value view capped at 45% of the screen width, the header pulse and the chromekit
+     * press on tap. Returns the row and its value view.
+     */
+    fun settingsRow(parent: ViewGroup, label: String, onClick: () -> Unit): Pair<View, TextView> {
+        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_hud_row, parent, false)
+        val stateView = v.findViewById<TextView>(R.id.rowState)
+        stateView.maxWidth = (parent.resources.displayMetrics.widthPixels * 0.45f).toInt()
+        v.findViewById<TextView>(R.id.rowLabel).text = label
+        v.setOnClickListener { HeaderDividerHost.pulseHeader(); onClick() }
+        HudPress.row(v)
+        return v to stateView
+    }
+
     fun divider(ctx: Context) = View(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(ctx, 1f).toInt().coerceAtLeast(1)).apply {
             val m = px(ctx, Tokens.Space.GUTTER.toFloat()).toInt(); marginStart = m; marginEnd = m

@@ -103,7 +103,6 @@ class HudActionBar @JvmOverloads constructor(
         if (items.isNotEmpty()) HudMenuPanel.show(more, items)
     }
 
-    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
     companion object {
         /**
@@ -135,7 +134,6 @@ object HudMenuPanel {
     fun show(anchor: View, items: List<HudAction>): PopupWindow {
         val ctx = anchor.context
         val dm = ctx.resources.displayMetrics
-        fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, dm).toInt()
         val reduce = reduceMotion(ctx)
         val handler = Handler(Looper.getMainLooper())
         lateinit var popup: PopupWindow
@@ -143,7 +141,7 @@ object HudMenuPanel {
         val frame = ChamferedFrame.attach(list, Tokens.Shape.CHAMFER_DP, 0f, ThemeColor.RED, fill = ActiveTheme.surface(ThemeColor.BG),
             contentPadDp = Tokens.Shape.BORDER_DP)
         val o = frame.outerPx().toInt()
-        list.setPadding(dp(1f) + o, dp(Tokens.Shape.CHAMFER_DP) + o, dp(1f) + o, dp(Tokens.Shape.CHAMFER_DP) + o)
+        list.setPadding(ctx.dp(1f) + o, ctx.dp(Tokens.Shape.CHAMFER_DP) + o, ctx.dp(1f) + o, ctx.dp(Tokens.Shape.CHAMFER_DP) + o)
         var closing = false
         fun close(then: (() -> Unit)?) {
             if (closing) return
@@ -153,7 +151,7 @@ object HudMenuPanel {
         }
         items.forEachIndexed { i, item ->
             if (i > 0) list.addView(View(ctx).apply { setBackgroundColor(ThemeRole.DIVIDER) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(Tokens.Shape.BORDER_DP)))
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ctx.dp(Tokens.Shape.BORDER_DP)))
             val row = TextView(ctx).apply {
                 text = item.label.uppercase()
                 setTextColor(ThemeRole.MENU)
@@ -162,8 +160,8 @@ object HudMenuPanel {
                 try { typeface = ctx.resources.getFont(R.font.rajdhani_semibold) } catch (_: Exception) {}
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 maxLines = 1
-                minHeight = dp(Tokens.Layout.BUTTON_TOUCH_HEIGHT_DP.toFloat())
-                setPadding(dp(Tokens.Space.S12.toFloat()), 0, dp(Tokens.Space.S12.toFloat()), 0)
+                minHeight = ctx.dp(Tokens.Layout.BUTTON_TOUCH_HEIGHT_DP.toFloat())
+                setPadding(ctx.dp(Tokens.Space.S12.toFloat()), 0, ctx.dp(Tokens.Space.S12.toFloat()), 0)
                 isFocusable = true
                 setOnClickListener { close(item.onClick) }
             }
@@ -172,7 +170,7 @@ object HudMenuPanel {
         }
         val screenW = dm.widthPixels
         list.measure(View.MeasureSpec.makeMeasureSpec(screenW, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        val w = list.measuredWidth.coerceAtLeast(dp(MIN_WIDTH_DP.toFloat())).coerceAtMost(screenW)
+        val w = list.measuredWidth.coerceAtLeast(ctx.dp(MIN_WIDTH_DP.toFloat())).coerceAtMost(screenW)
         val h = list.measuredHeight
         popup = PopupWindow(list, w, h, true).apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -184,8 +182,8 @@ object HudMenuPanel {
         val rtl = anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL
         // End edge aligned with the button; the panel sits a gap above it (inside its 48dp target).
         val x = (if (rtl) loc[0] else loc[0] + anchor.width - w).coerceIn(0, (screenW - w).coerceAtLeast(0))
-        val inset = (anchor.height - dp(Tokens.Layout.BUTTON_VISUAL_HEIGHT_DP.toFloat())) / 2
-        val y = (loc[1] + inset - dp(Tokens.Space.S8.toFloat()) - h).coerceAtLeast(0)
+        val inset = (anchor.height - ctx.dp(Tokens.Layout.BUTTON_VISUAL_HEIGHT_DP.toFloat())) / 2
+        val y = (loc[1] + inset - ctx.dp(Tokens.Space.S8.toFloat()) - h).coerceAtLeast(0)
         if (!reduce) list.clipBounds = Rect(0, h, w, h)
         popup.showAtLocation(anchor, Gravity.NO_GRAVITY, x, y)
         if (!reduce) steps(list, handler, Tokens.Motion.PANEL_OPEN_MS, opening = true) {}
