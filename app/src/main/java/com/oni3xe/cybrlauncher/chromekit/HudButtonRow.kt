@@ -2,22 +2,8 @@ package com.oni3xe.cybrlauncher.chromekit
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.widget.LinearLayout
-
-/**
- * One button of a [HudButtonRow]. The kit's Compose `HudRowButton` has no icon; [icon] is how a
- * Views row keeps a leading glyph (the home nav) without dropping it.
- */
-class HudRowButton(
-    val label: String,
-    val enabled: Boolean = true,
-    val selected: Boolean = false,
-    val contentDescription: String? = null,
-    val icon: Drawable? = null,
-    val onClick: () -> Unit,
-)
 
 /**
  * A horizontal row of buttons, the Views form of chromekit's `HudButtonRow`.
@@ -36,23 +22,6 @@ class HudButtonRow @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         clipChildren = false
-    }
-
-    /** Rebuilds the row from [buttons]. An [HudRowButton.icon] is drawn before the label. */
-    fun setButtons(buttons: List<HudRowButton>) {
-        removeAllViews()
-        for (b in buttons) {
-            val view = HudButton(context).apply {
-                setLabel(b.label)
-                isEnabled = b.enabled
-                isSelected = b.selected
-                if (b.contentDescription != null) contentDescription = b.contentDescription
-                if (b.icon != null) setCompoundDrawablesRelativeWithIntrinsicBounds(b.icon, null, null, null)
-                setOnClickListener { b.onClick() }
-            }
-            addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
-        }
-        sync()
     }
 
     fun sync() {

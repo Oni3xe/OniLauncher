@@ -64,5 +64,4 @@ class HudActionRow(context: Context) : ViewGroup(context) {
         ButtonStrip.draw(canvas, this)
     }
 
-    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 }

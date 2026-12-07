@@ -64,14 +64,10 @@ object Palette {
     private val XML_BG = 0xFF000000.toInt()
     private val XML_FG = 0xFFFFFFFF.toInt()
     private val XML_MUTED = 0xFF808080.toInt()
-    private val XML_ACCENT = 0xFF4488FF.toInt()
     private val XML_BORDER = 0xFF222222.toInt()
-    private val XML_TEXT = 0xFFCCCCCC.toInt()
     private val XML_SOFT = 0xFFBBBBBB.toInt()
     private val XML_MID = 0xFF666666.toInt()
     private val XML_DIM = 0xFF888888.toInt()
-    private val XML_DIALOG_BORDER = 0xFF444444.toInt()
-    private val XML_SEARCH = 0xFF0D0D0D.toInt()
     private val XML_OPTION = 0xFFDDDDDD.toInt()
     private const val IMPORTANT = 0xFFFF4444.toInt()
 
@@ -303,14 +299,10 @@ object Palette {
             XML_BG, Color.BLACK -> ROLE_BG
             XML_FG, Color.WHITE -> ROLE_FG
             XML_MUTED -> ROLE_MUTED
-            XML_ACCENT -> ROLE_ACCENT
             XML_BORDER -> ROLE_BORDER
-            XML_TEXT -> ROLE_TEXT
             XML_SOFT -> ROLE_SOFT
             XML_MID -> ROLE_MID
             XML_DIM -> ROLE_DIM
-            XML_DIALOG_BORDER -> ROLE_DIALOG_BORDER
-            XML_SEARCH -> ROLE_SEARCH
             XML_OPTION -> ROLE_OPTION
             IMPORTANT -> ROLE_IMPORTANT
             else -> TOKEN_ROLES[color] ?: TOKEN_ROLES[n]

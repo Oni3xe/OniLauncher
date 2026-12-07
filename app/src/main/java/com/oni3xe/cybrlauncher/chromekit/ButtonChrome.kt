@@ -119,9 +119,9 @@ object ButtonChrome {
         tv.maxLines = 1
         tv.ellipsize = null
         tv.gravity = Gravity.CENTER_VERTICAL
-        val pad = dp(tv, paddingHDp(size))
+        val pad = tv.dp(paddingHDp(size))
         tv.setPadding(pad, 0, pad, 0)
-        tv.minHeight = dp(tv, Tokens.Layout.BUTTON_TOUCH_HEIGHT_DP)
+        tv.minHeight = tv.dp(Tokens.Layout.BUTTON_TOUCH_HEIGHT_DP)
         tv.minimumHeight = tv.minHeight
         val press = (tv.background as? HudPressDrawable)?.takeIf { it.isButton }
             ?: HudPressDrawable(tv.resources.displayMetrics, HudPressDrawable.Style.BUTTON).also { tv.background = it }
@@ -138,7 +138,4 @@ object ButtonChrome {
         press.onVisual = { paint() }
         paint()
     }
-
-    private fun dp(tv: TextView, v: Int) =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), tv.resources.displayMetrics).toInt()
 }

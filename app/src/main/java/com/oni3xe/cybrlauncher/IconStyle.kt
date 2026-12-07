@@ -109,22 +109,9 @@ object IconStyle {
     }
 
     /** Accepts #RGB, #RRGGBB, #AARRGGBB, with or without '#'. */
-    fun parseHex(raw: String): Int? {
-        val t = raw.trim().removePrefix("#")
-        val hex = when (t.length) {
-            3 -> buildString { t.forEach { c -> append(c); append(c) } }.let { "FF$it" }
-            6 -> "FF$t"
-            8 -> t
-            else -> return null
-        }
-        if (hex.any { it !in "0123456789abcdefABCDEF" }) return null
-        return hex.toLong(16).toInt()
-    }
+    fun parseHex(raw: String): Int? = Palette.parseHex(raw)
 
-    fun formatHex(color: Int): String {
-        val body = color and 0xFFFFFF
-        return if (Color.alpha(color) == 0xFF) "#%06X".format(body) else "#%08X".format(color)
-    }
+    fun formatHex(color: Int): String = Palette.formatHex(color)
 }
 
 /**

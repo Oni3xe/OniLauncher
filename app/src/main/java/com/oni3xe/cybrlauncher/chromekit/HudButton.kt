@@ -102,5 +102,4 @@ class HudButton @JvmOverloads constructor(
         compoundDrawableTintList = android.content.res.ColorStateList.valueOf(c)
     }
 
-    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 }

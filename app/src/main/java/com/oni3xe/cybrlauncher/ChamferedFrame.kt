@@ -304,31 +304,15 @@ object PanelCut {
 }
 
 /**
- * The Shadow glow as strokes outside the frame, mirroring chromekit `shadowBands()`: (offset of the
- * stroke centre, stroke width, alpha) triples. Bands are at most 1px wide and the alpha eases
- * continuously (edge alpha to the outer alpha over the edge width, then a quadratic fade to 0), so
- * there are no visible steps. Pure math, unit tested.
+ * The Shadow glow as strokes outside the frame: (offset of the stroke centre, stroke width, alpha)
+ * triples from chromekit `shadowBands()`. Bands are at most 1px wide and the alpha eases
+ * continuously, so there are no visible steps. Unit tested.
  */
 object ShadowBands {
     private val NONE = FloatArray(0)
 
-    fun of(radius: Float, edge: Float, alpha: Float, edgeAlpha: Float): FloatArray {
-        if (radius <= 0f || (alpha <= 0f && edgeAlpha <= 0f)) return NONE
-        val e = edge.coerceIn(0f, radius)
-        val n = kotlin.math.ceil(radius).toInt().coerceAtLeast(1)
-        val w = radius / n
-        val out = ArrayList<Float>(n * 3)
-        for (i in 0 until n) {
-            val d = w * (i + 0.5f)
-            val a = when {
-                d < e -> edgeAlpha + (alpha - edgeAlpha) * (d / e)
-                radius - e <= 0f -> 0f
-                else -> { val f = 1f - (d - e) / (radius - e); alpha * f * f }
-            }.coerceIn(0f, 1f)
-            if (a >= 1f / 255f) { out += d; out += w; out += a }
-        }
-        return out.toFloatArray()
-    }
+    fun of(radius: Float, edge: Float, alpha: Float, edgeAlpha: Float): FloatArray =
+        com.oni3xe.chromekit.shadowBands(radius, edge, alpha, edgeAlpha)
 
     /**
      * The screen frame's glow, mirroring chromekit `screenFrameShadowBands()`: the same bands moved

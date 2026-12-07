@@ -8,12 +8,10 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.Settings
-import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.oni3xe.cybrlauncher.chromekit.HudAction
 import com.oni3xe.cybrlauncher.chromekit.HudActionBar
-import com.oni3xe.cybrlauncher.chromekit.HudPress
 import com.oni3xe.cybrlauncher.chromekit.HudToast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -63,13 +61,8 @@ class GesturesActivity : AppCompatActivity(), TokensOnlyScreen {
         HudScreen.panel(rows)
         Prefs.Gesture.values().forEachIndexed { i, g ->
             if (i > 0) rows.addView(HudScreen.divider(this))
-            val row = LayoutInflater.from(this).inflate(R.layout.item_hud_row, rows, false)
-            row.findViewById<TextView>(R.id.rowLabel).text = g.title
-            stateViews[g] = row.findViewById<TextView>(R.id.rowState).apply {
-                maxWidth = (resources.displayMetrics.widthPixels * 0.45f).toInt()
-            }
-            row.setOnClickListener { HeaderDividerHost.pulseHeader(); pickAction(g) }
-            HudPress.row(row)
+            val (row, stateView) = HudScreen.settingsRow(rows, g.title) { pickAction(g) }
+            stateViews[g] = stateView
             rows.addView(row)
         }
         // Layout colours (@color/cybr_*) in the active theme

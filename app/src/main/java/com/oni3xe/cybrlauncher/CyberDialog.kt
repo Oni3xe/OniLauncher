@@ -1,5 +1,6 @@
 package com.oni3xe.cybrlauncher
 
+import com.oni3xe.cybrlauncher.chromekit.dp
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeColor
 import com.oni3xe.cybrlauncher.chromekit.theme.ThemeRole
@@ -14,7 +15,6 @@ import android.os.Build
 import android.text.InputType
 import android.text.TextWatcher
 import android.text.Editable
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -53,9 +53,6 @@ object CyberDialog {
         }
         return false
     }
-
-    private fun dp(ctx: Context, v: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
 
     /** The user's font, except in [TokensOnlyScreen] dialogs: bundled Rajdhani SemiBold (chromekit UI font). */
     private fun tf(ctx: Context): Typeface =
@@ -102,7 +99,7 @@ object CyberDialog {
         if (title != null) { root.addView(title(ctx, title)); root.addView(divider(ctx)) }
         root.addView(scrollable(ctx, TextView(ctx).apply {
             text = message; setTextColor(pal(ctx).text); font(ctx, 13f)
-            setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, 16)); setLineSpacing(dp(ctx, 4).toFloat(), 1f)
+            setPadding(ctx.dp(20), ctx.dp(16), ctx.dp(20), ctx.dp(16)); setLineSpacing(ctx.dp(4).toFloat(), 1f)
         }))
         root.addView(divider(ctx))
         val buttons = mutableListOf<Pair<String, () -> Unit>>()
@@ -197,7 +194,7 @@ object CyberDialog {
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         rows.forEachIndexed { i, r -> if (i > 0) col.addView(divider(ctx)); col.addView(r) }
         if (rows.size <= 7) return col
-        val rowHeight = dp(ctx, 49)
+        val rowHeight = ctx.dp(49)
         val maxHeight = (ctx.resources.displayMetrics.heightPixels * 0.55f).toInt()
         val wholeRows = ((maxHeight - rowHeight / 2) / rowHeight).coerceAtLeast(1)
         return android.widget.ScrollView(ctx).apply {
@@ -208,11 +205,11 @@ object CyberDialog {
             isScrollbarFadingEnabled = false
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(pal(ctx).muted); setSize(dp(ctx, 3), dp(ctx, 24)) }
-                verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(pal(ctx).border); setSize(dp(ctx, 3), dp(ctx, 24)) }
+                verticalScrollbarThumbDrawable = GradientDrawable().apply { setColor(pal(ctx).muted); setSize(ctx.dp(3), ctx.dp(24)) }
+                verticalScrollbarTrackDrawable = GradientDrawable().apply { setColor(pal(ctx).border); setSize(ctx.dp(3), ctx.dp(24)) }
             }
             isVerticalFadingEdgeEnabled = true
-            setFadingEdgeLength(dp(ctx, 40))
+            setFadingEdgeLength(ctx.dp(40))
             addView(col)
         }
     }
@@ -221,13 +218,13 @@ object CyberDialog {
                     trailing: String? = null, drawable: android.graphics.drawable.Drawable? = null,
                     onClick: () -> Unit) = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(ctx, 48)
-        setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 20), dp(ctx, 12))
+        minimumHeight = ctx.dp(48)
+        setPadding(ctx.dp(20), ctx.dp(12), ctx.dp(20), ctx.dp(12))
         // An icon may be a resource id or a Drawable
         if (icon != null || drawable != null) addView(android.widget.ImageView(ctx).apply {
             if (drawable != null) setImageDrawable(drawable) else setImageResource(icon!!)
             imageTintList = ColorStateList.valueOf(iconTint)
-            layoutParams = LinearLayout.LayoutParams(dp(ctx, 18), dp(ctx, 18)).apply { marginEnd = dp(ctx, 16) }
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(18)).apply { marginEnd = ctx.dp(16) }
         })
         addView(TextView(ctx).apply {
             text = label; setTextColor(labelColor); font(ctx, 13f)
@@ -235,7 +232,7 @@ object CyberDialog {
         })
         if (trailing != null) addView(TextView(ctx).apply {
             text = trailing; setTextColor(pal(ctx).muted); font(ctx, 12f)
-            setPadding(dp(ctx, 12), 0, 0, 0)
+            setPadding(ctx.dp(12), 0, 0, 0)
         })
         pressable(this, onClick)
     }
@@ -253,7 +250,7 @@ object CyberDialog {
 
         val valueText = TextView(ctx).apply {
             font(ctx, 24f); gravity = Gravity.CENTER
-            setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 8))
+            setPadding(ctx.dp(20), ctx.dp(20), ctx.dp(20), ctx.dp(8))
         }
         fun showValue(v: Long) {
             valueText.text = "${v}ms"
@@ -264,7 +261,7 @@ object CyberDialog {
 
         val labelsRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 4))
+            setPadding(ctx.dp(20), 0, ctx.dp(20), ctx.dp(4))
         }
         steps.forEach { v ->
             labelsRow.addView(TextView(ctx).apply {
@@ -277,7 +274,7 @@ object CyberDialog {
 
         val seekBar = SeekBar(ctx).apply {
             max = steps.size - 1; progress = currentIdx
-            setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
+            setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), ctx.dp(16))
             progressTintList = ColorStateList.valueOf(ThemeColor.CYAN)
             progressBackgroundTintList = ColorStateList.valueOf(ThemeColor.RED_DEEP)
             thumbTintList = ColorStateList.valueOf(ThemeColor.CYAN_BRIGHT)
@@ -311,7 +308,7 @@ object CyberDialog {
         val start = current.coerceIn(0, 100)
         val valueText = TextView(ctx).apply {
             font(ctx, 24f); gravity = Gravity.CENTER
-            setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 8))
+            setPadding(ctx.dp(20), ctx.dp(20), ctx.dp(20), ctx.dp(8))
         }
         fun showValue(v: Int) {
             valueText.text = "$v%"
@@ -322,7 +319,7 @@ object CyberDialog {
 
         val seekBar = SeekBar(ctx).apply {
             max = 100; progress = start
-            setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
+            setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), ctx.dp(16))
             progressTintList = ColorStateList.valueOf(ThemeColor.CYAN)
             progressBackgroundTintList = ColorStateList.valueOf(ThemeColor.RED_DEEP)
             thumbTintList = ColorStateList.valueOf(ThemeColor.CYAN_BRIGHT)
@@ -371,7 +368,7 @@ object CyberDialog {
         val start = current.coerceIn(lo, hi)
         val valueText = TextView(ctx).apply {
             font(ctx, 24f); gravity = Gravity.CENTER
-            setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 8))
+            setPadding(ctx.dp(20), ctx.dp(20), ctx.dp(20), ctx.dp(8))
         }
         fun showValue(v: Int) {
             valueText.text = "$v$suffix"
@@ -382,7 +379,7 @@ object CyberDialog {
 
         val seekBar = SeekBar(ctx).apply {
             this.max = hi - lo; progress = start - lo
-            setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
+            setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), ctx.dp(16))
             progressTintList = ColorStateList.valueOf(ThemeColor.CYAN)
             progressBackgroundTintList = ColorStateList.valueOf(ThemeColor.RED_DEEP)
             thumbTintList = ColorStateList.valueOf(ThemeColor.CYAN_BRIGHT)
@@ -428,10 +425,10 @@ object CyberDialog {
             this.adapter = adapter
             itemAnimator = null
             setHasFixedSize(true)
-            setPadding(dp(ctx, 16), dp(ctx, 4), dp(ctx, 16), dp(ctx, 4))
+            setPadding(ctx.dp(16), ctx.dp(4), ctx.dp(16), ctx.dp(4))
             clipToPadding = false
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                (ctx.resources.displayMetrics.heightPixels * 0.55f).toInt().coerceAtMost(dp(ctx, 420)))
+                (ctx.resources.displayMetrics.heightPixels * 0.55f).toInt().coerceAtMost(ctx.dp(420)))
         }
         adapter.update(apps, "")
         // Long app lists get a filter box: type part of a name
@@ -439,13 +436,13 @@ object CyberDialog {
             val search = EditText(ctx).apply {
                 hint = "search"; setHintTextColor(pal(ctx).muted)
                 setTextColor(pal(ctx).foreground); font(ctx, 13f)
-                background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(dp(ctx, 1), pal(ctx).border) }
-                setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8))
+                background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(ctx.dp(1), pal(ctx).border) }
+                setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(8))
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 isSingleLine = true
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    setMargins(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), dp(ctx, 4))
+                    setMargins(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(4))
                 }
                 addTextChangedListener(object : android.text.TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -481,15 +478,15 @@ object CyberDialog {
             setHint(hint); setHintTextColor(pal(ctx).muted)
             setText(prefill); setSelection(prefill.length)
             setTextColor(pal(ctx).foreground); font(ctx, 14f)
-            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(dp(ctx, 1), pal(ctx).border) }
-            setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
+            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(ctx.dp(1), pal(ctx).border) }
+            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE
             // Single-line input (Enter means done), but long text wraps instead of scrolling sideways.
             // Turning single line off would add the multi-line flag and make Enter insert a new line.
             isSingleLine = true; setHorizontallyScrolling(false); maxLines = 6
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
+                setMargins(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
             }
         }
         val submit = { dialog.dismiss(); onSubmit(input.text.toString().trim()) }
@@ -517,28 +514,28 @@ object CyberDialog {
         val input = EditText(ctx).apply {
             setHint("task"); setHintTextColor(pal(ctx).muted)
             setTextColor(pal(ctx).foreground); font(ctx, 14f)
-            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(dp(ctx, 1), pal(ctx).border) }
-            setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
+            background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(ctx.dp(1), pal(ctx).border) }
+            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_DONE
             isSingleLine = true; setHorizontallyScrolling(false); maxLines = 6
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 4))
+                setMargins(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(4))
             }
         }
         var important = false
         val box = ImageView(ctx).apply {
-            val s = dp(ctx, 32); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginStart = -dp(ctx, 7) }
-            setPadding(dp(ctx, 7), dp(ctx, 7), dp(ctx, 7), dp(ctx, 7))
+            val s = ctx.dp(32); layoutParams = LinearLayout.LayoutParams(s, s).apply { marginStart = -ctx.dp(7) }
+            setPadding(ctx.dp(7), ctx.dp(7), ctx.dp(7), ctx.dp(7))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val label = TextView(ctx).apply {
             text = "important"; font(ctx, 13f)
-            setPadding(dp(ctx, 6), 0, 0, 0)
+            setPadding(ctx.dp(6), 0, 0, 0)
         }
         val check = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(ctx, 16), dp(ctx, 6), dp(ctx, 16), dp(ctx, 10))
+            setPadding(ctx.dp(16), ctx.dp(6), ctx.dp(16), ctx.dp(10))
             isClickable = true; isFocusable = true
             addView(box); addView(label)
         }
@@ -584,7 +581,7 @@ object CyberDialog {
         val host = FrameLayout(ctx).apply { setOnClickListener { dialog.cancel() } }
         card.isClickable = true
         val maxW = (ctx.resources.displayMetrics.widthPixels * 0.9f).toInt()
-        val lp = FrameLayout.LayoutParams(dp(ctx, widthDp).coerceAtMost(maxW), ViewGroup.LayoutParams.WRAP_CONTENT,
+        val lp = FrameLayout.LayoutParams(ctx.dp(widthDp).coerceAtMost(maxW), ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.CENTER_HORIZONTAL)
         host.addView(card, lp)
         dialog.setContentView(host)
@@ -599,7 +596,7 @@ object CyberDialog {
             (ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager)?.isCrossWindowBlurEnabled == true
         if (blur && android.os.Build.VERSION.SDK_INT >= 31) {
             w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            w.attributes = w.attributes.apply { blurBehindRadius = dp(ctx, POPUP_BLUR_DP) }
+            w.attributes = w.attributes.apply { blurBehindRadius = ctx.dp(POPUP_BLUR_DP) }
         }
         w.setDimAmount(if (blur) POPUP_DIM_BLUR else POPUP_DIM_NO_BLUR)
         val anchor = imeAnchorPx.takeIf { it > 0 } ?: (ctx.resources.displayMetrics.heightPixels * 0.4f).toInt()
@@ -617,7 +614,7 @@ object CyberDialog {
         host.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             if (placed || card.height == 0 || v.height == 0) return@addOnLayoutChangeListener
             placed = true
-            val top = PopupPlacement.fixedCardTop(v.height, barTop.coerceAtLeast(0), barBottom, anchor, card.height, dp(ctx, PopupPlacement.ADD_TASK_DROP_DP))
+            val top = PopupPlacement.fixedCardTop(v.height, barTop.coerceAtLeast(0), barBottom, anchor, card.height, ctx.dp(PopupPlacement.ADD_TASK_DROP_DP))
             if (lp.topMargin != top) { lp.topMargin = top; card.post { card.layoutParams = lp } }
         }
         // Hidden until placed, so the first frame is already in its final place
@@ -657,11 +654,11 @@ object CyberDialog {
                 clipChildren = false
             }
             row.addView(buttons, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val g = dp(ctx, Tokens.Space.GUTTER)
+            val g = ctx.dp(Tokens.Space.GUTTER)
             val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_VERTICAL or Gravity.START).apply {
                 marginStart = g
-                topMargin = dp(ctx, Tokens.Space.S4) / 2 - dp(ctx, Tokens.Space.S8) / 2
+                topMargin = ctx.dp(Tokens.Space.S4) / 2 - ctx.dp(Tokens.Space.S8) / 2
             }
             row.addView(footerStart, lp)
             // Keep the footer clear of the close button: end margin = the button's width plus a gap
@@ -669,7 +666,7 @@ object CyberDialog {
                 val b = (v as ViewGroup).getChildAt(0) ?: return@addOnLayoutChangeListener
                 val rtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
                 val used = if (rtl) b.right else v.width - b.left
-                val end = used + dp(ctx, Tokens.Layout.ACTION_GAP_DP)
+                val end = used + ctx.dp(Tokens.Layout.ACTION_GAP_DP)
                 if (lp.marginEnd != end) { lp.marginEnd = end; footerStart.post { footerStart.layoutParams = lp } }
             }
             root.addView(row)
@@ -697,7 +694,7 @@ object CyberDialog {
             max = runCatching { audio.getStreamMaxVolume(stream) }.getOrDefault(15).coerceAtLeast(1)
             progress = runCatching { audio.getStreamVolume(stream) }.getOrDefault(0)
             contentDescription = "media volume"
-            setPadding(dp(ctx, Tokens.Space.S8), dp(ctx, Tokens.Space.S8), dp(ctx, Tokens.Space.S8), dp(ctx, Tokens.Space.S8))
+            setPadding(ctx.dp(Tokens.Space.S8), ctx.dp(Tokens.Space.S8), ctx.dp(Tokens.Space.S8), ctx.dp(Tokens.Space.S8))
             progressTintList = ColorStateList.valueOf(ThemeColor.CYAN)
             progressBackgroundTintList = ColorStateList.valueOf(ThemeColor.RED_DEEP)
             thumbTintList = ColorStateList.valueOf(ThemeColor.CYAN_BRIGHT)
@@ -739,29 +736,29 @@ object CyberDialog {
         val root = frame(ctx)
         root.addView(title(ctx, title)); root.addView(divider(ctx))
 
-        val stroke = dp(ctx, 1)
+        val stroke = ctx.dp(1)
         val swatch = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setMargins(0, dp(ctx, 16), 0, dp(ctx, 8))
+                setMargins(0, ctx.dp(16), 0, ctx.dp(8))
             }
         }
         val status = TextView(ctx).apply {
             font(ctx, 11f); gravity = Gravity.CENTER
-            setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 8))
+            setPadding(ctx.dp(20), 0, ctx.dp(20), ctx.dp(8))
         }
         val input = EditText(ctx).apply {
             hint = "#rrggbb"; setHintTextColor(pal(ctx).muted)
             setText(currentHex); setSelection(text.length)
             setTextColor(pal(ctx).foreground); font(ctx, 14f)
             background = GradientDrawable().apply { setColor(pal(ctx).searchBg); setStroke(stroke, pal(ctx).border) }
-            setPadding(dp(ctx, 14), dp(ctx, 12), dp(ctx, 14), dp(ctx, 12))
+            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             imeOptions = EditorInfo.IME_ACTION_DONE
             isSingleLine = true
             filters = arrayOf(android.text.InputFilter.LengthFilter(9))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 8))
+                setMargins(ctx.dp(16), ctx.dp(8), ctx.dp(16), ctx.dp(8))
             }
         }
         var parsed: Int? = Palette.parseHex(currentHex)
@@ -830,7 +827,7 @@ object CyberDialog {
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             val maxW = (context.resources.displayMetrics.widthPixels * 0.9f).toInt()
-            setLayout(dp(context, widthDp).coerceAtMost(maxW), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setLayout(context.dp(widthDp).coerceAtMost(maxW), ViewGroup.LayoutParams.WRAP_CONTENT)
             setWindowAnimations(android.R.style.Animation_Dialog)
             setDimAmount(0.75f)
         }
@@ -852,7 +849,7 @@ object CyberDialog {
             // chromekit header: "// TITLE" in red caps
             text = "// " + t.uppercase(); setTextColor(pal(ctx).foreground); font(ctx, 14f)
             letterSpacing = Tokens.Type.HEADER_TRACKING_SP / Tokens.Type.HEADER_SP
-            setPadding(dp(ctx, 20), dp(ctx, 16), dp(ctx, 20), dp(ctx, if (subtitle == null) 12 else 2))
+            setPadding(ctx.dp(20), ctx.dp(16), ctx.dp(20), ctx.dp(if (subtitle == null) 12 else 2))
         }
         if (subtitle == null) return titleView
         return LinearLayout(ctx).apply {
@@ -860,7 +857,7 @@ object CyberDialog {
             addView(titleView)
             addView(TextView(ctx).apply {
                 text = subtitle; setTextColor(pal(ctx).muted); font(ctx, 11f)
-                setPadding(dp(ctx, 20), 0, dp(ctx, 20), dp(ctx, 12))
+                setPadding(ctx.dp(20), 0, ctx.dp(20), ctx.dp(12))
             })
         }
     }
@@ -870,9 +867,9 @@ object CyberDialog {
         addView(title(ctx, t).apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) })
         val chip = TextView(ctx).apply {
             text = toggle.label; font(ctx, 12f); gravity = Gravity.CENTER
-            setPadding(dp(ctx, 12), dp(ctx, 5), dp(ctx, 12), dp(ctx, 5))
+            setPadding(ctx.dp(12), ctx.dp(5), ctx.dp(12), ctx.dp(5))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginEnd = dp(ctx, 16) }
+                .apply { marginEnd = ctx.dp(16) }
             isClickable = true; isFocusable = true
         }
         // Label is always bold (it previews what it does); on = selected (cyan on cyan.deep), off = red on red.dim
@@ -895,7 +892,7 @@ object CyberDialog {
     /** Chips in the same style as the title toggle: the chosen one in the selected state. */
     private fun segmentedRow(ctx: Context, seg: Segmented) = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(ctx, 20), dp(ctx, 12), dp(ctx, 12), dp(ctx, 12))
+        setPadding(ctx.dp(20), ctx.dp(12), ctx.dp(12), ctx.dp(12))
         addView(TextView(ctx).apply {
             text = seg.label; setTextColor(pal(ctx).muted); font(ctx, 12f)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -903,9 +900,9 @@ object CyberDialog {
         val chips = seg.options.map { option ->
             TextView(ctx).apply {
                 text = option; font(ctx, 12f); gravity = Gravity.CENTER
-                setPadding(dp(ctx, 10), dp(ctx, 5), dp(ctx, 10), dp(ctx, 5))
+                setPadding(ctx.dp(10), ctx.dp(5), ctx.dp(10), ctx.dp(5))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = dp(ctx, 8) }
+                    .apply { marginEnd = ctx.dp(8) }
                 isClickable = true; isFocusable = true
             }
         }
@@ -941,7 +938,7 @@ object CyberDialog {
 
         val sizeLabel = TextView(ctx).apply {
             setTextColor(pal(ctx).muted); font(ctx, 12f)
-            setPadding(dp(ctx, 20), dp(ctx, 14), dp(ctx, 20), dp(ctx, 4))
+            setPadding(ctx.dp(20), ctx.dp(14), ctx.dp(20), ctx.dp(4))
         }
         fun showSize() { sizeLabel.text = "columns · $cols" }
         val sizeSection = LinearLayout(ctx).apply {
@@ -949,7 +946,7 @@ object CyberDialog {
             addView(sizeLabel)
             addView(SeekBar(ctx).apply {
                 this.max = max - min; progress = cols - min
-                setPadding(dp(ctx, 24), dp(ctx, 8), dp(ctx, 24), dp(ctx, 16))
+                setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), ctx.dp(16))
                 progressTintList = ColorStateList.valueOf(ThemeColor.CYAN)
                 progressBackgroundTintList = ColorStateList.valueOf(ThemeColor.RED_DEEP)
                 thumbTintList = ColorStateList.valueOf(ThemeColor.CYAN_BRIGHT)
@@ -997,7 +994,7 @@ object CyberDialog {
     }
 
     private fun divider(ctx: Context) = View(ctx).apply {
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 1))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(1))
         setBackgroundColor(ThemeRole.DIVIDER)
     }
 
@@ -1010,8 +1007,8 @@ object CyberDialog {
      */
     private fun buttonRow(ctx: Context, buttons: List<Pair<String, () -> Unit>>, destructive: Set<String> = emptySet()) = HudActionRow(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        val g = dp(ctx, Tokens.Space.GUTTER)
-        setPadding(g, dp(ctx, Tokens.Space.S4), g, dp(ctx, Tokens.Space.S8))
+        val g = ctx.dp(Tokens.Space.GUTTER)
+        setPadding(g, ctx.dp(Tokens.Space.S4), g, ctx.dp(Tokens.Space.S8))
         clipChildren = false
         buttons.forEach { (label, action) ->
             val external = label.endsWith("↗")
@@ -1020,7 +1017,7 @@ object CyberDialog {
                 setLabel(plain, destructive = label in destructive)
                 if (external) {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_external, 0)
-                    compoundDrawablePadding = dp(ctx, 6)
+                    compoundDrawablePadding = ctx.dp(6)
                     contentDescription = "$plain, opens a website"
                 }
                 setOnClickListener { HeaderDividerHost.pulseHeaderFrom(ctx); action() }
