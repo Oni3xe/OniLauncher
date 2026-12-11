@@ -4,12 +4,13 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.content.UriMatcher
-import android.content.pm.PackageManager
 import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Binder
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import com.oni3xe.cybrlauncher.chromekit.theme.ActiveTheme
 import com.oni3xe.chromekit.views.ThemeSyncWire
 import java.io.File
@@ -27,8 +28,8 @@ import java.io.FileNotFoundException
  *   With sharing on, the button columns are the resolved choice (Segmented / Regular when nothing is stored).
  * - `content://<authority>/wallpaper/<id>`: the current wallpaper, read-only, only while shared and
  *   only for the id the theme row names. A bundled theme wallpaper is served to anyone; the user's
- *   own photo only to apps signed with the launcher's signing key (the Oni apps), since it is
- *   personal.
+ *   own photo only to apps signed with the launcher's key or on the Oni app (package, cert)
+ *   allowlist in [ThemeCallerTrust], since it is personal.
  *
  * Exported with no permission (the client pins this package and its signing cert instead). No
  * insert, update, delete or write-mode open: every write fails.
@@ -64,7 +65,7 @@ class ThemeProvider : ContentProvider() {
         val id = uri.lastPathSegment ?: throw FileNotFoundException(uri.toString())
         if (!Prefs.themeShare(c) || !ID.matches(id) || id != Wallpaper.shareId(c)) throw FileNotFoundException(uri.toString())
         if (id.startsWith("custom_")) {
-            if (!callerSharesSigningKey(c)) throw FileNotFoundException(uri.toString())
+            if (!callerMayReadPhoto(c)) throw FileNotFoundException(uri.toString())
             val f: File = Wallpaper.customFile(c)
             val pfd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
             return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
@@ -76,12 +77,13 @@ class ThemeProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? =
         openAssetFile(uri, mode)?.parcelFileDescriptor
 
-    /** True only when the calling app is signed with the launcher's own key (checked by the system). */
-    private fun callerSharesSigningKey(c: Context): Boolean {
-        val caller = callingPackage ?: return false
-        if (caller == c.packageName) return true
-        return runCatching { c.packageManager.checkSignatures(c.packageName, caller) == PackageManager.SIGNATURE_MATCH }
-            .getOrDefault(false)
+    /**
+     * The user's own photo goes only to the launcher's own key (checked by the system) or to an Oni
+     * app on the (package, cert) allowlist; see [ThemeCallerTrust]. The caller is the binder uid.
+     */
+    private fun callerMayReadPhoto(c: Context): Boolean {
+        val uid = Binder.getCallingUid()
+        return uid == Process.myUid() || ThemeCallerTrust.callerSharesKey(c, uid) || ThemeCallerTrust.callerAllowed(c, uid)
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException("read-only")
