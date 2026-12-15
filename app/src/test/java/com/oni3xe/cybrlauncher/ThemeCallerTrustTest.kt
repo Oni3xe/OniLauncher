@@ -19,6 +19,13 @@ class ThemeCallerTrustTest {
         assertTrue(ThemeCallerTrust.isAllowed("com.oni3xe.onidocs", single(docsCert)))
     }
 
+    @Test fun oniPlayerReleaseCertIsAcceptedOnlyOnItsOwnPackage() {
+        val playerCert = "0e296ee252883ddf134befd2a0fd25afffbc9232c5cd3d5f6067dbd451ba02cd"
+        assertTrue(ThemeCallerTrust.isAllowed("com.oni3xe.oniplayer", single(playerCert)))
+        assertFalse(ThemeCallerTrust.isAllowed("com.oni3xe.onicalc", single(playerCert)))
+        assertFalse(ThemeCallerTrust.isAllowed("com.oni3xe.oniplayer", single(calcCert)))
+    }
+
     @Test fun rightCertOnAnotherPackageIsRejected() {
         // OniDocs' cert on the OniCalc id, and the other way round
         assertFalse(ThemeCallerTrust.isAllowed("com.oni3xe.onicalc", single(docsCert)))
@@ -58,9 +65,9 @@ class ThemeCallerTrustTest {
         assertFalse(ThemeCallerTrust.isAllowed("com.oni3xe.onicalc", s))
     }
 
-    @Test fun allSixAppsAreListedWithOneCertEach() {
+    @Test fun allSevenAppsAreListedWithOneCertEach() {
         assertEquals(
-            setOf("onicalc", "onidocs", "onifit", "onikeyboard", "onisms", "onitracker").map { "com.oni3xe.$it" }.toSet(),
+            setOf("onicalc", "onidocs", "onifit", "onikeyboard", "oniplayer", "onisms", "onitracker").map { "com.oni3xe.$it" }.toSet(),
             ThemeCallerTrust.ALLOWED.keys,
         )
         ThemeCallerTrust.ALLOWED.values.forEach { set ->

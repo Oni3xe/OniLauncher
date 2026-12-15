@@ -21,6 +21,7 @@
         <package android:name="com.oni3xe.onidocs" />
         <package android:name="com.oni3xe.onifit" />
         <package android:name="com.oni3xe.onikeyboard" />
+        <package android:name="com.oni3xe.oniplayer" />
         <package android:name="com.oni3xe.onisms" />
         <package android:name="com.oni3xe.onitracker" />
         <!-- Google Fonts provider (Play services) for font downloads -->

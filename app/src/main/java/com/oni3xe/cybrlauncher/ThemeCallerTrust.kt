@@ -35,6 +35,7 @@ internal object ThemeCallerTrust {
         "com.oni3xe.onidocs" to setOf("d218f1a5b3cc4a3b1d760ab07d0727fe197ebf0afb8e7d3611b4374f18e112c2"),
         "com.oni3xe.onifit" to setOf("f2c29eefdb602ced0cabce9f21b7aabd54cc0bfb9098f4303669b74957abdd3b"),
         "com.oni3xe.onikeyboard" to setOf("be91f149f2d6bbe82e0ec642389f6c45829bcf977fc6163002f727db4f96b459"),
+        "com.oni3xe.oniplayer" to setOf("0e296ee252883ddf134befd2a0fd25afffbc9232c5cd3d5f6067dbd451ba02cd"),
         "com.oni3xe.onisms" to setOf("b945b238f408d7a7094239434522bfbcb1eab91ebef3e04e489f088f898d8d19"),
         "com.oni3xe.onitracker" to setOf("b42cddd764b0a27005a5bfecd7b5019a73813337b80a8962635e8af3eb9497de"),
     )

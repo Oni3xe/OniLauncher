@@ -6,6 +6,7 @@ OniLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Laun
 
 ## Unreleased
 
+- Theme sync: OniPlayer now receives the photo background. It was missing from the list of Oni apps allowed to read the shared photo, so OniPlayer fell back to its default wallpaper
 - ChromeKit v1.5.3 (tokens still 1.2.0). The home screen, app drawer and settings look and behave the same
 
 ## 1.0.0 (first public release)
