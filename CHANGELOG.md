@@ -6,13 +6,17 @@ OniLauncher is based on [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Laun
 
 ## Unreleased
 
-- Theme sync: OniPlayer now receives the photo background. It was missing from the list of Oni apps allowed to read the shared photo, so OniPlayer fell back to its default wallpaper
-- ChromeKit v1.5.3 (tokens still 1.2.0). The home screen, app drawer and settings look and behave the same
-
 ## 1.0.0 (first public release)
 
-The first public release of OniLauncher. Versioning restarts at 1.0.0 (versionCode 10, so it still upgrades the 2.0.0 development builds in place; the package ID is unchanged and settings are kept).
+The first public release of OniLauncher, published on GitHub as v1.0.0. Versioning restarts at 1.0.0 (versionCode 11, so it still upgrades the 2.0.0 development builds in place; the package ID is unchanged and settings are kept). The release APK is signed with the new OniLauncher release key, so an older test build signed with another key has to be uninstalled before this one installs.
 
+- Signed with the new OniLauncher release key
+- R8 minify and resource shrinking are on again for release builds (they were turned off in the development builds)
+- Theme sync: the other Oni apps now trust a launcher signed with the release key (ChromeKit v1.6.0 pins the release certificate)
+- Theme sync: OniNotes is now allowed to read the shared photo wallpaper
+- Theme sync: OniPlayer now receives the photo background. It was missing from the list of Oni apps allowed to read the shared photo, so OniPlayer fell back to its default wallpaper
+- Theme sync: the shared photo wallpaper is only served to Oni apps whose package and signing certificate are on the allowed list
+- ChromeKit v1.6.0 (tokens still 1.2.0): with Glass off, panels are opaque on top of the wallpaper instead of see-through. ChromeKit v1.5.3 before it changed nothing visible on the home screen, app drawer and settings
 - The app is called OniLauncher everywhere: app name, About card ("Built on top: OniLauncher", "OniLauncher v1.0.0"), dialogs, messages and the accessibility description. The theme sync toggle reads "apply this theme to other Oni apps"
 - ChromeKit v1.3.0 (tokens still 1.2.0): only real buttons pulse the header glitch
 - Saved shortcuts and shortcut gestures are stored as JSON, so names with `|` or line breaks work. Existing saved shortcuts are converted once, and older shortcut gestures still work

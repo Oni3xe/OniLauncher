@@ -28,6 +28,10 @@ OniLauncher is the first app of the **Oni suite**, a set of Android apps built o
   </tr>
 </table>
 
+## Install
+
+Download the latest APK from the [GitHub releases page](https://github.com/Oni3xe/OniLauncher/releases/latest), then open it on your Android device to install (Android may ask you to allow installs from your browser or file manager).
+
 ## Features
 
 Everything from [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) (type-to-launch search, gestures, todo list, hidden apps, keywords), plus:
@@ -67,7 +71,7 @@ Already cloned without `--recursive`? Run `git submodule update --init` to fetch
 
 ### How ChromeKit fits in
 
-ChromeKit is a git submodule at [`chromekit/`](chromekit), pinned to v1.5.3. It provides the design tokens, the themes, the bundled fonts (Rajdhani and JetBrains Mono) and shared UI pieces. A few files are generated from it and should not be edited by hand:
+ChromeKit is a git submodule at [`chromekit/`](chromekit), pinned to v1.6.0. It provides the design tokens, the themes, the bundled fonts (Rajdhani and JetBrains Mono) and shared UI pieces. A few files are generated from it and should not be edited by hand:
 
 ```bash
 python3 chromekit/tools/gen_tokens.py --config chromekit.json --root .            # regenerate
