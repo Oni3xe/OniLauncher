@@ -16,6 +16,14 @@
         <!-- Digital Wellbeing dashboards (Google / Samsung), opened from the screen time line -->
         <package android:name="com.google.android.apps.wellbeing" />
         <package android:name="com.samsung.android.forest" />
+        <!-- Oni apps allowed to read the shared photo wallpaper (ThemeCallerTrust), for their signing certs -->
+        <package android:name="com.oni3xe.onicalc" />
+        <package android:name="com.oni3xe.onidocs" />
+        <package android:name="com.oni3xe.onifit" />
+        <package android:name="com.oni3xe.onikeyboard" />
+        <package android:name="com.oni3xe.oniplayer" />
+        <package android:name="com.oni3xe.onisms" />
+        <package android:name="com.oni3xe.onitracker" />
         <!-- Google Fonts provider (Play services) for font downloads -->
         <provider android:authorities="com.google.android.gms.fonts" />
     </queries>
@@ -97,7 +105,7 @@
         <!-- chromekit theme sync: read-only (theme, glass, Shadow, wallpaper) for the other Oni apps,
              per chromekit's LauncherThemeContract. No permission: the apps pin this package and its
              signing certificate instead; every write fails, and the user's own photo is only served
-             to apps signed with this app's key. Nothing is shared until "apply this theme to other
+             to apps signed with this app's key or on the Oni (package, cert) allowlist. Nothing is shared until "apply this theme to other
              Oni apps" is on. -->
         <provider
             android:name=".ThemeProvider"
