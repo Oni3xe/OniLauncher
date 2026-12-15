@@ -28,6 +28,10 @@ OniLauncher is the first app of the **Oni suite**, a set of Android apps built o
   </tr>
 </table>
 
+## Install
+
+Download the latest APK from the [GitHub releases page](https://github.com/Oni3xe/OniLauncher/releases/latest), then open it on your Android device to install (Android may ask you to allow installs from your browser or file manager).
+
 ## Features
 
 Everything from [MinimalSF](https://github.com/DHIRAJ-J-S/MinimalSF_Launcher) (type-to-launch search, gestures, todo list, hidden apps, keywords), plus:
