@@ -31,6 +31,7 @@ internal object ThemeCallerTrust {
 
     /** Release applicationId to its allowed cert SHA-256 digest(s). */
     val ALLOWED: Map<String, Set<String>> = mapOf(
+        "com.oni3xe.cybrnotes" to setOf("1cdc9316ed5d7927794e35cb7bcb75c41a697798dd3c7cb601a41c0bff62d134"),
         "com.oni3xe.onicalc" to setOf("ab525910359183ea6f07aa885a68ff576696c3d35285f1dbc30dc4056e409af7"),
         "com.oni3xe.onidocs" to setOf("d218f1a5b3cc4a3b1d760ab07d0727fe197ebf0afb8e7d3611b4374f18e112c2"),
         "com.oni3xe.onifit" to setOf("f2c29eefdb602ced0cabce9f21b7aabd54cc0bfb9098f4303669b74957abdd3b"),

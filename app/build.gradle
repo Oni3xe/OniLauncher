@@ -4,6 +4,15 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+import java.util.Properties
+
+// Release signing: keystore.properties (untracked) or ONI_KEYSTORE_* env vars. Without either,
+// the release build is simply left unsigned, so CI and contributors still build.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.isFile()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def signingValue = { String prop, String env -> keystoreProps.getProperty(prop) ?: System.getenv(env) }
+
 android {
     namespace 'com.oni3xe.cybrlauncher'
     compileSdk 36
@@ -12,7 +21,7 @@ android {
         applicationId "com.oni3xe.cybrlauncher"
         minSdk 26
         targetSdk 36
-        versionCode 10
+        versionCode 11
         versionName "1.0.0"
     }
 
@@ -22,10 +31,23 @@ android {
         includeInBundle = false
     }
 
+    signingConfigs {
+        def storePath = signingValue('storeFile', 'ONI_KEYSTORE_FILE')
+        if (storePath != null) {
+            release {
+                storeFile rootProject.file(storePath)
+                storePassword signingValue('storePassword', 'ONI_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'ONI_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'ONI_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
-            minifyEnabled false
-            shrinkResources false
+            if (signingConfigs.findByName('release') != null) signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

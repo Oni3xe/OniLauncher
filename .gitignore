@@ -39,3 +39,6 @@ google-services.json
 # Local to-do notes
 /TODO.md
 /tools/check-fdroid.sh
+
+# Release signing (never commit)
+keystore.properties

@@ -67,7 +67,7 @@ class ThemeCallerTrustTest {
 
     @Test fun allSevenAppsAreListedWithOneCertEach() {
         assertEquals(
-            setOf("onicalc", "onidocs", "onifit", "onikeyboard", "oniplayer", "onisms", "onitracker").map { "com.oni3xe.$it" }.toSet(),
+            setOf("cybrnotes", "onicalc", "onidocs", "onifit", "onikeyboard", "oniplayer", "onisms", "onitracker").map { "com.oni3xe.$it" }.toSet(),
             ThemeCallerTrust.ALLOWED.keys,
         )
         ThemeCallerTrust.ALLOWED.values.forEach { set ->
