@@ -17,6 +17,7 @@
         <package android:name="com.google.android.apps.wellbeing" />
         <package android:name="com.samsung.android.forest" />
         <!-- Oni apps allowed to read the shared photo wallpaper (ThemeCallerTrust), for their signing certs -->
+        <package android:name="com.oni3xe.cybrnotes" />
         <package android:name="com.oni3xe.onicalc" />
         <package android:name="com.oni3xe.onidocs" />
         <package android:name="com.oni3xe.onifit" />
